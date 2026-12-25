@@ -1,0 +1,170 @@
+# 정전 (Ceasefire) — 첫 플레이 조각
+
+5번 미션 「남의 기체」를 처음부터 끝까지 할 수 있는 Windows용 Unity 프로젝트다. 12개 미션 가운데 하나이고 완성된 게임이 아니다.
+Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않고 복사해 썼다.
+
+## 실행
+
+`Build/Windows/Ceasefire.exe`
+
+| 조작 | 키보드·마우스 | 게임패드 |
+| --- | --- | --- |
+| 이동 / 시점 | WASD / 마우스 | 왼쪽 / 오른쪽 스틱 |
+| 대시(누르기)·부스트(유지) | Shift | LT |
+| 점프(누르기)·호버(유지) | Space | A |
+| 빔 라이플 | 왼쪽 클릭 | RT |
+| 빔 세이버 | 오른쪽 클릭, F | X |
+| 확산 빔 포드 | Q | RB |
+| 냉각 탱크 | E | LB |
+| 방열판 | R | Y |
+| 세아 집중 공격 지시 | Z, 가운데 클릭 | R3 |
+| 대사 넘기기 / 장면 넘기기 | Space / Ctrl 길게 | A / Y 길게 |
+| 일시 정지 | Esc | Start |
+
+## 폴더
+
+| 위치 | 내용 |
+| --- | --- |
+| `Tools/MapBuilder` | 배경 생성기(C++). 모듈 모양과 배치, 충돌 상자, 조명, 적이 나오는 자리를 모두 여기에서 정한다 |
+| `Tools/SoundBuilder` | 임시 소리 합성기(C++) |
+| `Tools/PortraitBuilder` | 인물 그림의 회색 배경을 지우는 도구(Python). 예전 코드 그림은 `old`에 보관 |
+| `Art/Characters` | 인물 그림 원본. 지금은 받은 그림 다섯 장을 임시로 쓴다. 마르타는 아직 없다 |
+| `Tools/ExportBalance` | Roblox `Config.luau`에서 수치를 뽑는 도구(Python) |
+| `Art/Generated` | 생성기의 출력. 직접 고치지 않는다 |
+| `Unity/Assets/Game` | 게임 코드, 대본, 수치, 셰이더 |
+| `Unity/Assets/Game/Generated` | 편집기가 만든 재질·메시·프리팹. 직접 고치지 않는다 |
+
+## 전장 맵
+
+12개 미션과 결말, 야전 트럭 거점의 맵을 모두 C++로 만들었다. 2026-12-25에 정비고와 5번(CAMP 07 비 오는 밤)을 포함한 모든 맵을 새 기체의 질감에 맞춰 사실적으로 다시 다듬었다. 화면은 `Docs/전장맵_화면.jpg`, 기체를 세운 화면은 `Docs/맵과_기체_화면.jpg`에 있다. 충돌 상자, 길, 출발점, 적이 나오는 자리는 그대로다.
+
+| 장면 (`Unity/Assets/Game/Scenes/Field`) | 미션 | 코드 (`Tools/MapBuilder/src`) |
+| --- | --- | --- |
+| `Camp_M01`, `Camp_M10`, `Camp_Base` | 1 아침, 10 비 오는 새벽, 야전 트럭 거점 | `camp_fields.hpp` |
+| `Factory_M02`, `Factory_M08` | 2 흐린 낮, 8 밤 | `factory*.hpp` |
+| `Ridge_M03`, `Ridge_M04`, `Ridge_M11` | 3 해질녘, 4 비 오는 밤, 11 눈 | `ridge*.hpp` |
+| `City_M06`, `City_M07`, `City_End` | 6 폐허, 7 온전한 밤, 결말 | `city*.hpp` |
+| `Plant_M09`, `Plant_M12` | 9 새벽, 12 눈 내리는 밤 | `plant*.hpp` |
+
+- 맵만 있고 임무 진행은 아직 없다. 그래서 빌드 목록에 꺼진 상태로 들어 있고 실행 파일에는 담기지 않는다. 임무를 만들 때 `EditorBuildSettings`에서 켠다.
+- 출발점, 목표, 적이 나오는 자리, 호위 경로는 장면의 `MapMarkers`에 이름으로 들어 있다.
+- 차례로 켜지는 등은 `LampRow`가 맡는다. `Run("street", true, 0.15f)`처럼 부른다. 묶음 이름은 street(7번), alley(결말), power(8번), grid(12번), beacon·tunnel·base·road(R-4)다.
+- 움직이는 물건은 `Map/Movers` 아래에 충돌과 함께 묶여 있다. shutter와 gate(10번), sign·bus(7번), bus·bus2(6번), lever(6번·7번·결말), truck1~4(2번, 4번)다. gate(12번)는 열린 모양이고 충돌이 고정이다.
+- 비와 눈, 젖은 바닥, 쌓인 눈은 `MapWeather`가 맡는다. 지붕 밑에는 내리거나 쌓이지 않는다.
+- 카야의 옛 보행기(6번)와 파수 기체(7번)는 모델이 없어 `kaya`, `pasu` 자리만 잡아 두었다.
+
+### 표면과 부품
+
+맵은 그림을 입힌 상자 대신, 재질 28가지(칠한 쇠, 녹, 콘크리트, 아스팔트, 벽돌, 바위, 모래, 눈 등)를 배열 두 장으로 묶어 함께 쓴다. 칠이 벗겨진 모서리, 흘러내린 녹, 바닥 얼룩, 젖은 자리, 쌓인 눈은 셰이더가 그린다.
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `Tools/MapBuilder/src/surfaces.hpp`, `surfmain.cpp` | 재질 28가지를 그려 `Art/Generated/Surfaces`에 둔다 |
+| `src/skins.hpp` | 예전 색 이름을 재질로 잇는다. 새 색은 `"Paint 56626D r.3"`처럼 재질 이름, 색, 녹의 양으로 바로 적는다 |
+| `src/parts.hpp` | 볼트, 배관, 바퀴, 컨테이너, 늘어진 천 같은 실물 크기 부품 |
+| `src/nature.hpp` | 깎인 바위, 모래와 눈 바닥, 나무, 풀, 모래주머니 |
+| `src/camp_kit.hpp`, `hangar.hpp` | CAMP 07과 정비고의 모듈 |
+| `Unity/Assets/Game/Shaders/Surface.shader`, `Surface.hlsl` | 맵과 정비고의 표면 셰이더 |
+| `Editor/SurfaceArrays.cs` | 재질 그림을 텍스처 배열로 묶고 `SurfaceLayers.hlsl`을 쓴다 |
+
+- 재질 그림이 없으면 `Tools/MapBuilder/build.sh surfaces`를 먼저 한 번 돌린다. 용량이 약 900MB지만 언제든 다시 만들 수 있다.
+- 메시 이름 끝이 `_Neon`이면 빛나고, `_Glass`면 비치고, `_Cut`이면 잎과 철망처럼 구멍이 뚫린다.
+- 금속과 젖은 바닥에 비치는 풍경은 장면을 만들 때 구워 `Generated/Mirrors`에 둔다. 게임 중에 다시 찍지 않으므로 편집기 화면과 게임이 같은 그림을 쓴다.
+- 장면 하나는 삼각형 60만~270만 개다. 실제 프레임은 「시험」에 있다. 2560×1440에서 가장 무거운 방향도 133fps가 넘는다.
+
+맵만 다시 만들 때는 이렇게 한다. `-field` 뒤에 이름 앞부분을 적으면 그것만 만든다.
+
+```bash
+Tools/MapBuilder/build.sh fields
+./unity.sh fields -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.Fields -field City
+./unity.sh snapf -executeMethod Ceasefire.EditorTools.Snapshot.Fields -field City
+```
+
+두 번째 줄은 장면을 만들고, 세 번째 줄은 게임을 실행하지 않고 `Captures/editor`에 화면을 남긴다. `build.sh`는 `fields` 대신 city, factory, ridge, plant, camp 가운데 하나만 줄 수도 있다. `export CF_MECH=1`을 먼저 치면 기체 둘을 세워 함께 찍는다. 정비고와 CAMP 07(5번)만 다시 만들고 찍을 때는 `Tools/MapBuilder/build.sh mission05` 뒤에 `./unity.sh stage -executeMethod Ceasefire.EditorTools.Snapshot.Stage`를 쓴다.
+
+## 기체
+
+RX-02, B1, R-22, R-21은 Blender로 만든 모델(`Art/Generated/Mechs_Blender`)을 쓴다. 화면은 `Docs/기체_화면.jpg`, 자세는 `Docs/기체_자세.jpg`에 있다. 모양은 Roblox 저장소의 `outputs/redesign/Ceasefire_Mechs_v1/Mechs_Blender`에서 고치고, 여기에는 결과 파일만 복사한다.
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `Editor/MechModels.cs` | GLB를 읽어 재질, 관절, 총구, 피격 상자를 붙이고 프리팹으로 저장한다 |
+| `Scripts/Mech/MechPose.cs` | 걷기, 부스트, 조준, 베기, 무릎 꿇기 자세. 무릎 꿇는 깊이는 기체의 다리 길이에서 계산한다 |
+| `Editor/MechShots.cs` | 게임을 켜지 않고 여덟 가지 자세의 사진과 치수를 `Captures/mechs`에 남긴다 |
+| `Tests/EditMode/MechTests.cs` | 관절, 발 높이, 총구 방향, 칼끝 높이, 빔 날, 삼각형 수를 검사한다 |
+| `Shaders/FxBlade.shader` | 빔 날을 감싸는 부드러운 빛 |
+| `Tests/EditMode/CameraTests.cs` | 기지에서 플레이어가 갈 수 있는 자리마다 열두 방향으로 카메라를 놓고, 벽이 기체나 조준점을 가리는 비율을 잰다 |
+
+- 기체마다 모양이 세 단계다. 가까이에서는 원본, 약 22m부터 `_LOD1`, 약 60m부터 `_LOD2`를 그린다. 원본을 고치면 `lod.py`로 두 단계도 다시 만든다.
+- 카메라는 충돌 벽 말고도 `Sight` 층을 본다. 승강대, 정비소, 큰 문처럼 충돌 상자가 겉모양보다 작은 구조물의 겉모양이 들어 있고, 여기에 가리면 카메라가 다가간다. 새 구조물을 넣으면 `Editor/Scenes.cs`의 `Open`에 이름을 더한다. 전장 맵(`Scenes/Field`)에는 아직 넣지 않았다.
+- 유니티의 자동 Mesh LOD는 쓰지 않는다. 각진 장갑면이 깨진다.
+- 손에 드는 무기도 Blender로 만들었다(`Art/Generated/Weapons_Blender`). RX-02는 빔 라이플과 빔 세이버, B1은 저격총, R-21은 칼을 든다. 화면은 `Docs/무기_화면.jpg`에 있다. 손잡이와 총구 자리는 `Weapons_Blender/README_KO.md`에 적힌 값으로 정해져 있다.
+- R-21은 칼을 앞 아래로 비스듬히 든다. 손목 각은 `MechPose.BladeWrist`다.
+- R-21의 산탄은 오른 팔뚝의 쌍열포에서, R-22의 포탄은 오른 어깨 개틀링에서, 유도탄은 왼 어깨 위에서 나간다. 전투 수치는 그대로다.
+- `Art/Generated/Mechs`의 C++ 기체는 게임에 쓰지 않는다. 옛 기체를 만들던 코드는 `Docs/이전_기체_코드`에 있다.
+
+```bash
+./unity.sh shots -executeMethod Ceasefire.EditorTools.MechShots.Run
+```
+
+## 고치려면
+
+| 바꿀 것 | 고칠 파일 | 그다음 |
+| --- | --- | --- |
+| 좌석 아래 배선반 | 모양 `Tools/MapBuilder/src/wiring.hpp`, 움직임 `Scripts/Mission/WiringScene.cs` | `Tools/MapBuilder/build.sh mission05` → 다시 빌드 |
+| 배경 모양·배치 | `Tools/MapBuilder/src/mission05.hpp`, `camp_kit.hpp`, `hangar.hpp` | `Tools/MapBuilder/build.sh mission05` → 다시 빌드 |
+| 대사 | `Unity/Assets/Game/Resources/Data/mission05.json` | 다시 빌드 |
+| 적·난이도 | `Resources/Data/enemies.json` | 다시 빌드 |
+| 기체 모양 | Roblox 저장소의 `Mechs_Blender`에서 고치고 `out/<기체>.glb`, `_LOD1.glb`, `_LOD2.glb`를 `Art/Generated/Mechs_Blender`에 복사한다 | 다시 빌드 |
+| 무기 모양 | 같은 자리의 `Weapons_Blender`에서 고치고 `out/`의 GLB를 `Art/Generated/Weapons_Blender`에 복사한다 | 다시 빌드 |
+| 기체의 무게감(가속, 제동, 회전, 점프, 대시, 반동) | `Resources/Data/weight.json` | 다시 빌드 |
+| 무기 수치 | `Resources/Data/balance.json` | 다시 빌드 |
+| 소리 | `Tools/SoundBuilder/src/main.cpp` | `Tools/SoundBuilder/build.sh` → 다시 빌드 |
+| 인물 그림 | `Art/Characters/이름_표정.png`(또는 webp)를 바꾼다. 표정은 calm, hard, soft, shock이고 없으면 calm이 나온다. 얼굴 자리는 `Resources/Data/portraits.json` | `python Tools/PortraitBuilder/cutout.py` → 다시 빌드 |
+
+다시 빌드는 Git Bash에서 한다. Unity 편집기에서 이 프로젝트를 열어 두었으면 먼저 닫는다.
+
+```bash
+./unity.sh all -quit -executeMethod Ceasefire.EditorTools.ProjectSetup.All
+```
+
+게임이 켜져 있으면 실행 파일을 덮어쓸 수 없다. 그때는 `export CF_BUILD=Next`를 먼저 치면 `Build/Next`에 따로 만들고, `play.sh`도 그 파일로 시험한다.
+
+편집기 메뉴의 「Ceasefire → 모두 다시 만들기」와 「Windows용으로 만들기」도 같은 일을 한다. 「모두 다시 만들기」는 장면을 새로 만들므로 장면을 손으로 고치면 사라진다.
+
+## 시험
+
+```bash
+./unity.sh test -runTests -testPlatform EditMode -testResults "$(pwd -W)/Unity/Logs/test.xml"
+Build/Windows/Ceasefire.exe -autoplay -shots C:/원하는/폴더
+```
+
+프레임은 `Tools/FrameTest`로 잰다. 첫 줄은 옆 폴더 `CFPerf`에 사본을 두고 측정용 실행 파일을 만들고, 둘째 줄은 게임을 한 번 켜서 전장 맵 13개와 CAMP 07을 잰다(약 5분). 정비고는 `hangar,camp`로 잰다. 다른 게임이나 Unity가 끼어들면 그 맵의 값을 버리고 다시 잰다. `CFPerf`는 다 재고 나서 지워도 된다.
+
+```bash
+Tools/FrameTest/make.sh
+Tools/FrameTest/run.sh "$PWD/Captures/perf/last" fields,camp
+```
+
+2026-12-25에 RTX 4060 Ti에서 2560×1440으로 잰 값(목표 60fps). 전장 맵은 기체 다섯 대를 세우고 차례로 켜지는 등을 모두 켠 채, 임무 자리에서 사방을 둘러보며 가장 무거운 방향을 찾아 쟀다. 임무 진행, 적의 움직임, 화면 표시는 아직 없는 상태의 값이다. 자료는 `Captures/perf/2026-12-25`(정비고)와 `Captures/perf/2026-12-25_fields`(나머지)에 있다.
+
+| 곳 | 평균 | 가장 느린 1% 경계 |
+| --- | --- | --- |
+| 정비고, 시점 6곳 | 224~298fps | 5.1ms |
+| CAMP 07, 멈춘 시점 6곳 | 196~256fps | 5.3ms |
+| CAMP 07, 실제 전투 약 40초 | 202fps | 6.2ms |
+| 전장 맵 13개, 맵마다 가장 무거운 방향 | 133~254fps | 8.0ms |
+
+`FieldTests`는 전장 맵을 하나씩 열어 출발점에서 모든 임무 자리까지 걸어갈 수 있는지, 화물차와 버스와 R-7이 지나갈 폭이 있는지, 서는 자리가 벽 속이 아닌지를 본다. 맵을 고치면 함께 돌린다.
+
+자동 시험은 사람과 같은 입력만으로 대화, 전투, 결과 화면까지 진행하고 화면을 저장한 뒤 스스로 끝난다. 사용자 저장 파일은 건드리지 않는다. `-battle`은 전투부터, `-speed 3`은 3배속, `-difficulty 0~2`는 난이도다. `-idle`은 가만히 서서 지는 경우를, `-idle -guard`는 발전기만 부서지는 경우를 본다.
+
+`-feel`은 걷기, 정지, 회전, 부스트, 대시, 점프, 사격, 베기를 차례로 하며 붙는 시간과 멈추는 거리를 재고 0.1초마다 화면을 남긴다. 무게감을 고친 뒤 비교할 때 쓴다.
+
+`-keys`는 실제 키보드·마우스 신호로 조작 14가지를 확인한다. 게임 창이 맨 앞에 있으면 14가지를 모두 보고, 뒤에 있으면 메뉴와 마우스 잠금을 건너뛰고 12가지만 본다. 다른 시험과 함께 돌리지 않는다.
+
+## 출시 전에 바꿔야 하는 것
+
+- R-21의 이마 뿔, 두 눈, 방패 조합은 기존 유명 로봇 작품과 인상이 가깝다. 판매 전에 권리 검토나 디자인 변경이 필요하다.
+- 인물 그림은 받은 그림을 임시로 넣은 것이다. 판매 전에 사용 조건을 확인하거나 새 그림으로 바꿔야 한다. 소리는 코드로 만든 임시 자료다.
+- 글꼴은 Windows에 깔린 맑은 고딕을 불러 쓴다. 배포하려면 재배포할 수 있는 글꼴을 넣어야 한다.

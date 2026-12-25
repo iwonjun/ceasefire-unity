@@ -1,0 +1,235 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using static Ceasefire.Rbx;
+
+namespace Ceasefire
+{
+    /// <summary>
+    /// 절차적 자세. Roblox 판 MechPose.luau에서 출발했고, 순간 반응은 모두 임계 감쇠 스프링이다.
+    /// 새 게임에서는 스프링을 느리게, 걸음을 길고 무겁게 바꾸고 가속과 제동에 따라 몸이 쏠리게 했다.
+    /// 각도 부호와 길이(스터드)는 원본 그대로 계산하고 관절에 넣을 때만 Rbx 함수로 바꾼다.
+    /// </summary>
+    public sealed class MechPose : MonoBehaviour
+    {
+        const float Tau = Mathf.PI * 2;
+        const float Lift = 0.55f; // 스터드
+        const float KneelHip = 1.75f, KneelBack = 0.05f, KneelFoot = -2.75f; // 무릎 꿇을 때 앞다리와 뒷다리의 고관절 각, 뒤로 눕힌 발의 각
+        public const float CarryElbow = 1.0f; // 긴 총을 겨누지 않을 때 팔꿈치를 굽혀 총구를 땅에서 띄운다
+        public const float BladeWrist = -0.5f; // 칼을 들고 다닐 때 손목을 숙여 칼끝을 앞 아래로 둔다
+        struct Spring { public float X, V; }
+        struct Swing { public Quaternion Arm; public float Elbow, Wrist, Twist, Pitch; }
+        public struct Kick { public float Arm, Elbow, Pitch, Z; }
+
+        static readonly Dictionary<string, float> Freq = new Dictionary<string, float>
+        {
+            ["Vent"] = 2.4f, ["ArmKick"] = 2.6f, ["ElbowKick"] = 2.4f, ["BodyP"] = 1.7f, ["BodyR"] = 1.8f, ["BodyZ"] = 1.9f, ["Land"] = 1.65f,
+            ["PodL"] = 2.4f, ["PodR"] = 2.4f, ["LeanP"] = 1.15f, ["LeanR"] = 1.15f, ["Sway"] = 1.5f,
+        };
+        static readonly Dictionary<string, Kick> Kicks = new Dictionary<string, Kick>
+        {
+            ["Shotgun"] = new Kick { Arm = 0.32f, Elbow = 0.25f, Pitch = 0.05f, Z = 0.3f }, ["Marksman"] = new Kick { Arm = 0.2f, Elbow = 0.1f, Pitch = 0.035f, Z = 0.18f },
+            ["BeamRifle"] = new Kick { Arm = 0.42f, Elbow = 0.24f, Pitch = 0.1f, Z = 0.6f },
+        };
+        static readonly Swing[] Winds =
+        {
+            new Swing { Arm = Rz(-0.45f) * Rx(1.75f), Elbow = 1.05f, Wrist = -0.8f, Twist = 0.32f, Pitch = 0.05f },
+            new Swing { Arm = Rz(0.8f) * Rx(-0.5f), Elbow = 0.3f, Wrist = -0.5f, Twist = -0.3f, Pitch = -0.1f },
+        };
+        static readonly Swing[] Hits =
+        {
+            new Swing { Arm = Rz(0.75f) * Rx(0.7f), Elbow = 0.1f, Wrist = -0.4f, Twist = -0.38f, Pitch = -0.12f },
+            new Swing { Arm = Rz(-0.6f) * Rx(1.7f), Elbow = 0.3f, Wrist = 0.2f, Twist = 0.3f, Pitch = 0.03f },
+        };
+        public const float SwingWind = 0.2f, SwingHit = 0.33f, SwingEnd = 0.95f;
+
+        // 움직임 코드가 매 프레임 넣어 주는 값
+        [NonSerialized] public Vector3 Velocity;       // m/s, 월드
+        [NonSerialized] public Vector3 Pull;           // m/s², 월드. 붙고 멈추는 힘
+        [NonSerialized] public float LegYaw, AimPitch, AimYaw; // 도. 몸통 기준 다리 방향(오른쪽 +), 위쪽이 +인 조준 각, 덜 돈 몸통을 팔이 메우는 각
+        [NonSerialized] public bool Airborne, Boosting, Aiming, Venting, Overheated, Kneeling, Stopped, Skidding, Shuffle;
+        /// <summary>한 걸음 안에서 몸이 나아가는 빠르기의 오르내림(-1~1). 발을 디딜 때 느려지고 밀 때 빨라진다</summary>
+        public float Surge { get; private set; }
+        public Action OnStep; public Action<float> OnLand;
+
+        MechRig rig;
+        readonly Dictionary<string, Spring> springs = new Dictionary<string, Spring>();
+        readonly Dictionary<string, float> values = new Dictionary<string, float>();
+        readonly Dictionary<Transform, Vector3> rest = new Dictionary<Transform, Vector3>();
+        float phase, leg, pitch, yaw, aim, air, glide, kneel, down, fall, skid, shuffle, legLength = 4.4f, swingAt = -10, seed, kneelDrop = 1.9f, kneelShin, kneelKnee = -1.35f, carry = 0.25f, hold, clock;
+        bool wasAir; int swingKind;
+
+        public bool Slashing { get { float t = Now - swingAt; return t >= SwingWind && t < SwingHit + 0.04f; } }
+
+        float Now => Application.isPlaying ? Time.time : clock; // 편집기에서 자세만 찍어 볼 때는 넘겨받은 시간을 쓴다
+
+        void Awake() { rig = GetComponent<MechRig>(); seed = UnityEngine.Random.value * 10; foreach (var j in rig.Joints) if (j.At) rest[j.At] = j.At.localPosition; if (rig["KneeL"] && rig["AnkleL"]) legLength = (rig["KneeL"].localPosition.magnitude + rig["AnkleL"].localPosition.magnitude) / Unit; Measure(); }
+        /// <summary>무릎 꿇는 깊이와 뒷다리 각을 다리 길이에서 구한다. 기체마다 허벅지와 정강이의 비율이 다르다</summary>
+        void Measure()
+        {
+            if (rig.Muzzle && rig["WristR"] && rig.Muzzle.IsChildOf(rig["WristR"]) && Vector3.Distance(rig.Muzzle.position, rig["WristR"].position) > 1.5f) carry = CarryElbow;
+            if (rig["WristL"] && rig["WristL"].Find("Blade")) hold = BladeWrist;
+            if (!rig["KneeL"] || !rig["AnkleL"]) return; Vector3 thigh = rig["KneeL"].localPosition / Unit, shin = rig["AnkleL"].localPosition / Unit; Bounds foot = Shape("AnkleL"), leg = Shape("KneeL");
+            float Drop(Quaternion q, Vector3 v) => -(q * v).y; float sole = -foot.min.y, front = Drop(Rx(KneelHip), thigh), back = Drop(Rx(KneelBack), thigh), stand = Drop(Quaternion.identity, thigh + shin) + sole;
+            // 뒷무릎의 앞판이 바닥에 닿을 만큼 앞 정강이를 기울여 몸을 낮춘다
+            float want = Mathf.Clamp(leg.max.z * 0.85f, 0.8f, 1.8f) + back; kneelShin = Solve(-0.9f, 0, a => sole + Drop(Rx(a), shin) + front, want); float hip = sole + Drop(Rx(kneelShin), shin) + front; kneelDrop = stand - hip;
+            // 뒷발은 발등을 바닥에 눕힌다. 발의 상자가 바닥에 닿는 높이에 발목이 오게 무릎을 굽힌다
+            float low = 0; for (int i = 0; i < 8; i++) low = Mathf.Max(low, Drop(Rx(KneelFoot), new Vector3((i & 1) > 0 ? foot.max.x : foot.min.x, (i & 2) > 0 ? foot.max.y * 0.6f : foot.min.y, (i & 4) > 0 ? foot.max.z : foot.min.z)));
+            kneelKnee = Solve(-2.2f, 0, a => low + Drop(Rx(KneelBack + a), shin), hip - back);
+        }
+        Bounds Shape(string joint) { var b = rig[joint].GetComponent<MeshFilter>().sharedMesh.bounds; return new Bounds(b.center / Unit, b.size / Unit); }
+        /// <summary>각이 커질수록 커지는 식에서 목표값이 되는 각을 찾는다</summary>
+        static float Solve(float lo, float hi, Func<float, float> f, float target) { for (int i = 0; i < 24; i++) { float mid = (lo + hi) / 2; if (f(mid) < target) lo = mid; else hi = mid; } return (lo + hi) / 2;
+        }
+        /// <summary>몸을 그만큼(스터드) 낮추려면 무릎을 얼마나 굽혀야 하는지</summary>
+        float Bend(float drop) => 2 * Mathf.Acos(Mathf.Clamp(1 - Mathf.Max(0, drop) / legLength, 0.35f, 1));
+
+        // 빔 날은 벨 때만 켜지고, 날 끝을 따라 빛 자국이 남는다
+        TrailRenderer trail; float bladeOn; Vector3 bladeSize = Vector3.one;
+        void Start()
+        {
+            if (!rig.SaberBlade) return; bladeSize = rig.SaberBlade.transform.localScale; var mesh = rig.SaberBlade.GetComponent<MeshFilter>().sharedMesh.bounds; var e = mesh.extents; var axis = e.x > e.y && e.x > e.z ? Vector3.right : e.y > e.z ? Vector3.up : Vector3.forward; float half = Vector3.Dot(e, axis);
+            var a = mesh.center + axis * half; var b = mesh.center - axis * half; var tip = a.sqrMagnitude > b.sqrMagnitude ? a : b; var go = new GameObject("SaberTrail"); go.transform.SetParent(rig.SaberBlade.transform, false); go.transform.localPosition = Vector3.Lerp(mesh.center, tip, 0.35f);
+            trail = go.AddComponent<TrailRenderer>(); trail.time = 0.2f; trail.minVertexDistance = 0.06f; trail.sharedMaterial = GameAssets.Mat("FxBeam"); trail.widthMultiplier = half * 1.3f; trail.widthCurve = AnimationCurve.Linear(0, 1, 1, 0.25f); trail.startColor = new Color(1.6f, 0.45f, 0.75f, 0.8f); trail.endColor = new Color(1.2f, 0.2f, 0.5f, 0); trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; trail.emitting = false;
+        }
+        void Blade(float t, float step)
+        {
+            if (!rig.SaberBlade) return; bool on = t >= 0 && t < SwingEnd * 0.8f && !Stopped; bladeOn = Mathf.MoveTowards(bladeOn, on ? 1 : 0, step * (on ? 9 : 5)); if (rig.SaberBlade.activeSelf != bladeOn > 0.01f) { rig.SaberBlade.SetActive(bladeOn > 0.01f); trail.Clear(); }
+            rig.SaberBlade.transform.localScale = bladeSize * Mathf.Lerp(0.2f, 1, bladeOn); trail.emitting = t > SwingWind * 0.85f && t < SwingHit + 0.12f;
+        }
+
+        public void Impulse(string name, float peak) { springs.TryGetValue(name, out var s); s.V += peak * Tau * Freq[name] * (float)Math.E; springs[name] = s; }
+        public void Fire(string weapon)
+        {
+            if (!Kicks.TryGetValue(weapon, out var k)) k = new Kick { Arm = 0.08f, Elbow = 0.05f, Pitch = 0.01f, Z = 0.05f };
+            bool beam = rig.IsB2 && weapon == "BeamRifle";
+            Impulse("ArmKick", k.Arm); Impulse("ElbowKick", k.Elbow * (beam ? 1.4f : 1)); Impulse("BodyP", k.Pitch * (beam ? 0.7f : 1)); Impulse("BodyZ", k.Z * (beam ? 0.75f : 1)); Impulse("BodyR", beam ? 0.05f : 0.02f);
+        }
+        public void Pod(bool right, bool heavy)
+        {
+            Impulse(right ? "PodR" : "PodL", heavy ? 0.38f : 0.13f);
+            Impulse("BodyP", heavy ? 0.16f : 0.02f);
+            if (heavy) { Impulse("BodyZ", 0.75f); Impulse("Land", 0.45f); }
+        }
+        public void Flinch(bool heavy) { Impulse("BodyP", heavy ? 0.2f : 0.03f); Impulse("BodyR", (UnityEngine.Random.value < 0.5f ? -1 : 1) * (heavy ? 0.14f : 0.02f)); if (heavy) { Impulse("BodyZ", 0.45f); Impulse("Land", 0.25f); } }
+        public void Slash() { swingKind = Now - swingAt < SwingEnd + 1.2f && swingKind == 0 ? 1 : 0; swingAt = Now; }
+
+        float Follow(string name, float target, float dt)
+        {
+            springs.TryGetValue(name, out var s);
+            float w = Tau * Freq[name]; int n = Mathf.Max(1, Mathf.CeilToInt(dt * 120)); float h = dt / n;
+            for (int i = 0; i < n; i++) { s.V += (w * w * (target - s.X) - 2 * w * s.V) * h; s.X += s.V * h; }
+            springs[name] = s; return s.X;
+        }
+        float Near(string name, float target, float rate, float dt) { values.TryGetValue(name, out var v); v += (target - v) * Mathf.Min(1, rate * dt); return values[name] = v; }
+        static bool Crossed(float a, float b, float p)
+        {
+            float d = Wrap(b - a), r = Wrap(p - a);
+            return Mathf.Abs(d) > 1e-4f && (d > 0 ? r > 0 && r <= d : r < 0 && r >= d);
+        }
+        static float Wrap(float a) => Mathf.Repeat(a + Mathf.PI, Tau) - Mathf.PI;
+        void Set(string name, Quaternion q) { var t = rig[name]; if (t) t.localRotation = q; }
+
+        void LateUpdate() => Step(Time.deltaTime);
+        /// <summary>자세를 dt초만큼 나아가게 한다</summary>
+        public void Step(float dt)
+        {
+            if (dt <= 0) return; clock += dt; float now = Now + seed;
+            const float boost = 48, trot = 12; // 스터드/초. 부스트와 걷기의 기준 빠르기
+            Vector3 flat = new Vector3(Velocity.x, 0, Velocity.z) / Unit; // 원본 식은 스터드 속도로 맞춰져 있다
+            float speed = flat.magnitude;
+            Vector3 look = transform.rotation * Quaternion.Euler(0, leg * Mathf.Rad2Deg, 0) * Vector3.forward;
+            float forward = Vector3.Dot(flat, look);
+            float stride = 8.5f + 0.4f * Mathf.Min(speed, 18);
+
+            if (Airborne) fall = Mathf.Min(fall, Velocity.y / Unit);
+            else if (wasAir)
+            {
+                if (fall < -14) { float k = Mathf.Clamp((-fall - 6) / 60, 0.12f, 0.9f); Impulse("Land", k * 2.1f); Impulse("BodyP", -0.16f * k); OnLand?.Invoke(k); }
+                fall = 0;
+            }
+            wasAir = Airborne;
+            air += ((Airborne ? 1 : 0) - air) * Mathf.Min(1, dt * 6);
+            bool gliding = Boosting && !Airborne && speed > 8;
+            glide += ((gliding ? 1 : 0) - glide) * Mathf.Min(1, dt * (gliding ? 5 : 3.2f));
+            skid += ((Skidding ? 1 : 0) - skid) * Mathf.Min(1, dt * (Skidding ? 8 : 3.5f)); shuffle += ((Shuffle && speed < 3 ? 1 : 0) - shuffle) * Mathf.Min(1, dt * 7);
+            kneel += ((Kneeling || Stopped ? 1 : 0) - kneel) * Mathf.Min(1, dt * 5);
+            down += ((Stopped ? 1 : 0) - down) * Mathf.Min(1, dt * 2.6f);
+            float g = glide * (1 - air), prev = phase;
+            phase = Mathf.Repeat(phase + dt * (Mathf.Clamp(forward, -18, 18) / stride * (1 - skid) + shuffle * 0.95f) * Tau, Tau);
+            float amp = Mathf.Clamp01(speed / trot) * (1 - air) * (1 - glide) * (1 - kneel) * (1 - skid); amp = Mathf.Max(amp, 0.42f * shuffle * (1 - kneel));
+            bool right = Crossed(prev, phase, 3 * Mathf.PI / 2); // 오른발이 닿는 순간
+            if (amp > 0.2f && (right || Crossed(prev, phase, Mathf.PI / 2))) { Impulse("Land", 0.2f * amp); Impulse("Sway", (right ? 1 : -1) * 0.22f * amp); Impulse("BodyP", -0.022f * amp); OnStep?.Invoke(); }
+            Surge = amp * Mathf.Cos(2 * phase + 0.7f);
+            float walk = phase - 0.2f * Mathf.Sin(2 * phase); // 발은 천천히 들고 빠르게 내리꽂는다
+
+            // 기울기와 반동. rel은 원본 축(앞 -Z)의 몸통 기준 속도
+            Vector3 local = Quaternion.Inverse(transform.rotation) * flat; float relX = local.x, relZ = -local.z, airK = Airborne ? 0.5f : 1;
+            var tug = Quaternion.Inverse(transform.rotation) * new Vector3(Pull.x, 0, Pull.z) / 30; // 붙을 때는 앞으로, 멈출 때는 뒤로 쏠린다
+            float leanP = Follow("LeanP", (-Mathf.Clamp(-relZ / boost, -1.5f, 1.5f) * 0.11f * (1 + 1.1f * g) - Mathf.Clamp(tug.z, -1.2f, 1.2f) * (tug.z > 0 ? 0.15f : 0.24f)) * airK, dt);
+            float leanR = Follow("LeanR", (-Mathf.Clamp(relX / boost, -1.5f, 1.5f) * 0.09f * (1 + 1.2f * g) - Mathf.Clamp(tug.x, -1.2f, 1.2f) * 0.17f) * airK, dt);
+            float armKick = Follow("ArmKick", 0, dt), elbowKick = Follow("ElbowKick", 0, dt), bodyP = Follow("BodyP", 0, dt), bodyR = Follow("BodyR", 0, dt), bodyZ = Follow("BodyZ", 0, dt);
+            float sway = Follow("Sway", 0, dt), land = Mathf.Max(-0.2f, Follow("Land", 0, dt)), podL = Follow("PodL", 0, dt), podR = Follow("PodR", 0, dt);
+
+            // 베기
+            float arm = 0.26f * amp * Mathf.Sin(phase - 0.35f), steady = hold != 0 ? Mathf.Clamp(0.4f * land, 0, 0.6f) - arm : 0; // 긴 칼은 무거워서 팔이 흔들려도 각이 그대로다. 몸이 내려앉으면 칼끝을 든다
+            var calm = new Swing { Arm = Rx(arm - 0.3f * g + 0.2f * skid), Elbow = 0.25f + 0.25f * g + 0.25f * skid, Wrist = (hold + steady) * (1 - kneel) };
+            var swing = calm; float t = Now - swingAt; bool swinging = t >= 0 && t < SwingEnd; Blade(t, dt);
+            if (swinging)
+            {
+                Swing from, to; float k;
+                if (t < SwingWind) { from = calm; to = Winds[swingKind]; float u = t / SwingWind; k = 1 - (1 - u) * (1 - u); }
+                else if (t < SwingHit) { from = Winds[swingKind]; to = Hits[swingKind]; float u = (t - SwingWind) / (SwingHit - SwingWind); k = 1 - Mathf.Pow(1 - u, 3); }
+                else { from = Hits[swingKind]; to = calm; k = Mathf.SmoothStep(0, 1, (t - SwingHit) / (SwingEnd - SwingHit)); }
+                swing = new Swing { Arm = Quaternion.Slerp(from.Arm, to.Arm, k), Elbow = Mathf.Lerp(from.Elbow, to.Elbow, k), Wrist = Mathf.Lerp(from.Wrist, to.Wrist, k), Twist = Mathf.Lerp(from.Twist, to.Twist, k), Pitch = Mathf.Lerp(from.Pitch, to.Pitch, k) };
+            }
+
+            // 몸통
+            float bob = -0.3f * amp * (1 - Mathf.Cos(2 * phase)) / 2 - 0.55f * skid, low = land - bob;
+            float breathe = amp < 0.15f && air < 0.5f && !Stopped ? 0.035f * Mathf.Sin(now * 1.1f) : 0;
+            float bodyPitch = leanP + bodyP + swing.Pitch - (rig.IsB2 ? 5 * Mathf.Deg2Rad : 0) - 0.34f * down;
+            float roll = leanR + bodyR + 0.055f * amp * Mathf.Sin(phase - 0.5f) + 0.07f * down, turn = swing.Twist + 0.07f * amp * Mathf.Sin(phase);
+            bob += g * ((rig.IsB2 ? 0.34f : Lift) + 0.02f * Mathf.Sin(now * 9));
+            var tilt = Ry(turn) * Rx(bodyPitch) * Rz(roll);
+            var root = rig["Root"];
+            root.localPosition = rest[root] + Point(sway, bob + breathe - land - kneelDrop * kneel, bodyZ);
+            root.localRotation = tilt;
+
+            // 다리
+            float legTarget = -LegYaw * Mathf.Deg2Rad; // 원본은 왼쪽이 +
+            float legNow = legTarget; leg = -legNow; // 늦게 따라오는 일은 Mech.Turn이 맡는다
+            float keep = 0.7f - 0.45f * g;
+            Set("Legs", Rx(-bodyPitch * keep) * Rz(-roll * keep) * Ry(legNow * (1 - kneel) - turn));
+            float knees = low > 0 ? Bend(low) * (1 - kneel) * (1 - air) : 0;
+            for (int i = 0; i < 2; i++)
+            {
+                bool left = i == 0; string side = left ? "L" : "R"; float ph = walk + (left ? 0 : Mathf.PI);
+                float hip = 0.58f * amp * Mathf.Sin(ph) + 0.12f * amp * Mathf.Max(0, Mathf.Cos(ph)), knee = -1.05f * amp * Mathf.Max(0, Mathf.Cos(ph));
+                hip = Mathf.Lerp(hip, left ? 0.5f : -0.12f, skid); knee = Mathf.Lerp(knee, left ? -0.2f : -0.45f, skid); // 미끄러질 때는 앞발로 버틴다
+                hip = Mathf.Lerp(hip, left ? 0.4f : -0.05f, air); knee = Mathf.Lerp(knee, left ? -0.8f : -0.35f, air);
+                float gHip = rig.IsB2 ? -0.25f : left ? 0.32f : -0.3f, gKnee = rig.IsB2 ? -0.7f : left ? -0.45f : -0.7f;
+                hip = Mathf.Lerp(hip, gHip, g) + knees * 0.5f; knee = Mathf.Lerp(knee, gKnee, g) - knees;
+                // 무릎 꿇기: 왼발은 앞을 딛고 오른 무릎은 바닥에 댄다
+                hip = Mathf.Lerp(hip, left ? KneelHip : KneelBack, kneel); knee = Mathf.Lerp(knee, left ? kneelShin - KneelHip : kneelKnee, kneel);
+                hip = Near("Hip" + side, hip, 15, dt); knee = Near("Knee" + side, knee, 15, dt);
+                float ankle = Mathf.Lerp(-(hip + knee) * 0.85f, left ? -(hip + knee) : KneelFoot - (hip + knee), kneel);
+                Set("Hip" + side, Rz(-(left ? 1 : -1) * 0.07f * g) * Rx(hip)); Set("Knee" + side, Rx(knee)); Set("Ankle" + side, Rx(ankle));
+                // 스커트: 앞판은 올라오는 허벅지에 밀려 들리고, 뒤판은 뒤로 뻗을 때만 들린다
+                Set("SkirtF" + side, Rx(Mathf.Max(0, hip * 0.8f))); Set("SkirtS" + side, Rx(hip * 0.45f)); Set("SkirtB" + side, Rx(Mathf.Min(0, hip * 0.6f)));
+            }
+
+            // 오른팔: 몸통 기울기를 빼고 조준 방향을 맞춘다
+            aim += ((Aiming && !Stopped ? 1 : 0) - aim) * Mathf.Min(1, dt * 5);
+            pitch += (AimPitch * Mathf.Deg2Rad - pitch) * Mathf.Min(1, dt * 11); yaw += (AimYaw * Mathf.Deg2Rad - yaw) * Mathf.Min(1, dt * 12);
+            var want = Quaternion.Inverse(tilt) * new Vector3(Mathf.Cos(pitch) * Mathf.Sin(yaw), Mathf.Sin(pitch), Mathf.Cos(pitch) * Mathf.Cos(yaw));
+            var aimed = Quaternion.FromToRotation(rig.BarrelAxis, want);
+            Set("ArmR", Quaternion.Slerp(Rx(0.18f * amp * Mathf.Sin(phase + Mathf.PI)), aimed, aim) * Rx(-elbowKick)); // 반동: 위팔이 뒤로 밀리고 팔꿈치가 굽으며 총구가 조금 뜬다
+            Set("ElbowR", Rx(carry * (1 - aim) + armKick));
+            Set("ArmL", swing.Arm); Set("ElbowL", Rx(swing.Elbow)); Set("WristL", Rx(swing.Wrist));
+            Set("ShoulderL", Rx(podL)); Set("ShoulderR", Rx(podR));
+            float vent = Follow("Vent", Venting ? Balance.VentOpen : Overheated ? Balance.VentHalf : 0, dt) * Mathf.Deg2Rad;
+            Set("VentL", Rx(0.12f * vent) * Rz(vent)); Set("VentR", Rx(0.12f * vent) * Rz(-vent));
+            Set("Head", Ry(-yaw * 0.7f * (1 - down) - turn * 0.6f) * Rx(pitch * 0.35f * (1 - down) - bodyPitch * 0.5f - 0.3f * down));
+        }
+    }
+}

@@ -1,0 +1,20 @@
+{
+ "_주석": "새 게임 전용 수치. 단위는 balance.json과 같은 스터드. Parts는 전체 내구에 대한 부위 내구의 비율",
+ "R21": { "Name": "R-21 돌격기", "HP": 620, "Walk": 27, "Boost": 62, "Keep": 24, "React": 0.45, "Error": 1.0,
+   "Parts": { "Head": 0.22, "ArmL": 0.3, "ArmR": 0.3, "Legs": 0.4 },
+   "ShotTell": 0.55, "ShotDamage": 0.62, "ShotRest": 1.7, "BladeTell": 0.5, "BladeDamage": 105, "BladeRest": 4.4 },
+ "R22": { "Name": "R-22 중화기 기체", "HP": 900, "Walk": 20, "Boost": 44, "Keep": 105, "React": 0.6, "Error": 1.0,
+   "Parts": { "Head": 0.2, "ArmL": 0.3, "ArmR": 0.3, "Legs": 0.42 },
+   "CannonTell": 1.15, "CannonDamage": 130, "CannonRest": 4.6, "MissileTell": 0.8, "MissileDamage": 25, "MissileRest": 7.5 },
+ "R24": { "Name": "R-24 빔 기체", "HP": 760, "Walk": 22, "Boost": 48, "Keep": 84, "React": 0.5, "Error": 1.0,
+   "Parts": { "Head": 0.2, "ArmL": 0.32, "ArmR": 0.42, "Legs": 0.42 },
+   "BeamTell": 1.35, "BeamDamage": 165, "BeamRest": 4.4, "VentTime": 3.0, "VentWeak": 1.9, "Guard": 0.85 },
+ "Player": { "Parts": { "Head": 0.3, "ArmL": 0.36, "ArmR": 0.42, "Legs": 0.62 }, "FieldRegenLimit": 0.35, "RepairRate": 95, "PartRepairRate": 60 },
+ "Generator": { "HP": 2600 },
+ "Bus": { "HP": 1500 },
+ "Ally": { "Damage": 34, "Interval": 2.6, "FocusInterval": 1.15, "FocusTime": 9, "FocusCooldown": 16, "Range": 420 },
+ "Difficulty": {
+   "Story":  { "Name": "이야기", "Taken": 0.45, "EnemyHP": 0.85, "EnemyRest": 1.45, "Generator": 0.45, "Attackers": 1 },
+   "Normal": { "Name": "보통",   "Taken": 0.78, "EnemyHP": 1.0,  "EnemyRest": 1.1,  "Generator": 1.0, "Attackers": 2 },
+   "Hard":   { "Name": "어려움", "Taken": 1.3,  "EnemyHP": 1.15, "EnemyRest": 0.78, "Generator": 1.35, "Attackers": 3 } }
+}

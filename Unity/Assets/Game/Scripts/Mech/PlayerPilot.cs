@@ -1,0 +1,130 @@
+using System;
+using UnityEngine;
+
+namespace Ceasefire
+{
+    /// <summary>카야가 모는 B2. 입력을 받아 움직이고, 열을 쓰고, 쏜다.</summary>
+    public sealed class PlayerPilot : MonoBehaviour
+    {
+        public static PlayerPilot I { get; private set; }
+        public Mech Mech { get; private set; }
+        public float EN { get; private set; }
+        public bool Drained { get; private set; }
+        public bool Control = true, CanFire = true;
+        public float RifleReady => Ready(rifleAt); public float SaberReady => Ready(saberAt, "BeamSaber"); public float PodReady => Ready(podAt, "BeamPod"); public float CoolantReady => Ready(coolAt, "Coolant");
+        public bool InRepair { get; private set; }
+        public bool LockWarning => Time.time < warnUntil; public Vector3 WarnFrom { get; private set; }
+
+        public event Action<int, float> OnShot;      // 쏜 뒤의 열(%), 위력 배율
+        public event Action OnDash; public event Action<Mech> OnFocus;
+        WeaponSpec rifle, saber, pod, coolant; float rifleAt, saberAt, podAt, coolAt, idleEn, warnUntil, slashAt = -1, holdFire, regenHold; bool slashed;
+        AudioSource boostLoop, ventLoop, hotLoop, repairLoop, skidLoop, servoLoop; float lastYaw; Light ventGlow; Transform[] feet;
+
+        static float Ready(float until, string id = null) { float left = until - Time.time; return left <= 0 ? 1 : id == null ? 0 : 1 - left / Balance.Weapons[id].Cooldown; }
+
+        void Awake()
+        {
+            I = this; Mech = GetComponent<Mech>(); rifle = Balance.Weapons["BeamRifle"]; saber = Balance.Weapons["BeamSaber"]; pod = Balance.Weapons["BeamPod"]; coolant = Balance.Weapons["Coolant"];
+            Mech.Setup("RX-02", false, Balance.PlayerHP, Balance.PlayerParts); Mech.Armor = Balance.Armor; Mech.WalkSpeed = Balance.Walk; Mech.BoostSpeed = Balance.Boost; Mech.TurnRate = Balance.Weight.TurnSpeed; Mech.TurnTime = Balance.Weight.TurnTime; EN = Balance.EnMax;
+            Mech.TakenScale = Settings.Difficulty.Taken;
+            Mech.Pose.OnStep = () => { Sound.At("step_" + UnityEngine.Random.Range(1, 4), transform.position, 0.95f); CameraRig.I?.Dip(0.075f); CameraRig.Bump(0.09f); Fx.Step(Mech.Rig, 1); };
+            Mech.Pose.OnLand = k => { Sound.At("land", transform.position, 0.65f + k * 0.5f); CameraRig.I?.Dip(0.25f + k * 0.6f); CameraRig.Bump(0.28f + k * 0.5f); Fx.Slam(transform.position, 0.8f + 1.2f * k); };
+            Mech.OnBurst += d => { CameraRig.I?.DashKick(); CameraRig.I?.Push(-0.7f); CameraRig.Bump(0.34f); }; Mech.OnBoost += () => { Sound.At("boost_start", Mech.Center, 0.75f); CameraRig.I?.Push(-0.35f); CameraRig.Bump(0.16f); foreach (var f in feet) Fx.Ignite(f.position, -Mech.Wish); };
+            Mech.OnHurt += (d, z, a) => { Sound.At("hurt", Mech.Center, Mathf.Clamp01(0.35f + a / 120)); CameraRig.Bump(Mathf.Clamp(a / 130, 0.08f, 0.65f)); if (d.Heavy) CameraRig.I?.Dip(0.22f); regenHold = Balance.RegenDelay; };
+            Mech.Heat.OnOverheat += () => { Sound.At("vent_open", Mech.Center, 0.8f); CameraRig.Bump(0.2f); };
+            Mech.Heat.OnVentStart += () => Sound.At("vent_open", Mech.Center, 1); Mech.Heat.OnVentEnd += () => Sound.At("vent_close", Mech.Center, 0.8f); Mech.Heat.OnRecovered += () => Sound.Ui("ready");
+            boostLoop = Sound.Loop("boost_loop", transform, 0, true); ventLoop = Sound.Loop("vent_loop", transform, 0, true); hotLoop = Sound.Loop("overheat", transform, 0, true); repairLoop = Sound.Loop("repair_loop", transform, 0, true); skidLoop = Sound.Loop("skid_loop", transform, 0, true); servoLoop = Sound.Loop("servo_loop", transform, 0, true);
+            feet = new[] { Mech.Rig["AnkleL"], Mech.Rig["AnkleR"] };
+            ventGlow = new GameObject("VentGlow").AddComponent<Light>(); ventGlow.transform.SetParent(Mech.Rig["Back"], false); ventGlow.transform.localPosition = new Vector3(0, 0.2f, -1.1f); ventGlow.type = LightType.Point; ventGlow.range = 9; ventGlow.color = new Color(1, 0.35f, 0.2f); ventGlow.intensity = 0;
+        }
+        void OnDestroy() { if (I == this) I = null; }
+        public void Warn(Vector3 from) { if (Time.time > warnUntil) Sound.Ui("lock", 0.8f); warnUntil = Time.time + 0.25f; WarnFrom = from; }
+        public void Refill() { EN = Balance.EnMax; Drained = false; Mech.Heat.Reset(); rifleAt = saberAt = podAt = coolAt = 0; }
+
+        void Update()
+        {
+            float dt = Time.deltaTime; if (dt <= 0) return;
+            var cam = CameraRig.I; var heat = Mech.Heat; var s = Control && !Mech.Stopped ? GameInput.Now : default;
+            float yaw = cam ? cam.Yaw : 0; var basis = Quaternion.Euler(0, yaw, 0);
+            Mech.Wish = basis * new Vector3(s.Move.x, 0, s.Move.y); if (cam) { Mech.AimPoint = cam.enabled ? cam.AimPoint : Mech.Center + transform.forward * 30; Mech.Facing = basis * Vector3.forward; }
+
+            // EN: 부스트, 호버, 점프, 대시가 함께 쓴다
+            bool boost = s.Boost && s.Move.sqrMagnitude > 0.05f && !Drained, hover = s.Hover && !Mech.Grounded && !Drained && Mech.Velocity.y < Balance.HoverRise;
+            float drain = (boost ? Balance.EnBoost : 0) + (hover ? Balance.EnHover : 0);
+            if (s.Dash && !Drained && EN >= Balance.DashCost && Time.time > dashAt)
+            {
+                var dir = s.Move.sqrMagnitude > 0.05f ? Mech.Wish : -(basis * Vector3.forward);
+                if (Mech.Dash(dir, Balance.DashSpeed)) { Spend(Balance.DashCost); dashAt = Time.time + Balance.DashCooldown; OnDash?.Invoke(); }
+            }
+            if (s.Jump && EN >= Balance.EnJump && !Drained && Mech.Jump(Balance.Jump)) { Spend(Balance.EnJump); Sound.At("boost_start", transform.position, 0.7f); }
+            Mech.WantBoost = boost; Mech.WantHover = hover;
+            if (drain > 0) Spend(drain * dt); else { idleEn += dt; if (idleEn > Balance.EnDelay) EN = Mathf.Min(Balance.EnMax, EN + Balance.EnRegen * dt); }
+            if (Drained && EN >= Balance.EnReuse) Drained = false;
+
+            // 무기
+            bool armed = CanFire && !Mech.Stopped;
+            holdFire = s.Fire ? holdFire + dt : 0;
+            if (s.Vent && armed) heat.Vent(!heat.Venting);
+            if (s.Fire && armed && heat.Venting && holdFire < dt * 1.5f) heat.Vent(false); // 쏘려고 누르면 방열판을 닫는다
+            bool turned = Mech.TurnLeft <= Balance.Weight.FireAngle; if (s.Fire && !turned) lateFire = Time.time + 0.5f; // 몸이 덜 돌았으면 돌 때까지 기다렸다가 쏜다
+            if ((s.Fire || Time.time < lateFire) && turned && armed && heat.CanFire && Time.time >= rifleAt && !Mech.Broken(Zone.ArmR)) { lateFire = 0; FireRifle(); }
+            if (s.Saber && armed && heat.CanFire && Time.time >= saberAt && !Mech.Broken(Zone.ArmL)) StartSlash();
+            if (slashAt >= 0 && !slashed && Time.time >= slashAt) { slashed = true; Shots.Slash(Mech, saber.Range, saber.Arc, saber.Damage * Balance.BeamPower * slashPower); }
+            if (s.Pod && armed && heat.CanFire && Time.time >= podAt) FirePod();
+            if (s.Coolant && armed && Time.time >= coolAt && heat.Value > 5) { coolAt = Time.time + coolant.Cooldown; heat.Cool(coolant.Cooling); Sound.At("coolant", Mech.Center, 0.9f); for (int i = 0; i < 14; i++) Fx.Steam(Mech.Center + Vector3.up, UnityEngine.Random.onUnitSphere, 1); }
+            if (s.Focus && cam && cam.AimAt && cam.AimAt.Owner.Hostile && !cam.AimAt.Owner.Stopped) OnFocus?.Invoke(cam.AimAt.Owner); else if (s.Focus) OnFocus?.Invoke(null);
+            Mech.Pose.Aiming = !Mech.Broken(Zone.ArmR) && !Mech.Stopped && (CanFire || Control);
+
+            // 회복: 자동 회복은 느리고 35%까지만. 나머지는 수리 구역에서 한다
+            regenHold -= dt;
+            if (regenHold <= 0 && Mech.HP < Mech.MaxHP * Balance.FieldRegenLimit) Mech.Heal(Balance.RegenRate * 0.16f * dt, 0);
+            InRepair = RepairZone.I && RepairZone.I.Contains(transform.position) && !Mech.Stopped;
+            if (InRepair) Mech.Heal(Balance.RepairRate * dt, Balance.PartRepairRate * dt);
+
+            // 소리와 효과
+            Fade(boostLoop, Mech.Boosting || hover || Mech.DashLeft > 0 ? 0.55f : 0, dt); Fade(skidLoop, Mech.Skidding ? Mathf.Clamp01(new Vector2(Mech.Velocity.x, Mech.Velocity.z).magnitude / 24) * 0.6f : 0, dt * 2);
+            float turnNow = Mathf.Abs(Mathf.DeltaAngle(lastYaw, transform.eulerAngles.y)) / dt; lastYaw = transform.eulerAngles.y; Fade(servoLoop, Mech.Stopped ? 0 : Mathf.Clamp01((turnNow - 14) / 150) * 0.32f, dt); servoLoop.pitch = Mathf.Lerp(servoLoop.pitch, 0.8f + Mathf.Clamp01(turnNow / 215) * 0.5f, 6 * dt);
+            Fade(ventLoop, heat.Venting ? 0.5f : 0, dt); Fade(hotLoop, heat.Overheated && !heat.Venting ? 0.22f : 0, dt); Fade(repairLoop, InRepair && Mech.HP < Mech.MaxHP ? 0.4f : 0, dt);
+            float open = heat.Venting ? 1 : heat.Overheated ? 0.45f : 0; ventGlow.intensity = Mathf.MoveTowards(ventGlow.intensity, open * 60 + heat.Ratio * 8, 220 * dt);
+            if (open > 0) foreach (var v in new[] { Mech.Rig["VentL"], Mech.Rig["VentR"] }) if (v) Fx.Steam(v.position + v.up * 0.5f, -transform.forward + Vector3.up * 0.8f, open * dt * 60);
+            if (Mech.Boosting || hover || Mech.DashLeft > 0) foreach (var f in feet) { Fx.Jet(f.position + Vector3.down * 0.25f, Vector3.down - Mech.Velocity.normalized * 0.6f, dt * 40); if (Mech.Grounded && UnityEngine.Random.value < dt * 9) Fx.Dust(f.position + Vector3.down * 0.3f, 1); }
+        }
+        float dashAt, slashPower = 1, lateFire;
+        void Spend(float en) { EN = Mathf.Max(0, EN - en); idleEn = 0; if (EN <= 0.01f) Drained = true; }
+        static void Fade(AudioSource a, float to, float dt) => a.volume = Mathf.MoveTowards(a.volume, to * Settings.Effects, dt * 3);
+
+        void FireRifle()
+        {
+            rifleAt = Time.time + rifle.Interval; var m = Mech.Rig.Muzzle; var from = m.position;
+            float power = Mech.Heat.Fire(rifle.Heat); var dir = Aim(from); dir = Shots.Scatter(dir, Mech.Boosting || !Mech.Grounded || Mech.Broken(Zone.Head) ? rifle.BoostSpread : rifle.Spread);
+            Shots.Beam(Mech, from, dir, rifle, rifle.Damage * Balance.BeamPower * power, Fx.Style.Player, true); Fx.Muzzle(from, dir, Fx.Style.Player);
+            Sound.At("beam_fire", from, power > 1 ? 1 : 0.82f, power > 1 ? 0.86f : 1); Mech.Pose.Fire("BeamRifle"); CameraRig.I?.Kick(power > 1 ? 2.1f : 1.35f); CameraRig.I?.Push(power > 1 ? 0.75f : 0.5f); CameraRig.Bump(power > 1 ? 0.42f : 0.3f); if (Mech.Grounded && !Mech.Boosting) Mech.Shove(-new Vector3(dir.x, 0, dir.z) * Balance.Weight.Recoil * (power > 1 ? 1.5f : 1));
+            foreach (var v in new[] { Mech.Rig["VentL"], Mech.Rig["VentR"] }) if (v) for (int i = 0; i < 3; i++) Fx.Steam(v.position + v.up * 0.4f, Vector3.up * 0.6f - transform.forward, 1); // 쏠 때마다 열이 샌다
+            OnShot?.Invoke(Mech.Heat.Percent, power);
+        }
+        Vector3 Aim(Vector3 from)
+        {
+            var d = Mech.AimPoint - from; // 총구가 조준점을 지나칠 만큼 가까우면 몸이 보는 쪽으로 쏜다
+            return d.magnitude < 2 || Vector3.Dot(d, transform.forward) < 0.5f ? (CameraRig.I ? CameraRig.I.transform.forward : transform.forward) : d.normalized;
+        }
+        void StartSlash()
+        {
+            saberAt = Time.time + saber.Cooldown; slashPower = Mech.Heat.Fire(saber.Heat); slashAt = Time.time + MechPose.SwingWind + 0.07f; slashed = false;
+            var to = transform.forward; var a = CameraRig.I ? CameraRig.I.AimAt : null; if (a && Vector3.Distance(a.Owner.transform.position, transform.position) < 22) to = a.Owner.transform.position - transform.position;
+            Mech.Lunge(to, saber.LungeSpeed, saber.LungeTime, 0.1f); Mech.Pose.Slash(); Sound.At("saber_swing", Mech.Center, 1); CameraRig.I?.Push(-0.4f); CameraRig.Bump(0.16f); OnShot?.Invoke(Mech.Heat.Percent, slashPower);
+        }
+        void FirePod()
+        {
+            podAt = Time.time + pod.Cooldown; float power = Mech.Heat.Fire(pod.Heat); var from = Mech.Rig.PodMuzzles.Length > 0 ? Mech.Rig.PodMuzzles[0].position : Mech.Center + Vector3.up; var dir = Aim(from);
+            for (int i = 0; i < pod.Count; i++) { float yaw = Mathf.Lerp(-pod.Arc, pod.Arc, i / (pod.Count - 1f)); Shots.Beam(Mech, from, Quaternion.AngleAxis(yaw * 0.5f, Vector3.up) * dir, pod, pod.Damage * Balance.BeamPower * power, Fx.Style.Player, false); }
+            Fx.Muzzle(from, dir, Fx.Style.Player); Sound.At("pod_fire", from, 0.9f); Mech.Pose.Pod(false, true); CameraRig.I?.Push(0.6f); CameraRig.Bump(0.38f); OnShot?.Invoke(Mech.Heat.Percent, power);
+        }
+    }
+
+    public sealed class RepairZone : MonoBehaviour
+    {
+        public static RepairZone I { get; private set; }
+        public float Radius = 8.5f; void OnEnable() => I = this; void OnDisable() { if (I == this) I = null; }
+        public bool Contains(Vector3 p) { var d = p - transform.position; return new Vector2(d.x, d.z).magnitude < Radius && Mathf.Abs(d.y) < 5; }
+    }
+}

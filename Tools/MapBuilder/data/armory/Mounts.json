@@ -1,0 +1,11 @@
+{
+  "Recon": "MK2_Head",
+  "Mantle": "MK2_Core",
+  "BracerL": "MK2_ArmL_ElbowL",
+  "GreaveL": "MK2_Legs_KneeL",
+  "BracerR": "MK2_ArmR_ElbowR",
+  "GreaveR": "MK2_Legs_KneeR",
+  "AuxThrust": "MK2_Back",
+  "FieldPower": "MK2_Back",
+  "HipCells": "MK2_Legs"
+}

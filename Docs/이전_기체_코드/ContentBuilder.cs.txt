@@ -1,0 +1,246 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using Object = UnityEngine.Object;
+
+namespace Ceasefire.EditorTools
+{
+    /// <summary>
+    /// C++ 생성기의 출력(Art/Generated)에서 재질, 기체, 장면을 모두 만든다. 손으로 고친 장면은 덮어쓰므로 배치는 생성기에서 바꾼다.
+    /// </summary>
+    public static partial class ContentBuilder
+    {
+        const string Root = "Assets/Game/Generated";
+        static string Repo => Path.GetFullPath(Path.Combine(Application.dataPath, "../.."));
+        static string Art(string p) => Path.Combine(Repo, "Art/Generated", p);
+        static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
+        static readonly Dictionary<string, GameObject> prefabs = new Dictionary<string, GameObject>();
+        static readonly Dictionary<int, int> paint = new Dictionary<int, int>(); // 색 → 공용 팔레트 칸
+        const int Cells = 32;
+
+        [MenuItem("Ceasefire/모두 다시 만들기")]
+        public static void BuildAll()
+        {
+            Directory.CreateDirectory(Root + "/Meshes"); Directory.CreateDirectory(Root + "/Textures"); Directory.CreateDirectory(Root + "/Materials"); Directory.CreateDirectory(Root + "/Prefabs"); Directory.CreateDirectory("Assets/Game/Scenes");
+            materials.Clear(); prefabs.Clear(); paint.Clear();
+            ProjectSetup.Apply();
+            Textures(); MakeMaterials(); ProjectSetup.Outline(Mat("Outline"));
+            var camp = Load("Training/Modules.glb", "CampModules"); var mission = Load("Mission05/Mission05.glb", "Mission05"); var hangar = Load("Mission05/Hangar.glb", "Hangar");
+            BuildWeapons(); BuildMechs(); SavePaint(); BuildRounds();
+            var assets = SaveAssets();
+            Scenes.Camp(JObject.Parse(File.ReadAllText(Art("Mission05/Camp07.json"))), camp.Concat(mission).ToDictionary(p => p.Name), Mat, prefabs);
+            Scenes.Hangar(JObject.Parse(File.ReadAllText(Art("Mission05/Hangar.json"))), hangar.ToDictionary(p => p.Name), Mat, prefabs);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Game/Scenes/Hangar.unity", true), new EditorBuildSettingsScene("Assets/Game/Scenes/Camp07.unity", true) };
+            BuildFields();
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[CF] 만들기 끝: 재질 {materials.Count}, 프리팹 {prefabs.Count}, 색 {paint.Count}, 자산 목록 {assets.Prefabs.Length}");
+        }
+
+        // ------------------------------------------------------------ 텍스처와 재질
+        static void Textures()
+        {
+            string data = Path.Combine(Repo, "Tools/MapBuilder/data");
+            foreach (var set in new[] { "TRM", "ATL" })
+            {
+                Import(File.ReadAllBytes($"{data}/training/{set}.png"), set, true, false);
+                Import(File.ReadAllBytes($"{data}/training/{set}_Normal.png"), set + "_Normal", false, true);
+                // glTF는 초록=거칠기, 파랑=금속. URP는 빨강=금속, 알파=매끈함
+                var t = new Texture2D(2, 2, TextureFormat.RGBA32, false, true); t.LoadImage(File.ReadAllBytes($"{data}/training/{set}_MR.png")); var px = t.GetPixels32();
+                for (int i = 0; i < px.Length; i++) px[i] = new Color32(px[i].b, px[i].b, px[i].b, (byte)(255 - px[i].g));
+                t.SetPixels32(px); Import(t.EncodeToPNG(), set + "_Metal", false, false); Object.DestroyImmediate(t);
+            }
+            foreach (var pal in new[] { "PAL_B1", "PAL_B2" }) Import(File.ReadAllBytes($"{data}/mechs/{pal}.png"), pal, true, false);
+            // 볼렌 기체: B2의 진홍을 황토로, 검은 장갑을 밝은 회청색으로 바꿔 한눈에 구분한다
+            var enemy = new Texture2D(2, 2, TextureFormat.RGBA32, false); enemy.LoadImage(File.ReadAllBytes($"{data}/mechs/PAL_B2.png")); var c = enemy.GetPixels();
+            for (int i = 0; i < c.Length; i++)
+            {
+                Color.RGBToHSV(c[i], out float h, out float s, out float v);
+                bool red = (h > 0.9f || h < 0.06f) && s > 0.4f;
+                c[i] = red ? (v > 0.8f ? new Color(1f, 0.55f, 0.18f) : Color.HSVToRGB(0.095f, 0.62f, Mathf.Clamp01(v * 1.25f))) : Color.HSVToRGB(0.56f, Mathf.Clamp01(s * 0.5f + 0.09f), Mathf.Clamp01(0.13f + v * 1.05f));
+            }
+            enemy.SetPixels(c); Import(enemy.EncodeToPNG(), "PAL_R", true, false); Object.DestroyImmediate(enemy);
+        }
+        static void Import(byte[] png, string name, bool color, bool normal)
+        {
+            string path = $"{Root}/Textures/{name}.png"; if (!File.Exists(path) || !File.ReadAllBytes(path).SequenceEqual(png)) File.WriteAllBytes(path, png);
+            AssetDatabase.ImportAsset(path); var im = (TextureImporter)AssetImporter.GetAtPath(path); bool palette = name.StartsWith("PAL") || name == "Paint";
+            im.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default; im.sRGBTexture = color; im.wrapMode = TextureWrapMode.Clamp; im.mipmapEnabled = !palette; im.maxTextureSize = 4096; im.anisoLevel = palette ? 0 : 6;
+            im.textureCompression = palette ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ; im.SaveAndReimport();
+        }
+        static Texture2D Tex(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{Root}/Textures/{n}.png");
+        static Material Mat(string name) => materials.TryGetValue(name, out var m) ? m : throw new Exception("재질이 없다: " + name);
+        static Material Make(string name, string shader, Action<Material> set)
+        {
+            string path = $"{Root}/Materials/{name}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(path); var s = Shader.Find(shader) ?? throw new Exception("셰이더가 없다: " + shader);
+            if (!m) { m = new Material(s); AssetDatabase.CreateAsset(m, path); } m.shader = s; set(m); EditorUtility.SetDirty(m); return materials[name] = m;
+        }
+        static void Lit(string name, string tex, float smooth, float metal, bool maps = false, float glow = 0, Color? tint = null, bool wet = false) => Make(name, "Universal Render Pipeline/Lit", m =>
+        {
+            m.SetTexture("_BaseMap", Tex(tex)); m.SetColor("_BaseColor", tint ?? Color.white); m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", metal); m.enableInstancing = true;
+            if (maps)
+            {
+                m.SetTexture("_BumpMap", Tex(tex + "_Normal")); m.SetFloat("_BumpScale", 0.9f); m.EnableKeyword("_NORMALMAP");
+                if (wet) { m.SetTexture("_MetallicGlossMap", null); m.DisableKeyword("_METALLICSPECGLOSSMAP"); } else { m.SetTexture("_MetallicGlossMap", Tex(tex + "_Metal")); m.EnableKeyword("_METALLICSPECGLOSSMAP"); } // 젖은 바닥은 고르게 번들거린다
+            }
+            if (glow > 0) { m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; m.SetTexture("_EmissionMap", Tex(tex)); m.SetColor("_EmissionColor", Color.white * glow); }
+        });
+        static void Glow(string name, float shape, BlendMode src, BlendMode dst, float power = 1) => Make(name, "Ceasefire/FxGlow", m => { m.SetFloat("_Shape", shape); m.SetFloat("_Src", (float)src); m.SetFloat("_Dst", (float)dst); m.SetColor("_BaseColor", new Color(power, power, power, 1)); });
+        static void MakeMaterials()
+        {
+            Lit("TRM", "TRM", 0.8f, 1, true); Lit("TRM_Wet", "TRM", 0.8f, 0.12f, true, 0, new Color(0.46f, 0.49f, 0.54f), true); Lit("TRM_Neon", "TRM", 0.4f, 0, false, 3.2f); Lit("TRM_Glass", "TRM", 0.92f, 0.3f, false, 0, new Color(0.35f, 0.45f, 0.5f)); Lit("ATL", "ATL", 0.7f, 1, true);
+            Lit("PAL_B1", "PAL_B1", 0.42f, 0.35f); Lit("PAL_B1_Neon", "PAL_B1", 0.5f, 0, false, 4); Lit("PAL_B2", "PAL_B2", 0.5f, 0.4f, false, 0, new Color(1.25f, 1.25f, 1.28f)); Lit("PAL_B2_Neon", "PAL_B2", 0.5f, 0, false, 5); Lit("PAL_R", "PAL_R", 0.44f, 0.35f); Lit("PAL_R_Neon", "PAL_R", 0.5f, 0, false, 5);
+            File.WriteAllBytes($"{Root}/Textures/Paint.png", new Texture2D(Cells * 4, Cells * 4).EncodeToPNG()); AssetDatabase.ImportAsset($"{Root}/Textures/Paint.png");
+            Lit("Paint", "Paint", 0.45f, 0.3f); Lit("Paint_Neon", "Paint", 0.5f, 0, false, 4); Lit("Paint_Soft", "Paint", 0.6f, 0, false, 0.9f); Lit("Paint_Ground", "Paint", 0.12f, 0);
+            Glow("FxBeam", 1, BlendMode.SrcAlpha, BlendMode.One, 2.6f); Glow("FxSpark", 0, BlendMode.SrcAlpha, BlendMode.One, 2.2f); Glow("FxFire", 0, BlendMode.SrcAlpha, BlendMode.One, 1.8f); Glow("FxSmoke", 2, BlendMode.SrcAlpha, BlendMode.OneMinusSrcAlpha); Glow("FxChip", 3, BlendMode.SrcAlpha, BlendMode.OneMinusSrcAlpha); WeatherMaterial();
+            Make("FxRing", "Ceasefire/FxRing", m => { }); Make("FxCall", "Ceasefire/CallScreen", m => { m.SetFloat("_Power", 1.15f); }); Make("Outline", "Hidden/Ceasefire/Outline", m => { m.SetFloat("_Strength", 0.62f); }); Make("NightSky", "Ceasefire/NightSky", m => { });
+        }
+
+        // ------------------------------------------------------------ 메시
+        static Func<Vector2, Vector2> Repaint(string image, byte[] png)
+        {
+            if (image != "Palette" && image != "Equipment") return null; // PAL_*, TRM, ATL은 원래 UV를 쓴다
+            var t = new Texture2D(2, 2); t.LoadImage(png);
+            return uv =>
+            {
+                var c = (Color32)t.GetPixel(Mathf.Clamp((int)(uv.x * t.width), 0, t.width - 1), Mathf.Clamp((int)(uv.y * t.height), 0, t.height - 1)); int key = c.r << 16 | c.g << 8 | c.b;
+                if (!paint.TryGetValue(key, out int id)) paint[key] = id = paint.Count; if (id >= Cells * Cells) throw new Exception("공용 팔레트가 가득 찼다");
+                return new Vector2((id % Cells + 0.5f) / Cells, (id / Cells + 0.5f) / Cells);
+            };
+        }
+        static void SavePaint()
+        {
+            var t = new Texture2D(Cells * 4, Cells * 4); var px = Enumerable.Repeat(Color.magenta, t.width * t.height).ToArray();
+            foreach (var p in paint) for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) px[(p.Value / Cells * 4 + y) * t.width + p.Value % Cells * 4 + x] = new Color32((byte)(p.Key >> 16), (byte)(p.Key >> 8), (byte)p.Key, 255);
+            t.SetPixels(px); Import(t.EncodeToPNG(), "Paint", true, false);
+        }
+        public sealed class Part { public string Name; public Mesh Mesh; public Material Material; public Vector3 Pivot; }
+        static List<Part> Load(string file, string library, Func<string, Material> make = null)
+        {
+            var glb = GlbFile.Read(Art(file), Repaint); string path = $"{Root}/Meshes/{library}.asset"; var lib = AssetDatabase.LoadAssetAtPath<MeshLibrary>(path);
+            if (!lib) { lib = ScriptableObject.CreateInstance<MeshLibrary>(); AssetDatabase.CreateAsset(lib, path); }
+            var old = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().GroupBy(m => m.name).ToDictionary(g => g.Key, g => g.First()); var result = new List<Part>(); var used = new HashSet<string>();
+            foreach (var p in glb.Parts)
+            {
+                // 같은 이름의 메시는 내용만 바꿔 프리팹의 연결을 지킨다
+                if (old.TryGetValue(p.Name, out var mesh)) { EditorUtility.CopySerialized(p.Mesh, mesh); mesh.name = p.Name; } else { mesh = p.Mesh; AssetDatabase.AddObjectToAsset(mesh, lib); }
+                used.Add(p.Name); string m = p.Material.Replace("Palette", "Paint").Replace("Equipment", "Paint"); result.Add(new Part { Name = p.Name, Mesh = mesh, Material = (make ?? Mat)(m), Pivot = p.Pivot });
+            }
+            foreach (var o in old) if (!used.Contains(o.Key)) Object.DestroyImmediate(o.Value, true);
+            lib.Meshes = result.Select(r => r.Mesh).ToArray(); EditorUtility.SetDirty(lib); return result;
+        }
+        static GameObject Place(Part p, Transform parent, Vector3 at, Material material = null)
+        {
+            var go = new GameObject(p.Name); go.transform.SetParent(parent, false); go.transform.localPosition = at; go.AddComponent<MeshFilter>().sharedMesh = p.Mesh; go.AddComponent<MeshRenderer>().sharedMaterial = material ? material : p.Material; return go;
+        }
+        static GameObject Save(GameObject go, string name) { var p = PrefabUtility.SaveAsPrefabAsset(go, $"{Root}/Prefabs/{name}.prefab"); Object.DestroyImmediate(go); return prefabs[name] = p; }
+
+        // ------------------------------------------------------------ 무기와 기체
+        static readonly Dictionary<string, List<Part>> gear = new Dictionary<string, List<Part>>();
+        static void BuildWeapons()
+        {
+            gear.Clear();
+            foreach (var n in new[] { "BeamRifle", "BeamSaber", "BeamPod", "Coolant", "Shotgun", "Blade", "Missile", "Cannon" }) gear[n] = Load($"Weapons/{n}.glb", "W_" + n);
+            gear["Marksman"] = Load("Weapons_B1/Marksman.glb", "W_Marksman"); gear["MissileB1"] = Load("Weapons_B1/Missile.glb", "W_MissileB1");
+            foreach (var n in new[] { "Mantle", "BracerL", "BracerR", "GreaveL", "GreaveR", "AuxThrust", "HipCells", "FieldPower", "Recon" }) gear[n] = Load($"Armor/{n}.glb", "A_" + n);
+            foreach (var n in new[] { "Mono", "Dome", "Goggle" }) gear["Head" + n] = Load($"Kits_B2/Kit2_Head_{n}_MK2_Head.glb", "K_Head" + n);
+            gear["Booster"] = Load("Kits_B2/Kit2_Back_Booster_MK2_Back.glb", "K_Booster");
+        }
+        static Transform Mount(string id, Transform joint, Vector3 at, Quaternion turn)
+        {
+            var g = new GameObject(id).transform; g.SetParent(joint, false); g.localPosition = at; g.localRotation = turn; foreach (var p in gear[id]) Place(p, g, p.Pivot); return g;
+        }
+        static Transform Point(string name, Transform parent, Vector3 at) { var t = new GameObject(name).transform; t.SetParent(parent, false); t.localPosition = at; return t; }
+
+        static void BuildMechs()
+        {
+            var b2 = Load("B2/B2_R04.glb", "B2_R04"); var b1 = Load("B1/B1_R08.glb", "B1_R08");
+            Mech("RX02", b2, true, null, "BeamRifle", "BeamSaber", "BeamPod", "Coolant", new[] { "Booster:Back" });
+            Mech("R21", b2, true, "PAL_R", "Shotgun", "Blade", null, null, new[] { "HeadMono:Head", "Mantle:Core", "BracerL:ElbowL", "BracerR:ElbowR", "GreaveL:KneeL", "GreaveR:KneeR", "AuxThrust:Back" });
+            Mech("R22", b2, true, "PAL_R", null, null, "Missile", "Cannon", new[] { "HeadDome:Head", "Mantle:Core", "HipCells:Legs", "FieldPower:Back" });
+            Mech("B1", b1, false, null, "Marksman", null, null, null, Array.Empty<string>());
+            Mech("B1_Repair", b1, false, null, null, null, null, null, Array.Empty<string>(), true); // 다리가 분해된 카야의 B1
+        }
+        static readonly string[] Order = { "Core:Root", "Head:Core", "HeadLight:Head", "Legs:Core", "HipL:Legs", "HipR:Legs", "KneeL:HipL", "KneeR:HipR", "AnkleL:KneeL", "AnkleR:KneeR", "ArmL:Core", "ArmR:Core", "ElbowL:ArmL", "ElbowR:ArmR", "WristL:ElbowL", "WristR:ElbowR", "ShoulderL:Core", "ShoulderR:Core", "Back:Core", "VentL:Back", "VentR:Back" };
+        static string PartName(string j, bool b2)
+        {
+            string p = b2 ? "MK2_" : "MK_", h = b2 ? "" : "_Heavy_01";
+            if (j == "HeadLight") return b2 ? "MK2_Head_Neon" : "MK_Head_Heavy_01_Neon"; if (j.StartsWith("Vent")) return b2 ? "MK2_Back_" + j : null;
+            foreach (var k in new[] { "Hip", "Knee", "Ankle" }) if (j.StartsWith(k)) return p + "Legs" + h + "_" + j;
+            foreach (var k in new[] { "Elbow", "Wrist" }) if (j.StartsWith(k)) return p + "Arm" + j.Substring(j.Length - 1) + h + "_" + j; return p + j + h;
+        }
+        static void Mech(string name, List<Part> parts, bool b2, string skin, string right, string left, string podL, string podR, string[] extra, bool stripped = false)
+        {
+            var go = new GameObject(name); var rig = go.AddComponent<MechRig>(); rig.IsB2 = b2; rig.BarrelAxis = Rbx.Dir(0.13309f, -0.947f, -0.29237f).normalized;
+            var by = parts.ToDictionary(p => p.Name); var joints = new Dictionary<string, Transform>(); var world = new Dictionary<string, Vector3>();
+            var root = Point("Root", go.transform, Rbx.Point(0, b2 ? 5.5f : 6.4f, 0)); joints["Root"] = root; world["Root"] = root.position;
+            foreach (var row in Order)
+            {
+                var s = row.Split(':'); string part = PartName(s[0], b2); if (part == null) continue; var p = by[part];
+                bool legs = s[0].StartsWith("Hip") || s[0].StartsWith("Knee") || s[0].StartsWith("Ankle");
+                if (stripped && legs && !s[0].EndsWith("L")) continue; // 한쪽 다리만 남긴다
+                if (stripped && (s[0] == "KneeL" || s[0] == "AnkleL")) continue;
+                var m = skin == null ? p.Material : Mat(p.Material.name.Replace(b2 ? "PAL_B2" : "PAL_B1", skin));
+                world[s[0]] = p.Pivot; joints[s[0]] = Place(p, joints[s[1]], p.Pivot - world[s[1]], m).transform;
+            }
+            // 손: 총은 손잡이를 손바닥에 맞추고 총열을 기본 자세의 축으로 돌린다
+            var gripR = Rbx.Point(b2 ? new Vector3(0.03f, -0.28f, -0.04f) : new Vector3(-0.05f, -0.58f, -0.19f)); var gripL = Rbx.Point(b2 ? new Vector3(-0.03f, -0.28f, -0.04f) : new Vector3(0.05f, -0.58f, -0.19f));
+            rig.HandR = Point("HandR", joints["WristR"], gripR); rig.HandL = Point("HandL", joints["WristL"], gripL);
+            if (right != null)
+            {
+                var turn = Quaternion.LookRotation(rig.BarrelAxis, Rbx.Dir(0, 0, -1)); var gun = Mount(right, joints["WristR"], gripR - turn * Rbx.Point(0, -0.70f, 0.78f), turn);
+                rig.Muzzle = Point("Muzzle", gun, Rbx.Point(0, 0.05f, right == "BeamRifle" ? -5.6f : right == "Shotgun" ? -4.8f : -6.35f));
+            }
+            else rig.Muzzle = Point("Muzzle", joints["WristR"], gripR);
+            if (left != null)
+            {
+                var blade = Mount(left, joints["WristL"], gripL, left == "BeamSaber" ? Rbx.Rx(0.42f) : Quaternion.identity);
+                if (left == "BeamSaber") { rig.SaberBlade = blade.Find("BeamSaber_Neon").gameObject; rig.SaberBlade.SetActive(false); }
+            }
+            rig.PodMuzzles = new Transform[2];
+            foreach (bool r in new[] { false, true })
+            {
+                string id = r ? podR : podL, sh = r ? "ShoulderR" : "ShoulderL"; var box = joints[sh].GetComponent<MeshFilter>().sharedMesh.bounds; var top = new Vector3(box.center.x, box.max.y - 0.02f, box.center.z);
+                if (id == null) { rig.PodMuzzles[r ? 1 : 0] = Point("PodPoint", joints[sh], top); continue; }
+                var pod = Mount(id, joints[sh], top, Quaternion.identity); joints[r ? "PodR" : "PodL"] = pod;
+                rig.PodMuzzles[r ? 1 : 0] = Point("PodPoint", pod, id == "Cannon" ? Rbx.Point(-0.12f, 0.6f, -4.8f) : id == "Missile" ? Rbx.Point(-0.15f, 0.65f, -1.3f) : Rbx.Point(0, 0.35f, -1f));
+            }
+            foreach (var e in extra) { var s = e.Split(':'); Mount(s[0], joints[s[1]], by[PartName(s[1], b2)].Mesh.bounds.center, Quaternion.identity); }
+
+            var areas = new List<MechRig.Area>();
+            foreach (var row in new[] { "Core:Core", "Back:Core", "Head:Head", "Legs:Legs", "HipL:Legs", "HipR:Legs", "KneeL:Legs", "KneeR:Legs", "AnkleL:Legs", "AnkleR:Legs", "ShoulderL:ArmL", "ArmL:ArmL", "ElbowL:ArmL", "ShoulderR:ArmR", "ArmR:ArmR", "ElbowR:ArmR" })
+            {
+                var s = row.Split(':'); if (!joints.TryGetValue(s[0], out var j)) continue; var b = j.GetComponent<MeshFilter>().sharedMesh.bounds; var h = new GameObject("Hit_" + s[0]); h.layer = Layers.HitZone; h.transform.SetParent(j, false); var c = h.AddComponent<BoxCollider>(); c.center = b.center; c.size = b.size * (s[0] == "Head" ? 1.15f : 1);
+                areas.Add(new MechRig.Area { Zone = (Zone)Enum.Parse(typeof(Zone), s[1]), Box = c });
+            }
+            rig.Areas = areas.ToArray(); rig.Joints = joints.Select(j => new MechRig.Joint { Name = j.Key, At = j.Value }).ToArray();
+            if (!stripped) go.AddComponent<MechPose>();
+            if (!stripped) { var cc = go.AddComponent<CharacterController>(); cc.radius = 1.05f; cc.height = b2 ? 4.6f : 5f; cc.center = new Vector3(0, cc.height / 2 + 0.06f, 0); cc.stepOffset = 0.55f; cc.slopeLimit = 40; cc.skinWidth = 0.06f; go.layer = Layers.Mech; }
+            Save(go, name);
+        }
+        static void BuildRounds()
+        {
+            foreach (var n in new[] { "Shell", "Rocket" })
+            {
+                var go = new GameObject(n); bool shell = n == "Shell"; var body = GameObject.CreatePrimitive(shell ? PrimitiveType.Sphere : PrimitiveType.Capsule); Object.DestroyImmediate(body.GetComponent<Collider>()); body.transform.SetParent(go.transform, false); body.transform.localRotation = Quaternion.Euler(90, 0, 0); body.transform.localScale = shell ? Vector3.one * 0.3f : new Vector3(0.18f, 0.32f, 0.18f); body.GetComponent<MeshRenderer>().sharedMaterial = Mat("TRM_Neon");
+                var tr = new GameObject("Trail").AddComponent<TrailRenderer>(); tr.transform.SetParent(go.transform, false); tr.sharedMaterial = Mat("FxBeam"); tr.time = shell ? 0.16f : 0.45f; tr.startWidth = shell ? 0.34f : 0.26f; tr.endWidth = 0.02f; tr.shadowCastingMode = ShadowCastingMode.Off;
+                tr.startColor = shell ? new Color(2.2f, 1.1f, 0.4f, 1) : new Color(1.6f, 0.9f, 0.5f, 0.8f); tr.endColor = new Color(0.8f, 0.25f, 0.1f, 0); Save(go, n);
+            }
+        }
+        static GameAssets SaveAssets()
+        {
+            const string path = "Assets/Game/Resources/GameAssets.asset"; var a = AssetDatabase.LoadAssetAtPath<GameAssets>(path); if (!a) { a = ScriptableObject.CreateInstance<GameAssets>(); AssetDatabase.CreateAsset(a, path); }
+            a.Prefabs = prefabs.Select(p => new GameAssets.NamedPrefab { Name = p.Key, Asset = p.Value }).ToArray(); a.Materials = materials.Where(m => m.Key.StartsWith("Fx")).Select(m => new GameAssets.NamedMaterial { Name = m.Key, Asset = m.Value }).ToArray();
+            a.Clips = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Game/Audio" }).Select(AssetDatabase.GUIDToAssetPath).Select(p => new GameAssets.NamedClip { Name = Path.GetFileNameWithoutExtension(p), Asset = AssetDatabase.LoadAssetAtPath<AudioClip>(p) }).ToArray();
+            foreach (var id in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Game/Portraits" })) { var im = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(id)); if (im.npotScale == TextureImporterNPOTScale.None && im.alphaIsTransparency) continue; im.npotScale = TextureImporterNPOTScale.None; im.alphaIsTransparency = true; im.wrapMode = TextureWrapMode.Clamp; im.mipmapEnabled = true; im.maxTextureSize = 4096; im.textureCompression = TextureImporterCompression.CompressedHQ; im.SaveAndReimport(); }
+            a.Portraits = Directory.Exists("Assets/Game/Portraits") ? AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Game/Portraits" }).Select(AssetDatabase.GUIDToAssetPath).Select(p => new GameAssets.NamedTexture { Name = Path.GetFileNameWithoutExtension(p), Asset = AssetDatabase.LoadAssetAtPath<Texture2D>(p) }).ToArray() : Array.Empty<GameAssets.NamedTexture>();
+            a.BattleLook = Scenes.Look("BattleLook", true); a.HangarLook = Scenes.Look("HangarLook", false); EditorUtility.SetDirty(a); return a;
+        }
+    }
+}

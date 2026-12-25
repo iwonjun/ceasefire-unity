@@ -1,0 +1,59 @@
+[
+  [
+    "01   /   돌격",
+    "Rifle",
+    "Blade",
+    "Missile",
+    "Plate",
+    [
+      "Mantle",
+      "BracerL",
+      "BracerR",
+      "GreaveL",
+      "GreaveR",
+      "AuxThrust"
+    ],
+    14532
+  ],
+  [
+    "02   /   중화기",
+    "MachineGun",
+    "Shield",
+    "Cannon",
+    "Coolant",
+    [
+      "HipCells",
+      "FieldPower"
+    ],
+    14516
+  ],
+  [
+    "03   /   정밀 사격",
+    "Marksman",
+    null,
+    "Radar",
+    "Repair",
+    [
+      "Recon",
+      "BracerL",
+      "BracerR",
+      "HipCells",
+      "AuxThrust"
+    ],
+    14184
+  ],
+  [
+    "04   /   빔 특화",
+    "BeamCannon",
+    "BeamSaber",
+    "BeamPod",
+    "Coolant",
+    [
+      "Mantle",
+      "FieldPower",
+      "GreaveL",
+      "GreaveR"
+    ],
+    14384
+  ]
+]

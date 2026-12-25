@@ -1,0 +1,1 @@
+{ "name": "Ceasefire.Tests", "references": ["Ceasefire", "Ceasefire.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"], "includePlatforms": ["Editor"], "overrideReferences": true, "precompiledReferences": ["nunit.framework.dll", "Newtonsoft.Json.dll"], "defineConstraints": ["UNITY_INCLUDE_TESTS"], "autoReferenced": false }

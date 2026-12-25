@@ -1,0 +1,67 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Ceasefire
+{
+    /// <summary>정비고: 제목 화면, 출격 전 대화, 전투 뒤 대화</summary>
+    public sealed class HangarStage : MonoBehaviour
+    {
+        public static HangarStage I { get; private set; }
+        public struct Shot { public Vector3 From, To; public float Fov; public Vector3 Drift; public Shot(Vector3 f, Vector3 t, float v, Vector3 d) { From = f; To = t; Fov = v; Drift = d; } }
+        // 단위는 미터. 기체는 (0, 0.3, 10)에서 카메라 쪽(-Z)을 본다
+        public static readonly Dictionary<string, Shot> Shots = new Dictionary<string, Shot>
+        {
+            ["title"] = new Shot(new Vector3(-3.6f, 1.7f, 1.2f), new Vector3(-2.3f, 3.5f, 10), 46, new Vector3(0.9f, 0.25f, 0)), ["wide"] = new Shot(new Vector3(6.8f, 3.4f, -7.5f), new Vector3(-0.6f, 3.2f, 10), 48, new Vector3(-0.8f, 0, 0.5f)),
+            ["b2"] = new Shot(new Vector3(-3.4f, 1.6f, 1.6f), new Vector3(0.2f, 3.1f, 10), 44, new Vector3(0.6f, 0.15f, 0.3f)), ["b1"] = new Shot(new Vector3(-9.8f, 2.4f, 1.2f), new Vector3(-14.8f, 2.6f, 11), 44, new Vector3(-0.5f, 0.1f, 0.4f)),
+            ["chest"] = new Shot(new Vector3(2.4f, 3.7f, 5.2f), new Vector3(0, 3.5f, 10), 38, new Vector3(-0.35f, 0.1f, 0.2f)), ["back"] = new Shot(new Vector3(4.4f, 4.6f, 14.6f), new Vector3(0, 3.6f, 10.6f), 44, new Vector3(-0.3f, 0.1f, 0.2f)),
+            ["terminal"] = new Shot(new Vector3(14.6f, 3.3f, -5.1f), new Vector3(19.4f, 2.85f, -3.3f), 42, new Vector3(0.4f, 0, 0.14f)), ["cockpit"] = new Shot(new Vector3(-1.5f, 4.5f, 6.4f), new Vector3(0, 3.9f, 10), 36, new Vector3(0.3f, -0.1f, 0.3f)),
+        };
+        Camera cam; Material call; GameObject callQuad; Shot now; float at; MechPose b2; Light lamp; float lampPower, nudge; DialogueView view; bool playing;
+
+        void Awake() { I = this; cam = Camera.main; }
+        void OnDestroy() { if (I == this) I = null; }
+        void Start()
+        {
+            foreach (var p in FindObjectsByType<MechPose>(FindObjectsSortMode.None)) if (p.name == "RX02") b2 = p;
+            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Spot && Mathf.Abs(l.transform.position.x) < 0.5f) { lamp = l; lampPower = l.intensity; }
+            var t = GameObject.Find("HGR_Terminal").transform; callQuad = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(callQuad.GetComponent<Collider>()); callQuad.transform.SetPositionAndRotation(t.TransformPoint(Rbx.Point(0, 6.97f, 0.42f)), t.rotation * Rbx.Rx(-6 * Mathf.Deg2Rad)); callQuad.transform.localScale = new Vector3(4.9f, 3.1f, 1) * Rbx.Unit; call = new Material(GameAssets.Mat("FxCall")); callQuad.GetComponent<MeshRenderer>().sharedMaterial = call; callQuad.SetActive(false);
+            if (Raining) Sound.Ambience("rain_loop", 0.16f); else Sound.Ambience("hangar_loop", 0.3f); Sound.Music("music_hangar", 0.5f); Play(Game.Part);
+        }
+        static bool Raining => Game.Mission == "05"; // 6번은 비가 그친 새벽에 시작한다
+        /// <summary>이름 없는 자리를 비춘다. fresh가 아니면 흐르던 카메라를 이어 간다</summary>
+        public void Hold(Shot shot, bool fresh = false) { now = shot; if (fresh) at = 0; }
+        public void Nudge(float x) => nudge = x;
+        public void Look(string id) { if (!Shots.TryGetValue(id, out now)) now = Shots["wide"]; at = 0; }
+        void LateUpdate()
+        {
+            at += Time.unscaledDeltaTime; float k = 1 - Mathf.Exp(-at * 0.12f); var from = now.From + now.Drift * k; from.y += Mathf.Sin(Time.unscaledTime * 0.7f) * 0.015f + nudge; cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(now.To - from)); cam.fieldOfView = now.Fov;
+            if (lamp) { float n = Mathf.PerlinNoise(Time.time * 7, 3); lamp.intensity = lampPower * (n > 0.78f && Mathf.PerlinNoise(Time.time * 0.35f, 8) > 0.6f ? 0.45f : 1); } // 백열등이 가끔 깜빡인다
+            bool hot = Game.Part == Game.HangarPart.After && Game.Mission == "05"; if (b2) b2.Venting = hot; if (b2 && hot) { var r = b2.GetComponent<MechRig>(); foreach (var v in new[] { r["VentL"], r["VentR"] }) if (v) Fx.Steam(v.position + v.up * 0.4f, Vector3.up * 1.2f - b2.transform.forward * 0.3f, Time.deltaTime * 14); }
+        }
+        public void Play(Game.HangarPart part)
+        {
+            Game.Part = part; if (playing) return;
+            if (part == Game.HangarPart.Title) { Look("title"); Menus.Title(); return; }
+            Game.Mouse(false); StartCoroutine(part == Game.HangarPart.Briefing ? Before() : After());
+        }
+        void Call(bool on) { callQuad.SetActive(on); View().OnScreen = on ? "yuri" : null; if (on) Face("calm"); }
+        void Face(string mood) { var a = Portraits.Get("yuri", mood); if (!a) return; call.mainTexture = a; call.SetVector("_Frame", Portraits.Frame("yuri", a, 2.5f)); }
+        DialogueView View() { if (!view) { view = DialogueView.Create(); view.OnCamera = Look; view.OnLine = l => { if (l.Who == "yuri") Face(l.Mood); }; view.OnAction = id => id == "wire" ? WiringScene.Run(this, view) : id == "echo" ? RecordView.Echo() : null; } return view; }
+        IEnumerator Before()
+        {
+            playing = true; Look("wide"); var s = Story.Now; if (Raining) Sound.Ambience("rain_loop", 0.16f); else Sound.Ambience("hangar_loop", 0.3f); Sound.Music("music_hangar", 0.5f); var card = Card(s.Number, s.Title, s.Place + "\n" + s.Time); yield return new WaitForSecondsRealtime(GameInput.Bot ? 1.2f : 3.2f); yield return FadeOut(card);
+            var v = View(); yield return v.Play(s.Scene("briefing")); Call(true); yield return v.Play(s.Scene("sortie")); Call(false); Sound.Music("music_hangar", 0); Settings.Save.mission = s.Number; Settings.SaveProgress(); Game.Tries = 0; Game.Battle("", s.Go);
+        }
+        IEnumerator After()
+        {
+            playing = true; Look("b2"); Call(true); yield return new WaitForSecondsRealtime(1.4f); yield return View().Play(Story.Now.Scene("after")); Call(false); yield return Game.Shade(1, 1.2f); yield return new WaitForSecondsRealtime(0.5f); Look("title"); playing = false; Menus.Result(); yield return Game.Shade(0, 1f);
+        }
+        static CanvasGroup Card(string number, string title, string sub)
+        {
+            var c = Ui.Canvas("TitleCard", 30); var g = c.gameObject.AddComponent<CanvasGroup>(); var L = new Vector2(0, 0.5f); Ui.Panel(c.transform, "Bar", L, new Vector2(118, 20), new Vector2(6, 170), Ui.Teal); Ui.Label(c.transform, number, 36, Ui.Teal, L, new Vector2(150, 82), new Vector2(300, 44), TextAnchor.MiddleLeft, true); Ui.Label(c.transform, title, 78, Ui.Text, L, new Vector2(146, 16), new Vector2(1200, 100), TextAnchor.MiddleLeft, true); Ui.Label(c.transform, sub, 25, Ui.Dim, L, new Vector2(150, -62), new Vector2(1000, 80)); return g;
+        }
+        static IEnumerator FadeOut(CanvasGroup g) { while (g.alpha > 0) { g.alpha -= Time.unscaledDeltaTime * 2; yield return null; } Destroy(g.gameObject); }
+    }
+}

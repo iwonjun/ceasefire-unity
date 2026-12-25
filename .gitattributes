@@ -1,0 +1,3 @@
+# 줄 끝을 바꾸지 않는다. Unity 파일과 Git Bash 스크립트가 깨지지 않게 한다. Git LFS는 쓰지 않는다.
+* -text
+*.cs diff=csharp

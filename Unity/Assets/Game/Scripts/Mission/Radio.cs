@@ -1,0 +1,41 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Ceasefire
+{
+    /// <summary>전투 중 무전. 같은 묶음은 한 번만 나가고, 급한 말은 덜 급한 말을 밀어낸다.</summary>
+    public sealed class Radio : MonoBehaviour
+    {
+        sealed class Entry { public string Id; public List<Line> Lines; public int Priority; public Dictionary<string, string> Fill; public float Born, Stale; }
+        readonly List<Entry> queue = new List<Entry>(); readonly HashSet<string> said = new HashSet<string>(); Entry now; int at; float until, gap;
+        public Line Current { get; private set; } public string CurrentText { get; private set; } public float Shown { get; private set; }
+        public bool Busy => now != null || queue.Count > 0; public readonly List<string> Log = new List<string>();
+        public bool Said(string id) => said.Contains(id);
+        public void Mute(string id) => said.Add(id);
+        public void Forget(params string[] ids) { foreach (var i in ids) said.Remove(i); }
+
+        /// <param name="stale">이 시간(초) 안에 내보내지 못하면 버린다. 순간을 놓친 말은 하지 않는다</param>
+        public bool Say(string id, int priority = 1, float stale = 12, bool again = false, Dictionary<string, string> fill = null)
+        {
+            var lines = Story.Now.Radio(id); if (lines.Count == 0 || !again && !said.Add(id)) return false; // 이 미션에 없는 무전은 조용히 넘어간다
+            var e = new Entry { Id = id, Lines = lines, Priority = priority, Fill = fill, Born = Time.time, Stale = stale };
+            if (now != null && priority > now.Priority) { now = null; Current = null; }
+            queue.Add(e); queue.Sort((a, b) => a.Priority != b.Priority ? b.Priority.CompareTo(a.Priority) : a.Born.CompareTo(b.Born)); return true;
+        }
+        public void Clear() { queue.Clear(); now = null; Current = null; }
+        void Update()
+        {
+            Shown += Time.deltaTime; if (Time.time < until) return;
+            if (Current != null) { Current = null; gap = Time.time + 0.18f; }
+            if (Time.time < gap) return;
+            if (now != null && ++at < now.Lines.Count) { Show(now.Lines[at]); return; }
+            now = null; foreach (var e in queue) if (Time.time - e.Born > e.Stale) said.Remove(e.Id); queue.RemoveAll(e => Time.time - e.Born > e.Stale); if (queue.Count == 0) return;
+            now = queue[0]; queue.RemoveAt(0); at = 0; Show(now.Lines[0]);
+        }
+        void Show(Line l)
+        {
+            string t = l.Text; if (now.Fill != null) foreach (var f in now.Fill) t = t.Replace("{" + f.Key + "}", f.Value);
+            Current = l; CurrentText = t; Shown = -l.Wait; until = Time.time + l.Wait + 1.1f + t.Length * 0.072f; Sound.Ui("radio", 0.5f); Log.Add(Story.Now.Who(l.Who).Name + ": " + t);
+        }
+    }
+}

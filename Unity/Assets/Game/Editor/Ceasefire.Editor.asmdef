@@ -1,0 +1,1 @@
+{ "name": "Ceasefire.Editor", "rootNamespace": "Ceasefire.EditorTools", "references": ["Ceasefire", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.Editor", "Unity.RenderPipelines.Core.Runtime"], "includePlatforms": ["Editor"] }

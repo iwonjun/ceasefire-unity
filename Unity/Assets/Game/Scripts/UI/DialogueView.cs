@@ -1,0 +1,84 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Ceasefire
+{
+    /// <summary>정비고와 야외의 대화 화면. 아래에 말과 이름, 옆에 말하는 사람의 상반신을 보여 준다.</summary>
+    public sealed class DialogueView : MonoBehaviour
+    {
+        Canvas canvas; CanvasGroup group; Text body, plate, act, hint; Image plateBar, shade, front, back; RawImage bust; RectTransform bustBox, box; string bustOf, cam; float skipHold; Image skipFill; GameObject skipBox;
+        public Action<string> OnCamera; public Action<Line> OnLine; public Func<string, IEnumerator> OnAction; public bool Skipped { get; private set; } public string OnScreen; // 장면 속 화면에 이미 나오는 사람은 상반신을 겹쳐 그리지 않는다
+        public static int LinesShown; /// <summary>대화나 기록 재생이 화면을 차지하고 있다</summary>
+        public static bool Playing { get; private set; }
+        void OnDestroy() => Playing = false; static readonly Vector2 Stand = new Vector2(-655, 850); // 정수리의 자리
+
+        public static DialogueView Create()
+        {
+            var v = new GameObject("Dialogue").AddComponent<DialogueView>(); v.Build(); return v;
+        }
+        void Build()
+        {
+            canvas = Ui.Canvas("DialogueCanvas", 20); canvas.transform.SetParent(transform); group = canvas.gameObject.AddComponent<CanvasGroup>(); group.alpha = 0;
+            shade = Ui.Panel(canvas.transform, "Shade", new Vector2(0.5f, 0), Vector2.zero, new Vector2(4000, 620), new Color(0.01f, 0.016f, 0.026f, 0.96f), Ui.Fade);
+            bustBox = Ui.Box(canvas.transform, "Bust", new Vector2(0.5f, 0), Stand, new Vector2(620, 775)); bust = bustBox.gameObject.AddComponent<RawImage>(); bust.raycastTarget = false; bust.enabled = false; front = Ui.Panel(canvas.transform, "Front", new Vector2(0.5f, 0), Vector2.zero, new Vector2(4000, 470), new Color(0.01f, 0.016f, 0.026f, 0.95f), Ui.Fade); // 그림 위로 글자가 읽히게 아래를 덮는다
+            back = Ui.Panel(canvas.transform, "Back", new Vector2(0.5f, 0), new Vector2(250, 4), new Vector2(1420, 380), new Color(0.01f, 0.016f, 0.026f, 0.9f), Soft()); // 머리카락이나 옷자락 위에서도 글자가 읽히게 뒤를 어둡게 받친다
+            box = Ui.Box(canvas.transform, "Words", new Vector2(0.5f, 0), new Vector2(262, 62), new Vector2(1040, 220));
+            plateBar = Ui.Panel(box, "PlateBar", new Vector2(0, 1), new Vector2(0, 52), new Vector2(6, 34), Ui.Teal); plate = Ui.Label(box, "", 30, Ui.Text, new Vector2(0, 1), new Vector2(20, 56), new Vector2(800, 44), TextAnchor.MiddleLeft, true); act = Ui.Label(box, "", 23, Ui.Dim, new Vector2(0, 1), new Vector2(0, 4), new Vector2(1040, 34), TextAnchor.UpperLeft);
+            body = Ui.Label(box, "", 33, Ui.Text, new Vector2(0, 1), new Vector2(0, -34), new Vector2(1040, 170)); hint = Ui.Label(canvas.transform, "", 20, Ui.Dim, new Vector2(1, 0), new Vector2(-54, 28), new Vector2(700, 30), TextAnchor.MiddleRight);
+            skipBox = Ui.Panel(canvas.transform, "Skip", new Vector2(1, 1), new Vector2(-54, -40), new Vector2(250, 8), new Color(1, 1, 1, 0.15f)).gameObject; skipFill = Ui.Bar(skipBox.transform, Vector2.zero, Vector2.zero, new Vector2(250, 8), Ui.Amber); skipBox.SetActive(false);
+        }
+        public IEnumerator Play(List<Line> lines)
+        {
+            Skipped = false; Playing = true; yield return FadeTo(1, 0.35f);
+            foreach (var l in lines)
+            {
+                if (l.Cam != null) { cam = l.Cam; OnCamera?.Invoke(l.Cam); }
+                if (l.Do != null) { if (!Skipped) { yield return FadeTo(0, 0.2f); yield return OnAction?.Invoke(l.Do); yield return FadeTo(1, 0.2f); } continue; }
+                if (Skipped) continue;
+                yield return Show(l);
+            }
+            yield return FadeTo(0, 0.35f); Playing = false;
+        }
+        /// <summary>장면 연출 중에 같은 자리에 한 줄만 띄운다. 그림 없이 이름과 말, 누를 단추만 보인다</summary>
+        public void Prompt(string who, string text, string key)
+        {
+            var w = Story.Now.Who(who); Shade(0.62f, 0.55f); bust.enabled = false; bustOf = null; group.alpha = text == "" ? 0 : 1; plateBar.gameObject.SetActive(w != null); act.text = ""; if (w != null) { plate.text = w.Full.Split('·')[0].Trim(); plateBar.color = w.Color; }
+            body.text = text; body.color = Ui.Text; body.fontStyle = FontStyle.Normal; body.fontSize = Mathf.RoundToInt(33 * Settings.SubtitleScale); body.rectTransform.anchoredPosition = new Vector2(0, -8); hint.text = key;
+        }
+        // 연출 중에는 화면이 더 보이게 그늘을 낮춘다
+        void Shade(float tall, float dark) { shade.rectTransform.localScale = new Vector3(1, tall, 1); front.rectTransform.localScale = new Vector3(1, tall, 1); var c = front.color; c.a = 0.95f * dark; front.color = c; c = back.color; c.a = 0.9f * Mathf.Max(dark, 0.78f); back.color = c; }
+        // 가운데가 짙고 가장자리로 갈수록 스러지는 바탕
+        static Sprite Soft()
+        {
+            const int w = 128, h = 48; var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp }; var px = new Color32[w * h];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { float a = Mathf.SmoothStep(0, 1, x / 16f) * Mathf.SmoothStep(0, 1, (w - 1 - x) / 40f) * Mathf.SmoothStep(0, 1, (h - 1 - y) / 16f); px[y * w + x] = new Color32(255, 255, 255, (byte)(a * 255)); }
+            t.SetPixels32(px); t.Apply(); return Sprite.Create(t, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
+        }
+        IEnumerator Show(Line l)
+        {
+            Shade(1, 1); LinesShown++; OnLine?.Invoke(l); var who = Story.Now.Who(l.Who); float size = Settings.SubtitleScale; body.fontSize = Mathf.RoundToInt(33 * size);
+            plateBar.gameObject.SetActive(who != null); plate.text = who == null ? "" : $"{who.Full.Split('·')[0].Trim()}  <size=23><color=#D3DBE3>{who.Full.Split('·')[1].Trim()}</color></size>"; if (who != null) plateBar.color = who.Color; act.text = l.Act == null ? "" : $"({l.Act})";
+            body.color = who == null ? new Color(0.82f, 0.86f, 0.9f) : Ui.Text; body.fontStyle = who == null ? FontStyle.Italic : FontStyle.Normal; body.rectTransform.anchoredPosition = new Vector2(0, l.Act == null ? -8 : -40);
+            string face = who == null || who.Id == OnScreen && cam == "terminal" ? null : who.Id; if (Portraits.Show(bust, face, l.Mood, 236) && bustOf != face) StartCoroutine(Slide()); bustOf = face;
+            hint.text = $"{GameInput.Key("next")} 다음    {GameInput.Key("skip")} 길게 눌러 장면 넘기기";
+            yield return null; float shown = 0, voice = 0; string t = l.Text;
+            while (shown < t.Length)
+            {
+                shown += Time.unscaledDeltaTime * 42; int n = Mathf.Min(t.Length, (int)shown); body.text = t.Substring(0, n) + $"<color=#00000000>{t.Substring(n)}</color>"; voice -= Time.unscaledDeltaTime; if (voice <= 0) { voice = 0.07f; Sound.Ui("text", 0.35f); }
+                if (GameInput.Next) { shown = t.Length; body.text = t; yield return null; break; }
+                if (Skip()) yield break; yield return null;
+            }
+            body.text = t; while (!GameInput.Next) { if (Skip()) yield break; yield return null; }
+            Sound.Ui("ui_move", 0.7f); yield return null;
+        }
+        bool Skip()
+        {
+            skipHold = GameInput.FastForward ? skipHold + Time.unscaledDeltaTime : 0; skipBox.SetActive(skipHold > 0.1f); skipFill.fillAmount = skipHold / 1.1f; if (skipHold < 1.1f) return false; Skipped = true; skipBox.SetActive(false); skipHold = 0; return true;
+        }
+        IEnumerator Slide() { for (float t = 0; t < 1; t += Time.unscaledDeltaTime * 5) { float k = 1 - (1 - t) * (1 - t); bustBox.anchoredPosition = Stand - new Vector2(34 * (1 - k), 0); bust.color = new Color(1, 1, 1, k); yield return null; } bustBox.anchoredPosition = Stand; bust.color = Color.white; }
+        IEnumerator FadeTo(float a, float time) { float from = group.alpha; for (float t = 0; t < 1; t += Time.unscaledDeltaTime / time) { group.alpha = Mathf.Lerp(from, a, t); yield return null; } group.alpha = a; }
+    }
+}

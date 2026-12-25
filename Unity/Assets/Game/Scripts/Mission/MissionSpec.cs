@@ -1,0 +1,20 @@
+namespace Ceasefire
+{
+    /// <summary>플레이할 수 있는 미션의 목록. 장면, 시작 자리, 체크포인트 이름만 둔다. 대사는 Data/mission번호.json에 있다.</summary>
+    public sealed class MissionSpec
+    {
+        public string Number, Scene, Start, Ending; public (string Id, string Name)[] Points;
+        public static readonly MissionSpec[] All =
+        {
+            new MissionSpec { Number = "05", Scene = "Camp07", Start = "wave1", Points = new[] { ("wave2", "2차 교전") }, Ending = "다음 — 06. 내일 아침, C-7" },
+            new MissionSpec { Number = "06", Scene = "City_M06", Start = "start", Points = new[] { ("plaza", "시계탑 광장"), ("west", "서쪽 교차로") }, Ending = "다음 — 07. 10월의 밤" },
+        };
+        public string Name => $"{Number} 「{Story.Of(Number).Title}」";
+        public string Place => Story.Of(Number).Place.Split('·')[0].Trim();
+        public static MissionSpec Now => Of(Game.Mission);
+        public static MissionSpec Of(string number) { foreach (var m in All) if (m.Number == number) return m; return All[0]; }
+        public static MissionSpec After(string number) { for (int i = 0; i + 1 < All.Length; i++) if (All[i].Number == number) return All[i + 1]; return null; }
+        /// <summary>체크포인트의 이름. 처음이거나 모르는 곳이면 null</summary>
+        public string Point(string id) { foreach (var p in Points) if (p.Id == id) return p.Name; return null; }
+    }
+}

@@ -1,0 +1,10 @@
+{
+ "_주석": "모든 미션이 함께 쓰는 인물 이름. full의 가운뎃점 뒤는 소속",
+ "kaya": {"name": "카야", "full": "카야 린트 · 07소대", "color": "#F2A65A"},
+ "yuri": {"name": "유리", "full": "유리 바스 · RX-02 전 조종사", "color": "#8FC7E8"},
+ "dora": {"name": "도라", "full": "도라 베넥 · 07소대장", "color": "#D8B88A"},
+ "sea": {"name": "세아", "full": "세아 반 · 2번기 저격수", "color": "#9BD0B4"},
+ "marta": {"name": "마르타", "full": "마르타 오슬 · 정비반장", "color": "#E58F6B"},
+ "nina": {"name": "니나", "full": "니나 크로 · 통신 관제사", "color": "#D7A3D9"},
+ "samira": {"name": "사미라", "full": "사미라 지드 · 정전감시단 감시관", "color": "#C9CFD6"}
+}

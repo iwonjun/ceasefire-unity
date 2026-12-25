@@ -1,0 +1,6 @@
+name,shape,x,y,z,sizeX,sizeY,sizeZ,yaw
+COL_NEW_Gate_W,B,-28.0,18.0,14.0,5.0,36.0,5.0,0
+COL_NEW_Gate_E,B,28.0,18.0,14.0,5.0,36.0,5.0,0
+COL_NEW_Repair,B,-83.0,12.0,-110.0,14.0,24.0,36.0,0
+COL_NEW_Ammo,B,84.0,5.0,-178.0,12.0,10.0,24.0,0
+COL_NEW_Pole,B,-72.0,12.0,-180.0,1.5,24.0,1.5,0

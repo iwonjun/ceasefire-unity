@@ -1,0 +1,122 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Ceasefire
+{
+    /// <summary>사격 판정. 광선, 베기, 폭발, 날아가는 탄을 모두 여기에서 처리한다.</summary>
+    public static class Shots
+    {
+        static readonly RaycastHit[] hits = new RaycastHit[32];
+
+        public static Vector3 Scatter(Vector3 dir, float degrees)
+        {
+            if (degrees <= 0) return dir;
+            var p = Random.insideUnitCircle * degrees;
+            var q = Quaternion.LookRotation(dir);
+            return q * Quaternion.Euler(p.y, p.x, 0) * Vector3.forward;
+        }
+        /// <summary>벽이나 상대에 닿을 때까지 광선을 쏜다. 자기 몸은 지나친다.</summary>
+        public static bool Ray(Vector3 from, Vector3 dir, float range, Mech self, out RaycastHit best, out HitArea area, bool sameSide = false, float radius = 0)
+        {
+            int n = radius > 0 ? Physics.SphereCastNonAlloc(from, radius, dir, hits, range, Layers.HitMask) : Physics.RaycastNonAlloc(from, dir, hits, range, Layers.ShotMask, QueryTriggerInteraction.Collide);
+            best = default; area = null; float near = float.MaxValue; bool any = false;
+            for (int i = 0; i < n; i++)
+            {
+                if (hits[i].distance >= near) continue;
+                var h = hits[i].collider.GetComponent<HitArea>();
+                if (h && (h.Owner == self || !sameSide && self && h.Owner.Hostile == self.Hostile)) continue;
+                if (!h && hits[i].collider.isTrigger) continue;
+                near = hits[i].distance; best = hits[i]; area = h; any = true;
+            }
+            if (radius > 0 && any && Physics.Raycast(from, dir, out var wall, near, Layers.WorldMask)) { best = wall; area = null; }
+            return any;
+        }
+        public static float Falloff(WeaponSpec w, float distance) => w.FalloffStart <= 0 || distance <= w.FalloffStart ? 1 : Mathf.Lerp(1, w.FalloffMin, Mathf.InverseLerp(w.FalloffStart, w.Range, distance));
+
+        /// <summary>즉시 맞는 한 발. 맞은 부위를 돌려준다.</summary>
+        public static HitArea Beam(Mech self, Vector3 muzzle, Vector3 dir, WeaponSpec w, float damage, Fx.Style style, bool heavy, float partScale = 1)
+        {
+            bool any = Ray(muzzle, dir, w.Range, self, out var hit, out var area);
+            var end = any ? hit.point : muzzle + dir * w.Range;
+            Fx.Beam(muzzle, end, style);
+            if (!any) return null;
+            Fx.Impact(end, hit.normal, style);
+            var d = new Damage { Amount = damage * Falloff(w, hit.distance), From = self, Point = end, Dir = dir, Heavy = heavy, PartScale = partScale };
+            if (area) area.Owner.Hurt(area.Zone, d);
+            else hit.collider.GetComponentInParent<Ward>()?.Hurt(d);
+            return area;
+        }
+        /// <summary>앞쪽 부채꼴 안의 상대를 벤다.</summary>
+        public static bool Slash(Mech self, float range, float arc, float damage)
+        {
+            bool any = false;
+            foreach (var m in Mech.All.ToArray())
+            {
+                if (m == self || m.Stopped || m.Hostile == self.Hostile) continue;
+                var to = m.transform.position - self.transform.position; float up = Mathf.Abs(to.y); to.y = 0;
+                if (to.magnitude > range + 1.2f || up > 4 || Vector3.Angle(self.transform.forward, to) > arc) continue;
+                if (Physics.Linecast(self.Center, m.Center, Layers.WorldMask)) continue;
+                // 겨눈 높이에 가장 가까운 부위를 벤다. 못 찾으면 몸통이다
+                var zone = Ray(self.Center, (self.AimPoint - self.Center).normalized, range + 2, self, out _, out var area, false, 0.7f) && area && area.Owner == m ? area.Zone : Zone.Core;
+                var at = Vector3.Lerp(self.Center, m.Center, 0.7f);
+                m.Hurt(zone, new Damage { Amount = damage, From = self, Point = at, Dir = to.normalized, Heavy = true, Melee = true, PartScale = 1.3f });
+                m.BoostBlockedUntil = Time.time + 1f;
+                Fx.Impact(at, -to.normalized, Fx.Style.Saber); Sound.At("saber_hit", at, 1f); any = true;
+            }
+            if (self.Hostile) foreach (var g in Ward.All.ToArray())
+            {
+                var near = g.Touch(self.Center); if (g.Destroyed || Vector3.Distance(near, self.Center) >= range + g.SlashReach || Vector3.Angle(self.transform.forward, near - self.Center) >= 70) continue;
+                g.Hurt(new Damage { Amount = damage, From = self, Point = self.Center + self.transform.forward * range, Heavy = true }); Sound.At("saber_hit", near, 0.8f); any = true;
+            }
+            return any;
+        }
+        public static void Blast(Vector3 at, float radius, float damage, Mech from, bool hostile)
+        {
+            foreach (var m in Mech.All.ToArray())
+            {
+                if (m.Stopped || m.Hostile == hostile) continue;
+                float d = Vector3.Distance(m.Center, at) - 1.2f;
+                if (d > radius || Physics.Linecast(at + Vector3.up * 0.4f, m.Center, Layers.WorldMask)) continue;
+                m.Hurt(m.Grounded && at.y < m.Center.y - 1 ? Zone.Legs : Zone.Core, new Damage { Amount = damage * Mathf.Lerp(1, 0.4f, Mathf.Clamp01(d / radius)), From = from, Point = m.Center, Dir = (m.Center - at).normalized, Heavy = true, PartScale = 0.6f });
+            }
+            if (hostile) foreach (var g in Ward.All.ToArray())
+                if (Vector3.Distance(g.Touch(at), at) < radius + g.BlastReach) g.Hurt(new Damage { Amount = damage * 0.8f, From = from, Point = at });
+        }
+    }
+
+    /// <summary>유도 미사일과 포탄</summary>
+    public sealed class Projectile : MonoBehaviour
+    {
+        Mech owner, target; Vector3 velocity; float turn, life, radius, damage, direct, drop; bool hostile, heavy;
+
+        public static Projectile Launch(GameObject look, Mech owner, Vector3 at, Vector3 dir, WeaponSpec w, float damage, float splash, Mech target, bool heavy)
+        {
+            var go = Instantiate(look, at, Quaternion.LookRotation(dir)); go.SetActive(true);
+            var p = go.AddComponent<Projectile>();
+            p.owner = owner; p.hostile = owner.Hostile; p.velocity = dir * w.Speed; p.turn = w.Turn; p.life = w.Life; p.radius = w.Radius; p.damage = splash; p.direct = damage; p.drop = w.Drop; p.target = target; p.heavy = heavy;
+            return p;
+        }
+        void Update()
+        {
+            float dt = Time.deltaTime; life -= dt;
+            if (target && !target.Stopped && turn > 0)
+            {
+                var want = (target.Center - transform.position).normalized;
+                velocity = Vector3.RotateTowards(velocity, want * velocity.magnitude, turn * dt, 0);
+            }
+            velocity += Vector3.down * drop * dt;
+            var step = velocity * dt;
+            if (Shots.Ray(transform.position, step.normalized, step.magnitude + 0.2f, owner, out var hit, out var area) || life <= 0)
+            {
+                var at = hit.collider ? hit.point : transform.position;
+                if (area) area.Owner.Hurt(area.Zone, new Damage { Amount = direct, From = owner, Point = at, Dir = velocity.normalized, Heavy = heavy, PartScale = 1 });
+                else if (hit.collider) hit.collider.GetComponentInParent<Ward>()?.Hurt(new Damage { Amount = direct, From = owner, Point = at });
+                if (damage > 0 && !area) Shots.Blast(at, radius, damage, owner, hostile);
+                Fx.Explosion(at, heavy ? 1.5f : 0.75f); Sound.At("explosion", at, heavy ? 1f : 0.6f);
+                foreach (var t in GetComponentsInChildren<TrailRenderer>()) { t.transform.SetParent(null, true); t.autodestruct = true; }
+                Destroy(gameObject); return;
+            }
+            transform.position += step; transform.rotation = Quaternion.LookRotation(velocity);
+        }
+    }
+}

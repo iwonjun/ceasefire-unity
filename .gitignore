@@ -1,0 +1,19 @@
+Unity/Library/
+Unity/Temp/
+Unity/Logs/
+Unity/obj/
+Unity/UserSettings/
+Unity/*.csproj
+Unity/*.sln
+Unity/*.slnx
+Build/
+Tools/*/build/
+Captures/
+
+# 다시 만들 수 있는 큰 출력. GitHub 한 파일 한도(100MB)를 넘는 것이 있어 Release에서 받는다.
+# Tools/restore_generated.ps1
+Unity/Assets/Game/Generated/
+Art/Generated/Field/
+Art/Generated/Mission05/
+Art/Generated/Surfaces/
+Downloads/

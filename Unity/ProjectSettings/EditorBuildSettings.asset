@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Game/Scenes/Hangar.unity
+    guid: 5a536e40d92059446a4ed670ac185c50
+  - enabled: 1
+    path: Assets/Game/Scenes/Camp07.unity
+    guid: f579ad58a715d264cb71c936497c1358
+  - enabled: 0
+    path: Assets/Game/Scenes/Field/Camp_Base.unity
+    guid: 15c2453cb75e3024d9fda1f55c50b1d0
+  - enabled: 0
+    path: Assets/Game/Scenes/Field/Camp_M01.unity
+    guid: c622824b267565c499a59c347111ddb1
+  - enabled: 0
+    path: Assets/Game/Scenes/Field/Camp_M10.unity
+    guid: 67a05f26e41338549866a37ebdddf77f
+  - enabled: 0
+    path: Assets/Game/Scenes/Field/City_End.unity
+    guid: e09c23afc789ceb47a6960eeb09a1ede
+  - enabled: 1
+    path: Assets/Game/Scenes/Field/City_M06.unity
+    guid: 7b01aa0f7172f044b88b4578452e1b69
+  - enabled: 0
+    path: Assets/Game/Scenes/Field/City_M07.unity
+    guid: 9c2b8890bb719754caef4a4256cbb4e8
+  - enabled: 0
+    path: Assets/Game/Scenes/Field/Factory_M02.unity
+    guid: e9556b988fbf4d741bb69da1344fb929
+  - enabled: 0
+    path: Assets/Game/Scenes/Field/Factory_M08.unity
+    guid: a03b3d82cb4ed2747b70acf0c284f51a
+  - enabled: 0
+    path: Assets/Game/Scenes/Field/Plant_M09.unity
+    guid: aedd13e3e38f29b4db2d6c55505976dd
+  - enabled: 0
+    path: Assets/Game/Scenes/Field/Plant_M12.unity
+    guid: 62cc8866ce7a13e42b475a73c8aba3ab
+  - enabled: 0
+    path: Assets/Game/Scenes/Field/Ridge_M03.unity
+    guid: 2eef49efa526d0d4e97c1dc681793a7a
+  - enabled: 0
+    path: Assets/Game/Scenes/Field/Ridge_M04.unity
+    guid: 10156d67932ced74c843823a15c4d05c
+  - enabled: 0
+    path: Assets/Game/Scenes/Field/Ridge_M11.unity
+    guid: aa2effdad51dcdf4cb7509f6065b88ad
+  m_configObjects:
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  m_UseUCBPForAssetBundles: 0
