@@ -1,6 +1,7 @@
 #pragma once
 // 냉각탑 단지 P-6의 모듈. 원점은 바닥 가운데, 앞은 +Z다. 배치는 plant.hpp가 맡는다.
 #include "nature.hpp"
+#include "landmarks.hpp"
 
 namespace plant {
 using namespace kit;
@@ -134,7 +135,7 @@ inline Ms centre(){
         FRAME(lit,0,0,d.yaw,38)for(int k:{-1,1}){lit.box({k*8.,21.6,-1.1},{2.4,.2,1},"lamp",{.skip="+y"});}
     }
     FRAME(a,0,0,90-62,0){ladder(a,0,12,HC+.6,[](double y){return y<24?39.75:rc(y);},16);}
-    return{s,c,w,a,red,lit,g};
+    for(auto& d:GATES)craft::coolingFit(a,d.yaw);return{s,c,w,a,red,lit,g};
 }
 // 탑 안: 분사 배관 고리와 살, 받침 보, 공급관 네 줄
 inline Ms spray(){
@@ -223,7 +224,7 @@ inline Ms transformer(int kind){
         for(int s:{-1,1}){FRAME(a,0,0,s>0?0:180,2.7){a.box({0,3.6,.6},{8.6,5,1.1},"sideD",{.1,"-z"});for(int i:{-1,1}){a.cyl({i*2.1,3.6,1.2},1.75,.25,"frame",14,{.axis='z',.caps="+"});for(int k=0;k<4;k++)a.beam({i*2.1-1.5*std::cos(rad(45*k)),3.6-1.5*std::sin(rad(45*k)),1.36},{i*2.1+1.5*std::cos(rad(45*k)),3.6+1.5*std::sin(rad(45*k)),1.36},.22,"steel",.1);a.cyl({i*2.1,3.6,1.4},.4,.3,"caution",8,{.axis='z',.caps="+"});}}}
         a.cyl({3.4,8.3,0},.8,1.6,"sage",10);bushings(a,7.6,-.6,4.2);tube(a,bend({{3.4,8.6,0},{3.4,8.9,1.6},{0,8.9,1.6},{0,7.6,1.6}},.6,2),.22,"steel",6);FRAME(a,0,0,90,4.7){volt(a,0,5,2,.02);}FRAME(w,0,0,-90,4.7){w.rect(-1.5,1.6,3,4.4,"ebox",.06);}
     }
-    return{a,w,c};
+    craft::trafoFit(a,kind);return{a,w,c};
 }
 // 타서 주저앉은 변압기. 높이 6 안쪽의 낮은 엄폐
 inline Ms trafoWreck(){
@@ -259,7 +260,7 @@ inline Ms office(){
     r.floor(-29.2,-6.2,29.2,6.2,14.05,"");w.box({-18.17,15.96,-1.69},{5.41,3.93,6.29},"corrA",{.top="steel"});w.box({-18.16,15.27,1.86},{5.61,2.55,6.13},"sideD",{.top="steel",.faces={{"+z","louver"}}});
     a.cyl({25,17.5,2},2.5,4.4,"oxide",16);for(double y:{15.4,17.5,19.6})a.cyl({25,y,2},2.56,.3,"oxideD",16,{.caps=""});a.cyl({25,20,2},2.5,.6,"oxideD",16,{.r2=.6});for(int s:{-1,1})for(int t:{-1,1})a.beam({25+s*1.6,14,2+t*1.6},{25+s*1.6,15.4,2+t*1.6},.4,"side");
     lattice(a,{9,14,2},{9,33,2},1.8,.7,6,.22,"frameL");a.cyl({9,34.6,2},.1,3.4,"steel",5);for(int i=0;i<2;i++)a.cyl({9,26.+i*4,3.2},1.3,.4,"offwhite",12,{.axis='z'});for(double x:{-6.,0.}){a.box({x,15,2.6},{3,1.9,3},"side",{.15});a.cyl({x,16,2.6},1.1,.2,"frame",12);}
-    return{a,w,c,r};
+    craft::controlHouseFit(a);return{a,w,c,r};
 }
 // 켜진 창과 문. 정전되면 끈다
 inline Mk officeGlow(){Mk w=W("PLT_OfficeGlow_Neon");for(int k:{0,180})FRAME(w,0,0,k,7)for(int s:{-1,1})for(int i=0;i<6;i++){if((i*7+s+k/90)%3==0)continue;double x=s*17.6-12.4+24.8*i/6+.3;w.rect(x,4.2,3.6,2.5,(i+s)%2?"win4":"win1",-.18);}return w;}
@@ -281,7 +282,7 @@ inline Ms hall(int id){
     for(double x:{-18.,18.}){a.cyl({x,25,-21.5},1.4,4,"steel",12,{.caps=""});a.cyl({x,27.4,-21.5},2.1,1.2,"steel",12,{.r2=.4});}
     // 뒤쪽 배기관
     Mk q(num("PLT_Hall",id)+"_Duct","PLT_Pipe_T",8);tube(q,bend({{8,9,-24.6},{8,9,-27.6},{8,38,-27.6}},2,4),1.9,"",14,true);for(double y:{14.,22.,30.})a.cyl({8,y,-27.6},2.2,.6,"frame",14);a.cyl({8,38.6,-27.6},2.5,.5,"frame",14);for(double y:{14.,22.})a.beam({8,y,-25},{8,y,-27},1,"frame");c.box({8,1.2,-27.6},{4.4,2.4,4.4},"",{.15,"-y"});tube(q,{{8,2.4,-27.6},{8,9,-27.6}},1.9,"",14);
-    return{p,a,w,c,q};
+    craft::turbineHallFit(a);return{p,a,w,c,q};
 }
 inline Mk hallGlow(){Mk w=W("PLT_HallGlow_Neon");FRAME(w,0,0,0,25){for(int j=0;j<2;j++)for(int i:{-1,0})w.rect(i*4,5+j*7,4,7,j?"win4":"win1",.08);for(int s:{-1,1})for(int i:{-1,0})w.rect(s*12.5+i*4,13.4,4,5.6,i?"win1":"win3",.08);}return w;}
 
@@ -366,7 +367,7 @@ inline Ms drum(){Mk a=A("PLT_Drum");for(int s:{-1,1}){a.cyl({s*2.,3.4,0},3.4,.45
 // 받침대에 실린 발전기 고정자. 10 x 11 x 26, 거인도 돌아가는 강한 엄폐
 inline Ms stator(){
     Mk a=A("PLT_Stator"),c=C("PLT_Stator_Base"),w=W("PLT_Stator_Box");c.box({0,.7,0},{10,1.4,26},"",{.15,"-y"});tube(a,{{0,6,-10.5},{0,6,10.5}},4.7,"sage",20,true);for(int i=-3;i<=3;i++)collar(a,{0,6,i*3.3},{0,0,1},4.98,.5,"sageD",20);for(int s:{-1,1}){collar(a,{0,6,s*11.},{0,0,1},4.3,1.,"side",20);collar(a,{0,6,s*12.},{0,0,1},1.7,1.6,"steel",14);for(int i=0;i<10;i++){P3 d{std::cos(rad(36*i)),std::sin(rad(36*i)),0};a.beam(P3{0,6,s*11.4}+d*3.9,P3{0,6,s*11.75}+d*3.9,.4,"brass");}for(double z:{-8.,0.,8.})a.box({s*3.9,2.4,z},{2,2.2,2.4},"oxide",{.15,"-y"});}
-    a.box({0,10.6,0},{4.4,1,14},"sageD",{.2});w.box({0,2.6,12.2},{7,2.4,1.4},"sideD",{.faces={{"+z","louver"}}});a.beam({-3.4,1.4,-12.6},{-3.4,9,-9.6},.3,"caution");a.beam({3.4,1.4,-12.6},{3.4,9,-9.6},.3,"caution");return{a,c,w};
+    a.box({0,10.6,0},{4.4,1,14},"sageD",{.2});w.box({0,2.6,12.2},{7,2.4,1.4},"sideD",{.faces={{"+z","louver"}}});a.beam({-3.4,1.4,-12.6},{-3.4,9,-9.6},.3,"caution");a.beam({3.4,1.4,-12.6},{3.4,9,-9.6},.3,"caution");craft::statorFit(a);return{a,c,w};
 }
 // 거대 기체 출입구. 트인 폭 36, 높이 46. 안쪽 면이 z 0(마당은 +Z)
 inline Ms bigGate(){
@@ -375,10 +376,10 @@ inline Ms bigGate(){
         FRAME(a,s*22.5,-3,0,5){ladder(a,-s*3.4,2,50,[](double){return .05;});}
     }
     a.box({0,47.6,-3},{54,3.2,6},"side",{.2});for(int z:{-1,1}){for(int i=-4;i<4;i++){a.beam({i*4.5,49,-3+z*3.1},{i*4.5+2.25,53,-3+z*2.},.4,"sideD");a.beam({i*4.5+2.25,53,-3+z*2.},{i*4.5+4.5,49,-3+z*3.1},.4,"sideD");}a.beam({-18,53,-3+z*2.},{18,53,-3+z*2.},.6,"side");}a.box({0,46.3,.1},{36,.9,.2},"stripe",{.skip="-z"});a.box({0,46.1,-9.4},{96,.8,1.6},"frame");
-    for(int i=-3;i<=3;i++){a.box({i*5.,45.6,-3},{2.4,.8,2.4},"frame",{.1});}return{c,a,n};
+    for(int i=-3;i<=3;i++){a.box({i*5.,45.6,-3},{2.4,.8,2.4},"frame",{.1});}craft::bigGateFit(a);return{c,a,n};
 }
 // 출입구의 강철 문짝 하나(20 x 44). 원점은 문짝 가운데의 땅
-inline Ms gateLeaf(){Mk w=W("PLT_GateLeaf"),a=A("PLT_GateLeaf_Steel");w.box({0,22.5,0},{20,44,1.4},"plate",{.skip="-y"});for(int s:{-1,1}){for(double x:{-9.4,-3.,3.,9.4})a.box({x,22.5,s*.9},{.8,44,.6},"side");for(double y:{2.,12.,22.5,33.,44.})a.box({0,y,s*.9},{19.6,.8,.5},"side");a.box({0,7,s*.75},{19,2.4,.12},"stripe");}return{w,a};}
+inline Ms gateLeaf(){Mk w=W("PLT_GateLeaf"),a=A("PLT_GateLeaf_Steel");w.box({0,22.5,0},{20,44,1.4},"plate",{.skip="-y"});for(int s:{-1,1}){for(double x:{-9.4,-3.,3.,9.4})a.box({x,22.5,s*.9},{.8,44,.6},"side");for(double y:{2.,12.,22.5,33.,44.})a.box({0,y,s*.9},{19.6,.8,.5},"side");a.box({0,7,s*.75},{19,2.4,.12},"stripe");}craft::leafFit(a);return{w,a};}
 inline Mk gateGlow(){Mk n=A("PLT_BigGate_Glow_Neon");for(int i=-3;i<=3;i++)n.box({i*5.,45.1,-3},{1.9,.2,1.9},"lamp",{.skip="+y"});return n;}
 // 넘어진 철탑 조각(장식이 아니라 낮은 엄폐)
 inline Ms fallen(){Mk a=A("PLT_Fallen");for(int s:{-1,1})for(double y:{.4,3.4})a.beam({-13,y+(y>1?.4:0),s*1.6},{13,y,s*1.4},.5,"frameL");for(int i=-4;i<4;i++){double x=i*3.2;for(int s:{-1,1}){a.beam({x,.4,s*1.6},{x+3.2,3.6,s*1.6},.3,"frameL");a.beam({x+3.2,.4,s*1.6},{x,3.6,s*1.6},.3,"frameL");}a.beam({x,3.6,-1.6},{x+3.2,3.6,1.6},.26,"frameL");}for(double x:{-9.,0.,8.})a.box({x,1.9,0},{2.6,3,2.4},"sootD",{.2});return{a};}

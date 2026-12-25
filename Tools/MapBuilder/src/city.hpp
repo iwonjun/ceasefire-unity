@@ -28,17 +28,6 @@ inline Mk burnt(const Mk& src,const string& name,int seed){
         P3 e=(lo+hi)*.5;double a=nature::fbm3({e.x*.45,e.y*.6,e.z*.4},3,seed*7);recolor(q,a<.40?"black":a<.49?"dark":a<.6?"rustD":"rust");emit(m,q);}
     return m;
 }
-inline MM busStop(){
-    Mk m=atl("CTY_BusStop"),n=atl("CTY_BusStop_Neon");
-    for(double x:{-7.,-2.4,2.4,7.}){m.box({x,4.4,1.7},{.3,8.8,.3},"frame");m.box({x,.2,1.7},{.8,.4,.8},"dark");}for(double x:{-7.,7.})m.box({x,4.4,-1.6},{.3,8.8,.3},"frame");
-    m.box({0,8.95,0},{15.4,.45,4.6},"frame",{.1});m.box({0,9.25,0},{14.6,.2,3.9},"slate",{.skip="-y"});m.box({0,8.6,-2.2},{15,.5,.3},"dark");
-    for(int k=0;k<3;k++){double x=-4.7+4.7*k;m.box({x,4.6,1.7},{4.3,6.6,.1},"glassL",{.faces={{"+z","glass"}}});m.box({x,1.1,1.7},{4.4,.3,.24},"frame");}
-    m.box({-1.6,1.9,.7},{8,.3,1.5},"wood",{.08});for(double x:{-4.8,1.6})m.box({x,.9,.7},{.3,1.8,1.2},"frame");m.box({-1.6,3.2,1.35},{8,1.1,.2},"wood",{.06});
-    m.box({5,4.6,1.4},{3.6,5.4,.5},"dark",{.08});AT(m,{5,0,1.12},180)m.rect(-1.5,2.2,3,4.6,"ad2",.06);          // 광고판(꺼져 있다)
-    m.beam({8.6,0,-1.4},{8.6,10.6,-1.4},.3,"frame");m.box({8.6,10.2,-1.4},{2.6,2.6,.3},"signB",{.08});for(int a:{0,180})AT(m,{8.6,10.2,-1.4},a){m.box({0,.1,.2},{1.6,1,.12},"white");m.box({0,-.5,.2},{1.7,.3,.12},"white");for(int s:{-1,1})m.box({s*.5,-.72,.2},{.35,.35,.12},"white");}
-    m.box({8.6,6.2,-1.4},{1.9,2.8,.2},"offwhite",{.05});for(int k=0;k<5;k++)m.box({8.6,7.1-k*.45,-1.52},{1.4,.12,.05},"dark");m.box({-8.4,1.3,.2},{1.6,2.6,1.6},"sage",{.15});m.box({-8.4,2.7,.2},{1.7,.25,1.7},"dark",{.05}); // 휴지통
-    n.box({0,8.66,-.2},{11,.1,.7},"warm",{.skip="+y"});AT(n,{5,0,1.1},180)n.rect(-1.5,7,3,.4,"warm",.08);return{m,n};
-}
 // 도로에 쓰러진 문형 표지판. 크레인 팔로 치우는 것이라 따로 움직일 수 있는 메시 하나다. 원점은 가로 가운데 바닥
 inline Mk fallenSign(){
     Mk m=atl("CTY_FallenSign");m.push({0,0,0},rotZ(3));for(double z:{-15.,15.}){m.box({-1.4,1,z},{13.6,.9,.9},"frame",{.1});m.box({-8,1,z},{1.4,1.6,1.6},"rustD",{.1});for(int k=0;k<3;k++)m.beam({-8.6,.6+k*.4,z-.5+k*.5},{-10,1+k*.3,z-.7+k*.7},.14,"rust");}
@@ -47,23 +36,6 @@ inline Mk fallenSign(){
     m.pop();return m;
 }
 // 변전소. 원점은 바닥판 가운데, 앞(도로 쪽)이 -X
-inline Mk transformer(){
-    Mk m=atl("CTY_Transformer");m.box({0,.5,0},{12,1,10},"cover",{.1,"-y"});m.box({0,5,0},{8.4,8,6},"sage",{.25});m.box({0,9.2,0},{8.8,.5,6.4},"dark",{.1});
-    for(int s:{-1,1})for(int k=0;k<9;k++)m.box({-3.8+k*.95,4.8,s*3.9},{.28,6.4,1.7},"sage");for(int s:{-1,1}){m.box({0,8,s*3.9},{8.4,.4,.5},"frameL");m.box({0,1.8,s*3.9},{8.4,.4,.5},"frameL");}
-    m.cyl({-1,11.4,-1.8},1.1,6.4,"sage",12,{.axis='x'});for(double x:{-3.,1.})m.box({x,10.1,-1.8},{.4,1.6,1.2},"frame");
-    for(double x:{-2.6,0.,2.6}){for(int k=0;k<6;k++)m.cyl({x,9.9+k*.62,1.4},.55-.03*k,.3,"wine",10,{.r2=.36,.caps="+-"});m.cyl({x,11.5,1.4},.2,4.2,"offwhite",6);m.cyl({x,13.8,1.4},.28,.5,"copper",8);}
-    m.box({4.6,4,0},{1,3.6,2.6},"frameL",{.08});m.box({5.14,4.3,0},{.08,1.2,1},"caution");m.rect(-1.2,3.4,2.4,2.4,"check",3.06);return m;
-}
-inline Mk busbar(){ // 철골 문형과 애자, 모선. x 폭 40
-    Mk m=atl("CTY_Busbar");auto leg=[&](double x,double z){for(double a:{-.8,.8})for(double b:{-.8,.8})m.beam({x+a,0,z+b},{x+a*.6,22,z+b*.6},.24,"steel");for(int k=0;k<7;k++){double y=3.1*k,g=.8-.045*k;for(int s:{-1,1}){m.beam({x-g,y,z+s*g},{x+g,y+3.1,z+s*g},.13,"steel");m.beam({x+s*g,y,z+g},{x+s*g,y+3.1,z-g},.13,"steel");}}m.box({x,.4,z},{2.6,.8,2.6},"concD",{.1,"-y"});};
-    for(double x:{-18.,18.})leg(x,0);for(double y:{20.6,22.2})for(double z:{-.6,.6})m.beam({-18,y,z},{18,y,z},.24,"steel");for(int k=0;k<12;k++){double x=-18+3*k;for(double z:{-.6,.6})m.beam({x,k%2?20.6:22.2,z},{x+3,k%2?22.2:20.6,z},.13,"steel");}
-    for(double x:{-11.,0.,11.}){for(int k=0;k<7;k++)m.cyl({x,20.1-k*.5,0},.5,.22,"wine",8,{.r2=.32});m.cyl({x,18.4,0},.12,4,"offwhite",6);m.box({x,16.4,0},{.5,.4,3},"copper");m.beam({x,22.4,0},{x,25,0},.2,"steel");}return m;
-}
-inline MM controlBox(){ // 차단기 함. 레버는 따로 움직인다
-    Mk m=atl("CTY_Breaker"),l=atl("CTY_Breaker_Lever"),n=atl("CTY_Breaker_Neon");m.box({0,.5,0},{9,1,5},"cover",{.1,"-y"});m.box({0,5.4,.6},{7.6,8.8,3},"offwhite",{.15});m.box({0,10.1,.2},{8.4,.5,4.4},"frame",{.1});m.box({0,5.2,-1},{6.6,7,.2},"frameL");
-    for(double x:{-2.1,0.,2.1})m.box({x,7.6,-1.14},{1.7,1.3,.1},"dark");m.box({0,4.4,-1.16},{2,3.4,.12},"caution");m.box({0,4.4,-1.26},{1.4,2.8,.1},"black");for(double x:{-2.4,2.4})for(int k=0;k<3;k++)m.box({x,5.6-k*.9,-1.14},{1.4,.5,.1},k?"steel":"red");
-    l.cyl({0,0,0},.4,1.2,"steel",10,{.axis='x'});l.beam({0,0,0},{0,2.1,-.9},.34,"red");l.box({0,2.2,-.95},{1.5,.5,.5},"red",{.1});n.box({-2.1,7.6,-1.22},{1.2,.3,.05},"amber");n.box({0,8.7,-1.2},{4.4,.2,.05},"warm");return{m,l,n};
-}
 inline Mk fence(const string& name,double w){Mk m=atl(name);int k=std::max(1,R0(w/6));for(int i=0;i<=k;i++)m.box({-w/2+w*i/k,4.2,0},{.26,8.4,.26},"frameL",{.skip="-y"});for(double y:{.5,4.2,8.2})m.box({0,y,0},{w,.16,.16},"frameL");for(double x=-w/2;x<w/2-.1;x+=1.4){double e=std::min(w/2,x+3.85);m.beam({x,.5,0},{e,.5+(e-x)*2,0},.05,"steel");m.beam({x,8.2,0},{e,8.2-(e-x)*2,0},.05,"steel");}for(int i=0;i<k;i++)if(i%2==0){double x=-w/2+w*(i+.5)/k;for(int a:{0,180})AT(m,{x,5.6,0},a)m.rect(-1,-1,2,2,"noentry",.12);}return m;}
 // 금이 간 콘크리트 벽. 가운데 틈으로 빛이 들어온다
 inline Mk slitWall(){Mk m=wall("CTY_SlitWall");auto pc=[&](double x0,double x1,double h){m.box({(x0+x1)/2,h/2,0},{x1-x0,h,2.4},"panel",{.12,"-y","concL"});};pc(-9,-.9,13);pc(.5,9,12.4);m.box({-.2,1.2,0},{1.6,2.4,2.2},"concD",{.1,"-y"});m.box({0,.5,0},{20,1,3.6},"concD",{.1,"-y"});Rng r(8);for(int k=0;k<7;k++)chunk(m,{r.uniform(-8,8),.3,r.uniform(1.6,4)},r.uniform(.6,1.4),r,"concL");for(int k=0;k<5;k++)rebar(m,{-.9,2.6+k*2.1,r.uniform(-.7,.7)},{1,0,0},r);return m;}
@@ -113,11 +85,12 @@ struct State{
         for(double z:{-40.,40.}){L.put(b,{262,.6,z},90,"substation");for(int s:{-1,1})L.solid("substation",{262,11,z+s*18.},{2.6,21,2.6},0,"wall");}
         for(double z:{-46.,46.}){L.put(f,{232,.6,z},90,"substation");L.solid("substation",{232,4.8,z},{.8,8.4,30},0,"fence");}
         L.put(c[0],{270,.6,18},90,"switch");L.solid("switch",{270,5.6,18},{5,10,9},0,"wall");L.node(lib.scene.meshes.count(c[1].name)?c[1].name:(lib.add(c[1]),c[1].name),{270-1.3,4.2,18},90,"lever");L.point("switch",{261,.6,18},90);
-        Mk w=atl("CTY_StationWires");for(double u:{-11.,0.,11.})for(double z:{-40.,40.}){Map::cable(w,nullptr,{262,17,z+u},{279.4,14.6,z+(u>0?2.6:u<0?-2.6:0)},wreck&&u>0?5:1.4,.14);}for(double u:{-11.,0.,11.})Map::cable(w,nullptr,{262,17,-40-u},{262,17,40+u},4,.14);L.put(w,{},0,"substation");
+        Mk w=atl("CTY_StationWires");for(double u:{-11.,0.,11.})for(double z:{-40.,40.}){Map::cable(w,nullptr,{262,17,z+u},{279.4,14.6,z+(u>0?2.6:u<0?-2.6:0)},wreck&&u>0?5:1.4,.14);}for(double u:{-11.,0.,11.})Map::cable(w,nullptr,{262,17,-40-u},{262,17,40+u},4,.14);L.put(w,{},0,"substation");L.put(stationYard(),{},0,"substation");
     }
+    void laundry(){for(auto& m:city::laundry())L.put(m,{-196.5,0,29.7},180,"laundry");} // B09 상가 앞. 벽 앞면은 z 30
     void busStops(bool lit){ // 보도가 좁아 차도 쪽으로 넓힌 승강장 위에 세운다
         MM s=busStop();Mk f=gnd("CTY_BusBay"),e=atl("CTY_BusBay_Curb");f.floor(-10.6,-3,10.6,3.2,.5,"walk");e.box({0,.25,-3.2},{22,.5,.5},"curb",{.08,"-y"});for(double x:{-10.8,10.8})e.box({x,.25,0},{.5,.5,6.4},"curb",{.08,"-y"});e.floor(-10.4,-2.9,10.4,-2.2,.53,"paintY");
-        for(auto q:{std::array<double,3>{-166,-23.6,180},{80,23.6,0}}){P3 o{q[0],0,q[1]};L.put(f,o,q[2],"busstop");L.put(e,o,q[2],"busstop");L.solid("busbay",{q[0],.25,q[1]},{22,.5,6.6},0,"floor");double k=q[2]>90?-1:1;L.put(s[0],{q[0],.5,q[1]+k*.8},q[2],"busstop");L.solid("busstop",{q[0],5,q[1]+k*2.5},{14.6,9,.5},0,"fence");if(lit)L.put(s[1],{q[0],.5,q[1]+k*.8},q[2],"busstop");else lib.add(s[1]);L.point("busstop",{q[0],.5,q[1]-k*8},q[2]);}
+        for(auto q:{std::array<double,3>{-166,-23.6,180},{80,23.6,0}}){P3 o{q[0],0,q[1]};L.put(f,o,q[2],"busstop");L.put(e,o,q[2],"busstop");L.solid("busbay",{q[0],.25,q[1]},{22,.5,6.6},0,"floor");double k=q[2]>90?-1:1;L.put(s[0],{q[0],.5,q[1]+k*.8},q[2],"busstop");L.solid("busstop",{q[0],5,q[1]+k*2.5},{14.6,9,.5},0,"fence");L.put(s[2],{q[0],.5,q[1]+k*.8},q[2],"busstop");if(lit)L.put(s[1],{q[0],.5,q[1]+k*.8},q[2],"busstop");else lib.add(s[1]);L.point("busstop",{q[0],.5,q[1]-k*8},q[2]);}
     }
 };
 
@@ -137,10 +110,10 @@ inline void generate(const fs::path& data,const fs::path& out){
     {
         State S(map,lib,false);CityLayout& L=S.L;for(auto& c:cars)S.gone.insert(c.tag);S.gone.insert("Base_Red");for(auto& r:lampRows)S.gone.insert(r->name);S.gone.insert("P062_Barrier");S.gone.insert("P061_Barrier");S.build(nullptr,nullptr);
         // 동쪽 거점 자리를 변전소로 쓴다. 뒷벽과 바닥판은 그대로 둔다
-        for(auto& i:map.items)if(i.tag=="Base_Red"&&i.m->name.find("Paint")==string::npos&&i.m->name.find("_Neon")==string::npos)L.put(*i.m,i.p,i.yaw,i.tag);for(auto& r:map.table)if(r.name=="Base_Red"&&r.solid)L.solid(r,State::kind(r));S.substation(false);S.busStops(false);
+        for(auto& i:map.items)if(i.tag=="Base_Red"&&i.m->name.find("Paint")==string::npos&&i.m->name.find("_Neon")==string::npos)L.put(*i.m,i.p,i.yaw,i.tag);for(auto& r:map.table)if(r.name=="Base_Red"&&r.solid)L.solid(r,State::kind(r));S.substation(false);S.busStops(false);S.laundry();
         int k=0;for(auto& c:cars){L.put(k%4==3?vn:sd[k%5],{c.p.x,c.p.y,c.p.z},c.yaw,c.tag);k++;}for(auto& r:map.table)if(r.solid&&r.name.size()>5&&r.name.substr(5)=="Car")L.solid(r,"low");
         struct C{double x,z,yaw;int k;};for(auto& c:{C{-196,18.5,90,1},C{-204,-19,272,2},C{-130.5,19,88,4},C{-88,-19.5,268,0},C{54,19,92,3},C{170,-19.5,266,1},C{196,19.5,91,5},C{-124,64,3,2},C{124,-62,181,0},C{-109.5,-88,2,3}}){L.put(c.k==5?vn:sd[c.k],{c.x,0,c.z},c.yaw,"car");double a=std::abs(std::sin(rad(c.yaw)))>.7;L.solid("car",{c.x,2.6,c.z},a?P3{14.6,5.2,6.4}:P3{6.4,5.2,14.6},0,"low");}
-        Mk bA=bus(0),bB=bus(1);L.put(bA,{-138,0,-13},84,"bus");L.solid("bus",{-138,5,-13},{8.5,9.6,32},84,"wall");L.point("bus",{-138,0,-13},84);
+        MM bA=busAll(0),bB=busAll(1);L.put(bA,{-138,0,-13},84,"bus");L.solid("bus",{-138,5,-13},{8.5,9.6,32},84,"wall");L.point("bus",{-138,0,-13},84);
         Mk fs=fallenSign();L.put(fs,{-78,0,0},4,"sign");L.solid("sign",{-76,3,0},{15,6,32},4,"wall");L.point("sign",{-94,0,0},90);
         for(size_t i=0;i<lampRows.size();i++){auto& r=*lampRows[i];L.put(lampM[0],{r.p.x,0,r.p.z},r.yaw,r.name);L.solid(r.name,r.p,r.s,r.yaw,"low");int ord=R0((220-r.p.x)/40);lampAt(S,"street",ord,false,r.p.x,r.p.z,r.yaw,140);}
         for(auto q:{std::array<double,3>{-131,64,270},{-131,-64,270},{131,-64,90},{131,64,90}}){L.put(lampM[0],{q[0],0,q[1]},q[2],"lampside");L.solid("lampside",{q[0],7,q[1]},{1.2,14,1.2},0,"low");lampAt(S,"street",q[0]>0?3:9,false,q[0],q[1],q[2],130);}
@@ -173,7 +146,7 @@ inline void generate(const fs::path& data,const fs::path& out){
         (void)night;
     };
     { // ---------------- M06 돌아온 도시: 연기 낀 낮. 동쪽 변전소에서 서쪽 집결소까지 버스 두 대를 지킨다
-        State S(map,lib,true);CityLayout& L=S.L;war(S,false);Mk bA=bus(0),bB=bus(1);
+        State S(map,lib,true);CityLayout& L=S.L;war(S,false);MM bA=busAll(0),bB=busAll(1);
         L.point("start",{206,0,-4},270);int n=0;for(double z:{-6.,12.}){string t=n?"bus2":"bus";L.put(n++?bB:bA,{236,.6,z},90,t);L.solid(t,{236,5.6,z},{8.5,9.6,32},90,"wall");L.point("bus",{236,.6,z},270);}for(auto p:{P3{216,0,2},P3{176,0,8},P3{132,0,-4},P3{98,0,-4},P3{58,0,8},P3{31,.5,16},P3{0,.5,30},P3{-32,.5,24},P3{-52,0,14},P3{-94,0,6},P3{-126,0,4},P3{-164,0,-8},P3{-200,0,4},P3{-234,.6,0}})L.point("route",p,270);
         L.point("goal",{-240,.6,0},270);for(auto p:{P3{-10,.5,-30},P3{10,.5,30}})L.point("hold",p,270);for(auto p:{P3{118,0,-96},P3{118,0,100},P3{0,0,-96}})L.point("wave1",p,0);for(auto p:{P3{-118,0,-96},P3{-118,0,100},P3{-40,0,112},P3{-60,26,-135}})L.point("wave2",p,0);L.point("kaya",{-20,.5,-26},120);for(auto p:{P3{-92,70,72},P3{84,30,-80},P3{-140,4,-94},P3{150,8,40},P3{62,20,150}})L.point("smoke",p,0);for(auto p:{P3{-84,3,-15},P3{104,2,56},P3{278,8,-40},P3{52,9,42}})L.point("fire",p,0);
         L.bulb({-84,6,-15},"#FF7A33",60,40);L.bulb({278,10,-40},"#FF7A33",70,46);

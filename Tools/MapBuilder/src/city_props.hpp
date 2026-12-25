@@ -2,6 +2,8 @@
 // 시가지 C-7 소품과 구조물. City_v1/props.py를 옮겼다. 원점은 따로 적지 않으면 바닥 한가운데, 앞은 -Z.
 #include "city_buildings.hpp"
 #include "nature.hpp"
+#include "vehicles.hpp"
+#include "city_story.hpp"
 
 namespace city {
 inline Mk wall(const string& n){return Mk(n,book(),"WALL");}
@@ -17,8 +19,8 @@ template<class F>inline void carBody(Mk& m,const vector<Sec>& s,const Prof2& f,i
     vector<Sec> S;for(size_t i=0;i+1<s.size();i++){auto&b=s[i];auto&d=s[i+1];auto&a=i?s[i-1]:b;auto&e=i+2<s.size()?s[i+2]:d;for(int k=0;k<sub;k++){double t=(double)k/sub;auto H=[&](double Sec::*q){double p0=a.*q,p1=b.*q,p2=d.*q,p3=e.*q;double v=.5*(2*p1+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t*t*t);return std::clamp(v,std::min(p1,p2)-.05,std::max(p1,p2)+.05);};S.push_back({b.z+(d.z-b.z)*t,H(&Sec::w),H(&Sec::y0),H(&Sec::y1),H(&Sec::crown)});}}S.push_back(s.back());
     int n=(int)S.size(),h=(int)f.size(),k=2*h-1;auto P=[&](int i,int j){i=std::clamp(i,0,n-1);j=std::clamp(j,0,k-1);int q=j<h?j:k-1-j;double sg=j<h?-1:1;auto&a=S[i];return P3{sg*f[q][0]*a.w,a.y0+(a.y1-a.y0)*f[q][1]+(f[q][1]>.97?a.crown*(1-f[q][0]*f[q][0]):0),a.z};};
     auto N=[&](int i,int j){P3 u=P(i+1,j)-P(i-1,j),v=P(i,j+1)-P(i,j-1);P3 q=unit(cross(v,u));P3 p=P(i,j);return dot(q,P3{p.x,p.y-(S[i].y0+S[i].y1)/2,0})<0?-q:q;};
-    for(int i=0;i+1<n;i++)for(int j=0;j+1<k;j++){int q=j<h-1?j:k-2-j;string t=pick((S[i].z+S[i+1].z)/2,q,(S[i+1].y1-S[i].y1)/std::max(1e-6,S[i+1].z-S[i].z));if(!t.empty())m.quadn({P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)},{N(i,j),N(i+1,j),N(i+1,j+1),N(i,j+1)},t);}
-    if(caps)for(int e:{0,n-1})for(int j=0;j+1<h;j++){P3 d{0,0,e?1.:-1.};string t=pick(S[e].z,j,0);m.quadn({P(e,j),P(e,j+1),P(e,k-2-j),P(e,k-1-j)},{d,d,d,d},t);}
+    for(int i=0;i+1<n;i++)for(int j=0;j+1<k;j++){int q=j<h-1?j:k-2-j;auto ask=[&](double z,double u,int sd){if constexpr(std::is_invocable_v<F,double,int,double,int>)return pick(z,q,u,sd);else return pick(z,q,u);};string t=ask((S[i].z+S[i+1].z)/2,(S[i+1].y1-S[i].y1)/std::max(1e-6,S[i+1].z-S[i].z),j<h-1?-1:1);if(!t.empty())m.quadn({P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)},{N(i,j),N(i+1,j),N(i+1,j+1),N(i,j+1)},t);}
+    if(caps)for(int e:{0,n-1})for(int j=0;j+1<h;j++){P3 d{0,0,e?1.:-1.};string t;if constexpr(std::is_invocable_v<F,double,int,double,int>)t=pick(S[e].z,j,0,0);else t=pick(S[e].z,j,0);if(t.empty())continue;m.quadn({P(e,j),P(e,j+1),P(e,k-2-j),P(e,k-1-j)},{d,d,d,d},t);}
 }
 inline const Prof2& bodyProf(){static const Prof2 f={{.84,0},{.955,.07},{.99,.30},{1,.5},{.985,.72},{.96,.88},{.90,.975},{.78,1.},{.5,1.},{0,1.}};return f;}
 // 바퀴집: 어두운 원판과 둘레의 턱
@@ -51,17 +53,13 @@ inline Mk trailer(){
     m.box({0,4.8,1.2},{6.3,2.2,7.9},"planks",{.skip="-y"});for(int s:{-1,1}){for(double z:{-2.7,1.2,5.1})m.box({s*3.2,4.8,z},{.14,2.2,.5},"woodD");m.box({0,4.8,1.2+s*4.},{6.4,.5,.12},"woodD");}
     for(double z:{-.6,3.})m.box({0,5.93,z},{6.5,.08,.35},"caution",{.skip="-y"});m.box({0,3.95,-5.6},{5.6,.6,2.6},"tarp",{.15,"-y"});return m;
 }
-inline Mk bus(int k){
-    Mk m=atl(k?"CTY_Bus_B":"CTY_Bus_A");const string A=k?"Paint 4A6A80 r.35":"Paint B98F33 r.35",W="Paint C9C6BB r.3",D="Paint 1C1F21 r.2",G="Glass 1B2429";
-    static const Prof2 F={{.965,0},{.995,.05},{1,.18},{1,.47},{1,.515},{.992,.87},{.97,.93},{.9,.985},{.6,1.},{0,1.}};vector<Sec> S={{-16.,3.72,1.3,8.35,.05},{-15.86,3.95,1.12,8.62,.08},{-15.5,4.14,1.02,8.84,.1},{-14.9,4.22,1.,8.94,.12}};const int n=9;double z0=-14.6,st=29.2/n;for(int i=0;i<=n;i++)for(double e:{-.16,.16})S.push_back({z0+i*st+e,4.24,1.,8.96,.14});S.push_back({15.3,4.2,1.,8.92,.12});S.push_back({15.8,4.,1.1,8.7,.08});S.push_back({15.96,3.8,1.25,8.45,.05});
-    carBody(m,S,F,1,[&](double z,int q,double)->string{if(q==0)return D;if(q==3)return W;if(q==4){double t=(z-z0)/st;return std::abs(z)<14.8&&std::abs(t-std::round(t))*st>.17?G:D;}if(q>=5)return W;return A;});
-    for(int s:{-1,1}){for(double z:{-10.5,10.5}){arch(m,s*4.2,z,1.55,D);wheel(m,s*3.75,1.2,z,1.25,1.);}for(int i=0;i<n;i++){m.hose({{s*4.255,6.95,z0+(i+.08)*st},{s*4.255,6.95,z0+(i+.92)*st}},.035,D,0,false,4);if(i%2==0)m.hose({{s*4.26,1.5,z0+i*st},{s*4.265,4.6,z0+i*st}},.02,D,0,false,4);}m.hose({{s*4.27,2.5,-14.5},{s*4.27,2.5,14.8}},.06,"Rubber 26282A",0,false,6);
-        m.box({s*3.1,2.35,-15.98},{1.1,.62,.24},D,{.1});m.box({s*3.1,2.35,-16.08},{.9,.44,.12},"Glass C9CCC4",{.08});m.box({s*3.3,3.4,15.94},{.5,1.6,.14},"Paint 7E1F1B r0",{.06});parts::pillow(m,{s*4.62,6.7,-15.9},{.4,1.15,.42},D,s+5,.6,0,12,8);m.hose({{s*3.9,8.1,-15.7},{s*4.5,8.0,-16.0},{s*4.62,7.3,-15.95}},.05,D,0,false,6);
-        m.hose({{s*.5,4.45,-16.1},{s*1.3,6.1,-16.1}},.035,D,0,false,5);}
-    m.box({0,5.95,-15.94},{7.1,3.5,.2},G,{.12});m.box({0,5.95,-16.05},{.12,3.4,.06},D);m.box({0,8.12,-15.86},{5.6,.8,.26},D,{.08});parts::label(m,k?"11 HARBOR":"07 NORTH",{0,8.12,-16.0},{-1,0,0},{0,1,0},.5,"Lane D9A542 r0",.17);m.box({0,1.45,-15.95},{8.,.85,.5},D,{.16});m.box({0,1.45,15.95},{8.,.85,.4},D,{.14});m.box({0,6.3,15.92},{5.4,2.2,.16},G,{.12});m.box({0,3.3,15.95},{4.4,1.9,.12},A,{.05});for(int i=0;i<7;i++)m.box({0,2.65+i*.22,16.02},{3.6,.07,.05},D,{.bevel=-1});
-    for(double z:{-13.05,1.6}){m.box({4.22,4.4,z},{.12,6.1,2.5},D,{.05});for(int e:{-1,1})m.box({4.29,4.55,z+e*.6},{.06,5.3,1.02},G,{.02});}
-    for(double z:{-6.,6.}){m.box({0,9.28,z},{5.4,.5,5},W,{.18});for(int i=0;i<9;i++)m.box({0,9.55,z-1.8+i*.45},{4,.05,.16},D,{.bevel=-1});}m.box({0,9.14,0},{2.4,.16,1.8},W,{.06});return m;
+// 시내버스. 차체와 실내는 CTY_Bus_A/B, 비치는 창은 같은 원점의 _Glass. 7번 임무가 창 기둥과 폭을 쓰므로 S와 F는 바꾸지 않는다
+inline MM busAll(int k){
+    const string n=k?"CTY_Bus_B":"CTY_Bus_A";static const Prof2 F={{.965,0},{.995,.05},{1,.18},{1,.47},{1,.515},{.992,.87},{.97,.93},{.9,.985},{.6,1.},{0,1.}};vector<Sec> S={{-16.,3.72,1.3,8.35,.05},{-15.86,3.95,1.12,8.62,.08},{-15.5,4.14,1.02,8.84,.1},{-14.9,4.22,1.,8.94,.12}};
+    const int N=9;double z0=-14.6,st=29.2/N;for(int i=0;i<=N;i++)for(double e:{-.16,.16})S.push_back({z0+i*st+e,4.24,1.,8.96,.14});for(double z:{-14.35,-11.75,.3,2.9})S.push_back({z,4.24,1.,8.96,.14});S.push_back({15.3,4.2,1.,8.92,.12});S.push_back({15.8,4.,1.1,8.7,.08});S.push_back({15.96,3.8,1.25,8.45,.05});std::sort(S.begin(),S.end(),[](const Sec& a,const Sec& b){return a.z<b.z;});
+    auto b=craft::cityBus(atl(n),atl(n+"_Glass"),k,[&](Mk& m,const std::function<string(double,int,double,int)>& pick){carBody(m,S,F,1,pick);});return MM{std::move(b.body),std::move(b.glass)};
 }
+inline Mk bus(int k){return busAll(k)[0];}
 inline const vector<std::array<double,2>>& jersey(){static vector<std::array<double,2>> P={{0,0},{1.1,0},{1.1,.75},{.62,1.5},{.45,3.2},{.3,3.4},{-.3,3.4},{-.45,3.2},{-.62,1.5},{-1.1,.75},{-1.1,0}};return P;}
 inline Mk barrier(int k){
     Mk m=atl(k?"CTY_Barrier_B":"CTY_Barrier_A");
@@ -86,10 +84,6 @@ inline void blob(Mk& m,P3 c,double r,const string& t,Rng& g,double sq=.8){
 inline MM tree(int k,bool bare=false){
     string id=string(bare?"CTY_BareTree_":"CTY_Tree_")+char('A'+k);Mk m=atl(id),c=atl(id+"_Cut");static const double H[]={17,18.5,14};static const uint32_t T[]={0x8A7D3E,0x7E6A34,0x6F7A40};nature::broadleaf(m,c,H[k]*(bare?.85:1),40+k*7,T[k],bare,bare?"Wood 3A322B x.6":"Wood 665545 x.6");nature::tuft(c,{.5,-.05,.3},1.1,.8,5,0x7C7A46,k+3);return bare?MM{m}:MM{m,c};
 }
-inline MM lamp(){
-    Mk m=atl("CTY_Lamp"),n=atl("CTY_Lamp_Neon");m.cyl({0,.7,0},.55,1.4,"dark",8,{.r2=.42});m.cyl({0,7.6,0},.26,13,"frame",8,{.r2=.18,.caps=""});m.beam({0,13.4,0},{0,15,-1.4},.24,"frame");m.beam({0,15,-1.4},{0,15.1,-4.6},.24,"frame");m.box({0,15.05,-4.3},{1.2,.35,2.4},"dark",{.1});n.box({0,14.84,-4.3},{.9,.08,2},"warm",{.skip="+y"});
-    m.box({.7,9.6,0},{.9,3.2,.08},"navy");m.box({.6,11.25,0},{1.2,.12,.12},"frame");m.box({.6,7.95,0},{1.2,.12,.12},"frame");return{m,n};
-}
 inline MM signal(){
     Mk m=atl("CTY_Signal"),n=atl("CTY_Signal_Neon");m.cyl({0,.6,0},.5,1.2,"dark",8,{.r2=.4});m.cyl({0,6.4,0},.26,11.6,"frame",8,{.caps="+"});m.beam({0,11.6,0},{4.9,11.9,0},.26,"frame");m.beam({0,10,0},{2.4,11.7,0},.14,"frame");m.box({4.6,11,0},{1.3,3.4,1.1},"black",{.1});
     for(int a:{0,180})AT(m,{4.6,0,0},a)AT(n,{4.6,0,0},a){static const char* t[]={"red","dark","dark"};for(int j=0;j<3;j++){m.cyl({0,12.-j,.62},.4,.25,"black",8,{.axis='z',.caps=""});(j==1?n:m).cyl({0,12.-j,.58},.33,.08,j==1?"amber":t[j],8,{.axis='z',.caps="+"});}}
@@ -98,20 +92,6 @@ inline MM signal(){
 inline MM planter(){
     Mk m=atl("CTY_Planter"),b=atl("CTY_Planter_Cut");for(int a=0;a<360;a+=90)AT(m,{},a){m.rect(-6,.5,12,2,"cover",5.9);m.box({0,2.75,5.55},{12,.5,.9},"stone",{.1,"-y"});m.box({0,.8,5.95},{12.1,.6,.1},"stoneD",{.skip="-z,-y"});for(double x:{-3.6,0.,3.6})m.box({x,1.7,5.95},{.3,1.6,.12},"stoneD",{.skip="-z"});}
     m.floor(-5.2,-5.2,5.2,5.2,2.7,"soil");Rng g(5);for(int k=0;k<11;k++){double a=k*.57,r=3.5+(k%3)*.4,h=g.uniform(.9,1.5);nature::crown(b,{r*std::cos(a),2.75+h*.6,r*std::sin(a)},{1.3,h*.7,1.3},30,.46,k%2?0x66703F:0x7A7342,k+90);}for(int k=0;k<16;k++)nature::tuft(b,{g.uniform(-4.8,4.8),2.7,g.uniform(-4.8,4.8)},g.uniform(.8,1.7),.7,4,k%2?0x8A8450:0x757A45,k+200);return{m,b};
-}
-inline Mk monument(){
-    Mk m=wall("CTY_Monument");string n="stone";m.box({0,1.3,0},{12,1.6,12},n,{.2,"-y","","concL"});m.box({0,2.8,0},{11.4,1.4,11.4},n,{.2,"-y","","concL"});
-    for(int a=0;a<360;a+=90)AT(m,{},a){m.box({0,2.75,5.72},{6,.9,.1},"gold",{.skip="-z"});m.box({0,5.5,2.4},{4,4,.3},"frame",{.skip="-z,-y"});m.box({0,5.6,2.56},{3,2.8,.1},"gold",{.skip="-z"});m.rect(-1.7,3.5,3.4,29.6,n,2.2);for(int s:{-1,1})m.box({s*2.1,18.3,2.2},{.8,29.6,.6},"concL",{.skip="-y"});}
-    for(double y:{3.9,11.,18.4,25.8,33.1})m.box({0,y,0},{5.5,.8,5.5},y>4?"copper":"concL",{.12});
-    m.box({0,34.6,0},{4,2.2,4},"concL",{.2});m.box({0,37.5,0},{3,3.8,3},"copper",{.2});m.box({0,39.6,0},{3.6,.5,3.6},"gold",{.1});m.cyl({0,42.6,0},2.1,5.6,"copper",4,{.r2=.12,.caps="",.smooth=false,.a0=45});m.cyl({0,46.6,0},.32,3,"gold",6,{.r2=.05,.caps="-"});
-    for(int a=0;a<360;a+=90)AT(m,{},a){m.box({0,37.5,1.55},{1.3,2.6,.2},"gold",{.skip="-z"});m.box({0,37.5,1.67},{.9,2.1,.1},"glass",{.skip="-z"});}return m;
-}
-inline Mk kiosk(){
-    Mk m=atl("CTY_Kiosk");m.box({0,4,0},{5.8,7,5.8},"sage",{.12,"-y"});m.box({0,7.85,0},{8,.5,8},"cream",{.12});m.box({0,8.3,0},{5,.5,5},"sage",{.15,"-y"});m.box({0,1,0},{6,1,6},"dark",{.skip="-y"});
-    for(int a=0;a<360;a+=90)AT(m,{},a){m.box({0,7.1,3},{6,.9,.16},"dark",{.skip="-z"});m.rect(-2.8,6.7,5.6,.85,a%180?"shop6":"shop10",3.1);m.rect(-2.4,2.2,4.8,3.9,"glass",2.94);
-        if(a%180==0){struct I{double x,h;const char* t;};for(auto& q:{I{-1.7,1,"wine"},I{-.6,.7,"cream"},I{.6,1.1,"copper"},I{1.7,.8,"orange"}})m.box({q.x,2.75,2.97},{.9,q.h,.1},q.t);}else m.rect(-1.9,2.6,3.8,3,"ad0",2.98);
-        m.poly({{-2.9,5.7,3.28},{2.9,5.7,3.28},{2.9,6.7,2.98},{-2.9,6.7,2.98}},"awning");for(double x:{-2.5,0.,2.5})m.box({x,4.1,2.96},{.25,4.2,.1},"frame");m.box({0,2.1,3},{5.4,.25,.2},"cream");}
-    return m;
 }
 inline Mk gantry(){
     Mk m=atl("CTY_Gantry_W");for(double z:{-15.5,15.5}){m.box({0,7,z},{.9,14,.9},"frame",{.1});m.box({0,.5,z},{1.2,1,1.2},"dark");}

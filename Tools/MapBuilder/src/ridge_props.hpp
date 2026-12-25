@@ -3,6 +3,7 @@
 #include "ridge_rock.hpp"
 #include "city_ruin.hpp"
 #include "city_props.hpp"
+#include "landmarks.hpp"
 
 namespace ridge {
 inline const Book& book(){
@@ -75,7 +76,7 @@ inline vector<Mk> tower(){
     for(double a:{30.,150.,270.})AT(m,{0,H,0},a){m.beam({0,1.2,4.2},{0,1.2,5},.25,"frame");m.beam({0,.3,5},{0,7.6,5},.25,"steel");for(double x:{-1.3,0.,1.3})m.box({x,4.6,5.4},{.8,5,.4},"white",{.08});m.beam({-1.6,3.4,5.1},{1.6,3.4,5.1},.2,"steel");}
     m.beam({0,H,0},{0,H+9,0},.5,"steel");m.beam({0,H+9,0},{0,H+15,0},.18,"white");m.beam({2.6,H,2.6},{2.6,H+7,2.6},.14,"white");m.beam({-2.6,H,-2.4},{-2.6,H+8.5,-2.4},.14,"white");m.box({0,H+1,0},{1.7,1.4,1.7},"frame",{.bevel=.15});
     w.box({0,1.9,3.5},{3.4,3.6,.9},"sageD",{.bevel=.08,.skip="-y",.faces={{"+z","louver"}}});w.box({-3.6,1.6,0},{.9,3,2.6},"sage",{.bevel=.08,.skip="-y",.faces={{"-x","ebox"}}});
-    return{m,w,c};
+    craft::relayTowerFit(m);return{m,w,c};
 }
 inline Mk beacon(){Mk m=atl("RDG_Beacon_Neon");m.cyl({0,0,0},.62,1.3,"amber",10);m.cyl({0,.85,0},.45,.4,"amber",10,{.r2=.15});return m;}
 inline Mk beacon_cage(){Mk m=atl("RDG_BeaconCage");m.cyl({0,-.85,0},.9,.3,"frame",10);m.cyl({0,1.25,0},.75,.2,"frame",10);for(int i=0;i<4;i++){double a=rad(i*90+45);m.beam({.72*std::cos(a),-.7,.72*std::sin(a)},{.72*std::cos(a),1.2,.72*std::sin(a)},.12,"frame");}return m;}
@@ -90,7 +91,7 @@ inline vector<Mk> comms(){
     FRAME(w,0,0,0,4){w.rect(-5.6,1.2,3.2,3.4,"louver",.24);w.rect(-1.4,1.2,3.2,3.4,"louver",.24);w.rect(3.4,1,2.2,3.6,"gauge",.24);}FRAME(w,0,0,90,7){w.rect(-2.6,3.4,4.6,2.6,"off1",.24);}FRAME(w,0,0,270,7){w.rect(-1.6,1,3,4.6,"shutter",.24);w.box({2.6,4.6,.2},{.4,8.2,.3},"steel",{.skip="-z"});}
     for(double x:{-4.6,1.2}){k.box({x,10.9,.6},{3.2,1.9,2.6},"steel",{.12});k.cyl({x,11.9,.6},1,.2,"dark",12);}k.beam({5.6,10,-2.6},{5.6,17,-2.6},.24,"white");k.beam({5.6,14,-2.6},{4.2,14,-2.6},.14,"white");AT(k,{4.2,11.2,2},30){k.cyl({0,0,0},1.6,.3,"white",14,{.axis='z',.r2=1.2});k.beam({0,-1.4,-.3},{0,0,-.2},.3,"frame");k.beam({0,0,.1},{0,0,1.5},.12,"frame");}
     for(double z:{-3.9,3.9})k.beam({-7.1,10.6,z},{7.1,10.6,z},.12,"caution");ground_cable(k,{{-4,0,-4.4},{-3,0,-9},{-1,0,-14},{-1.4,0,-24.5}},.11);ground_cable(k,{{-5,0,-4.4},{-4.4,0,-10},{-2,0,-15},{-2.2,0,-24.5}},.09);
-    return{c,w,k};
+    craft::hutFit(k);return{c,w,k};
 }
 inline Mk comms_glow(){Mk m=wal("RDG_Comms_Neon");FRAME(m,0,0,180,4)for(int i=0;i<3;i++)m.rect(-5.3+i*2.4,3.9,1.9,2.6,"warm",.36);return m;}
 
@@ -208,10 +209,10 @@ inline vector<Mk> trailer(){
     FRAME(m,0,0,0,2.8){m.box({0,4.1,.08},{11.4,4,.16},"frame",{.skip="-z"});m.rect(-5.3,2.4,10.6,3.4,"dark",.18);for(int i=0;i<4;i++){m.box({-3.9+i*2.6,2.8,.3},{2.2,.8,.5},"sageD",{.bevel=.06});}m.box({0,6.6,1.3},{12,.2,2.8},"sageL",{.skip="-z"});}
     for(double x:{-4.4,-2.2,4.}){for(int s:{-1,1}){k.cyl({x,1,s*2.35},1,.9,"tire",12,{.axis='z'});k.cyl({x,1,s*2.82},.5,.12,"hub",8,{.axis='z'});}}k.beam({6.6,1.4,0},{9.6,1,0},.4,"frame");k.box({8.8,.5,0},{.4,1,.4},"steel");for(int s:{-1,1})for(double x:{-6.,6.3})k.beam({x,1.4,s*2.6},{x,0,s*2.9},.25,"steel");
     k.box({-3.8,7.3,0},{3.4,.9,2.8},"steel",{.12});k.cyl({-3.8,7.8,0},1,.14,"dark",12);for(double x:{2.,3.6,5.2})k.beam({x,6.9,-1.6},{x,13.4,-1.6},.12,"white");AT(k,P3{1.6,8.5,.8},rotY(200)*rotX(-24)){k.cyl({0,0,0},2,.4,"white",16,{.axis='z',.r2=1.5});k.beam({0,0,.2},{0,0,2},.14,"frame");}k.beam({1.6,6.9,.8},{1.6,8.3,.8},.3,"frame");
-    return{m,k};
+    craft::vanFit(k);return{m,k};
 }
 inline Mk trailer_glow(){Mk m=wal("RDG_Trailer_Neon");FRAME(m,0,0,0,2.8)for(int i=0;i<4;i++){m.rect(-4.9+i*2.6,3.4,2,1.9,i%2?"glassL":"warm",.24);}return m;}
-inline vector<Mk> generator(){Mk m=wal("RDG_Generator"),k=atl("RDG_GeneratorFit");m.box({0,2.8,0},{8,4,4.8},"crane",{.bevel=.18});m.box({0,.45,0},{8.6,.9,5},"frame",{.bevel=.1,.skip="-y"});for(double a:{0.,180.})FRAME(m,0,0,a,2.4){m.rect(-3.6,1.4,3,2.8,"louver",.06);m.rect(.2,1.4,1.7,2.8,"door",.06);m.rect(2.2,1.6,1.5,2.4,"gauge",.06);}FRAME(m,0,0,90,4)m.rect(-1.8,1.3,3.6,3,"louver",.06);k.cyl({-2.4,5.6,.8},.35,1.8,"soot",8);k.cyl({-2.4,6.6,.8},.45,.3,"sootD",8);k.box({1.4,5,0},{3,.4,3},"craneD",{.1});for(int s:{-1,1})k.beam({s*3.2,4.8,-1.8},{s*3.2,5.4,-1.8},.25,"steel");k.beam({-3.2,5.4,-1.8},{3.2,5.4,-1.8},.2,"steel");return{m,k};}
+inline vector<Mk> generator(){Mk m=wal("RDG_Generator"),k=atl("RDG_GeneratorFit");m.box({0,2.8,0},{8,4,4.8},"crane",{.bevel=.18});m.box({0,.45,0},{8.6,.9,5},"frame",{.bevel=.1,.skip="-y"});for(double a:{0.,180.})FRAME(m,0,0,a,2.4){m.rect(-3.6,1.4,3,2.8,"louver",.06);m.rect(.2,1.4,1.7,2.8,"door",.06);m.rect(2.2,1.6,1.5,2.4,"gauge",.06);}FRAME(m,0,0,90,4)m.rect(-1.8,1.3,3.6,3,"louver",.06);k.cyl({-2.4,5.6,.8},.35,1.8,"soot",8);k.cyl({-2.4,6.6,.8},.45,.3,"sootD",8);k.box({1.4,5,0},{3,.4,3},"craneD",{.1});for(int s:{-1,1})k.beam({s*3.2,4.8,-1.8},{s*3.2,5.4,-1.8},.25,"steel");k.beam({-3.2,5.4,-1.8},{3.2,5.4,-1.8},.2,"steel");craft::gensetFit(k,4.,2.4,.9,4.8);return{m,k};}
 inline Mk reel(){Mk m=atl("RDG_Reel");for(int s:{-1,1}){m.cyl({s*1.05,1.6,0},1.6,.22,"wood",16,{.axis='x'});m.cyl({s*1.2,1.6,0},.4,.16,"steel",8,{.axis='x'});}m.cyl({0,1.6,0},1.12,1.9,"black",14,{.axis='x',.caps=""});ground_cable(m,{{0,0,1.2},{.5,0,3.5},{-.6,0,6}},.14);return m;}
 // 이동식 접시: 지름 9, 삼각 받침. 앞이 -z 위쪽을 본다
 inline vector<Mk> field_dish(){auto d=dish("RDG_FieldDish",4.6,9,false);Mk k=atl("RDG_FieldDishStand");k.cyl({0,2.4,0},.5,4.4,"frame",10);k.box({0,.4,0},{2.6,.8,2.6},"sageD",{.bevel=.1,.skip="-y"});for(double a:{30.,150.,270.})k.beam({0,3,0},{3.2*std::cos(rad(a)),0,3.2*std::sin(rad(a))},.35,"steel");Mk a("RDG_FieldDish_A","RDG_Dish_T",12),b=atl("RDG_FieldDish_F");auto tilt=[&](Mk& to,const Mk& from){to.push({0,5.4,.6},rotX(28)*rotY(-90));for(size_t i=0;i<from.f.size();i+=3){Pts p;vector<P3> n;vector<std::array<double,2>> u;for(int j=0;j<3;j++){auto& v=from.v[from.f[i+j]];p.push_back({v.p.x,v.p.y,v.p.z});n.push_back({v.n.x,v.n.y,v.n.z});u.push_back({v.u,v.v});}to.add(p,u,n);}to.pop();};tilt(a,d[0]);tilt(b,d[1]);k.beam({0,5.2,-.4},{0,8.2,-3.6},.2,"offwhite");k.cyl({0,8.4,-3.8},.4,.7,"offwhite",8);return{a,b,k};}

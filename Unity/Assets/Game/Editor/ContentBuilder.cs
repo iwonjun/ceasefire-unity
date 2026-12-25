@@ -55,7 +55,7 @@ namespace Ceasefire.EditorTools
         }
         internal static List<Part> Peek(string file, string library)
         {
-            materials.Clear(); foreach (var g in AssetDatabase.FindAssets("t:Material", new[] { Root + "/Materials" })) { var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(g)); materials[m.name] = m; } return Load(file, library, file.StartsWith("Field/") ? FieldMaterial : (Func<string, Material>)null);
+            materials.Clear(); foreach (var g in AssetDatabase.FindAssets("t:Material", new[] { Root + "/Materials" })) { var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(g)); materials[m.name] = m; } return Load(file, library, file.StartsWith("Field/") ? FieldMaterial : (Func<string, Material>)null, false);
         }
         static void MakeLooks() { Scenes.Look("BattleLook", true); Scenes.Look("HangarLook", false); }
 
@@ -160,9 +160,10 @@ namespace Ceasefire.EditorTools
             t.SetPixels(px); Import(t.EncodeToPNG(), "Paint", true, false);
         }
         public sealed class Part { public string Name; public Mesh Mesh; public Material Material; public Vector3 Pivot; }
-        static List<Part> Load(string file, string library, Func<string, Material> make = null)
+        static List<Part> Load(string file, string library, Func<string, Material> make = null, bool keep = true)
         {
-            var glb = GlbFile.Read(Art(file), Repaint); string path = $"{Root}/Meshes/{library}.asset"; var lib = AssetDatabase.LoadAssetAtPath<MeshLibrary>(path);
+            var glb = GlbFile.Read(Art(file), Repaint); if (!keep) return glb.Parts.Select(p => { string m = p.Material.Replace("Palette", "Paint").Replace("Equipment", "Paint"); return new Part { Name = p.Name, Mesh = p.Mesh, Material = m.StartsWith("Srf") ? Surface(m) : (make ?? Mat)(m), Pivot = p.Pivot }; }).ToList(); // 사진만 찍을 때는 자산을 건드리지 않는다
+            string path = $"{Root}/Meshes/{library}.asset"; var lib = AssetDatabase.LoadAssetAtPath<MeshLibrary>(path);
             if (!lib) { lib = ScriptableObject.CreateInstance<MeshLibrary>(); AssetDatabase.CreateAsset(lib, path); }
             var old = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().GroupBy(m => m.name).ToDictionary(g => g.Key, g => g.First()); var result = new List<Part>(); var used = new HashSet<string>();
             foreach (var p in glb.Parts)

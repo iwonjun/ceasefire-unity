@@ -83,7 +83,7 @@ struct Map{
         for(auto& g:gs){if(!numbered(g.name,'P',3))continue;string kind=g.name.substr(5);auto& L=g.parts;bool any=false;for(auto& p:L)any|=p.solid;const Row* q=nullptr;for(auto& p:L)if((p.solid||!any)&&(!q||vol(p)>vol(*q)))q=&p;
             double yaw=q->yaw,x=q->p.x,z=q->p.z;int k=n[kind]++;string t=std::to_string(k%2);
             if(kind=="Car")put(lib("car"+std::to_string(k%3),[&]{return MM{k%3==0?jeep():k%3==1?apc():trailer()};}),{x,q->p.y-2.3,z},yaw,g.name);
-            else if(kind=="Bus")put(lib("bus"+t,[&]{return MM{bus(k%2)};}),{x,q->p.y-5,z},yaw,g.name);
+            else if(kind=="Bus")put(lib("bus"+t,[&]{return busAll(k%2);}),{x,q->p.y-5,z},yaw,g.name);
             else if(kind=="Barrier")put(lib("bar"+t,[&]{return MM{barrier(k%2)};}),{x,q->p.y-1.7,z},yaw,g.name);
             else if(kind=="Container"){int j=0;for(auto& p:L)if(p.s.y==12){int c=(k+j++)%2;put(lib("cont"+std::to_string(c),[&]{return MM{container(c)};}),{p.p.x,p.p.y-6,p.p.z},p.yaw,g.name);}}
             else if(kind=="Tree"){int c=g.s.y<14?2:k%2;put(lib("tree"+std::to_string(c),[&]{return tree(c);}),{x,0,z},yaw+90*k,g.name);}

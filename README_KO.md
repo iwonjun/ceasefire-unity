@@ -132,7 +132,7 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 
 ## 전장 맵
 
-12개 미션과 결말, 야전 트럭 거점의 맵을 모두 C++로 만들었다. 2026-12-25에 정비고와 5번(CAMP 07 비 오는 밤)을 포함한 모든 맵을 새 기체의 질감에 맞춰 사실적으로 다시 다듬었다. 화면은 `Docs/전장맵_화면.jpg`, 기체를 세운 화면은 `Docs/맵과_기체_화면.jpg`에 있다. 충돌 상자, 길, 출발점, 적이 나오는 자리는 그대로다.
+12개 미션과 결말, 야전 트럭 거점의 맵을 모두 C++로 만들었다. 2026-12-25에 정비고와 5번(CAMP 07 비 오는 밤)을 포함한 모든 맵을 새 기체의 질감에 맞춰 사실적으로 다시 다듬었다. 화면은 `Docs/전장맵_화면.jpg`, 기체를 세운 화면은 `Docs/맵과_기체_화면.jpg`에 있다. 이야기에 나오는 건물과 탈것은 같은 날 세부를 한 번 더 크게 올렸다(화면 `Docs/이야기건물_화면.jpg`). 충돌 상자, 길, 출발점, 적이 나오는 자리는 그대로다. 늘어난 충돌은 F-2에 세운 지게차(2번 세 대, 8번 두 대)뿐이다.
 
 | 장면 (`Unity/Assets/Game/Scenes/Field`) | 미션 | 코드 (`Tools/MapBuilder/src`) |
 | --- | --- | --- |
@@ -158,6 +158,9 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 | `Tools/MapBuilder/src/surfaces.hpp`, `surfmain.cpp` | 재질 28가지를 그려 `Art/Generated/Surfaces`에 둔다 |
 | `src/skins.hpp` | 예전 색 이름을 재질로 잇는다. 새 색은 `"Paint 56626D r.3"`처럼 재질 이름, 색, 녹의 양으로 바로 적는다 |
 | `src/parts.hpp` | 볼트, 배관, 바퀴, 컨테이너, 늘어진 천 같은 실물 크기 부품 |
+| `src/vehicles.hpp` | 이야기에 나오는 탈것: C-7 시내버스(실내 포함), 군용 화물차, 지게차 |
+| `src/city_story.hpp` | C-7의 이야기 건물과 물건: 시계탑, 매점, 정류장, 가로등, 변전소(변압기, 모선, 차단기), 세탁소 앞, 시청 시계 |
+| `src/landmarks.hpp` | 다른 맵의 이야기 건물에 덧붙이는 세부: 용광로 홀과 크레인, 중계탑과 통신실과 송출차, 발전소 제어동과 터빈 건물과 정문, CAMP 07 관제탑과 격납고 |
 | `src/nature.hpp` | 깎인 바위, 모래와 눈 바닥, 나무, 풀, 모래주머니 |
 | `src/camp_kit.hpp`, `hangar.hpp` | CAMP 07과 정비고의 모듈 |
 | `Unity/Assets/Game/Shaders/Surface.shader`, `Surface.hlsl` | 맵과 정비고의 표면 셰이더 |
@@ -166,7 +169,9 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 - 재질 그림이 없으면 `Tools/MapBuilder/build.sh surfaces`를 먼저 한 번 돌린다. 용량이 약 900MB지만 언제든 다시 만들 수 있다.
 - 메시 이름 끝이 `_Neon`이면 빛나고, `_Glass`면 비치고, `_Cut`이면 잎과 철망처럼 구멍이 뚫린다.
 - 금속과 젖은 바닥에 비치는 풍경은 장면을 만들 때 구워 `Generated/Mirrors`에 둔다. 게임 중에 다시 찍지 않으므로 편집기 화면과 게임이 같은 그림을 쓴다.
-- 장면 하나는 삼각형 60만~270만 개다. 실제 프레임은 「시험」에 있다. 2560×1440에서 가장 무거운 방향도 133fps가 넘는다.
+- C-7의 시계 네 곳(시계탑, 시청)은 정전된 시각인 18시 12분에 멈춰 있다. 시각은 `city_story.hpp`의 `dial`을 부르는 곳에서 바꾼다.
+- `landmarks.hpp`의 세부에는 충돌이 없다. 원래 벽에서 1스터드(0.5m) 안에만 붙인다.
+- 장면 하나는 삼각형 130만~350만 개다. 「시험」의 프레임(가장 무거운 방향도 133fps)은 60만~270만 개이던 때, 곧 이야기 건물과 탈것의 세부를 올리기 전에 잰 값이다. 올린 뒤의 프레임은 미검증이다.
 
 맵만 다시 만들 때는 이렇게 한다. `-field` 뒤에 이름 앞부분을 적으면 그것만 만든다.
 
@@ -176,7 +181,7 @@ Tools/MapBuilder/build.sh fields
 ./unity.sh snapf -executeMethod Ceasefire.EditorTools.Snapshot.Fields -field City
 ```
 
-두 번째 줄은 장면을 만들고, 세 번째 줄은 게임을 실행하지 않고 `Captures/editor`에 화면을 남긴다. `build.sh`는 `fields` 대신 city, factory, ridge, plant, camp 가운데 하나만 줄 수도 있다. `export CF_MECH=1`을 먼저 치면 기체 둘을 세워 함께 찍는다. 정비고와 CAMP 07(5번)만 다시 만들고 찍을 때는 `Tools/MapBuilder/build.sh mission05` 뒤에 `./unity.sh stage -executeMethod Ceasefire.EditorTools.Snapshot.Stage`를 쓴다.
+두 번째 줄은 장면을 만들고, 세 번째 줄은 게임을 실행하지 않고 `Captures/editor`에 화면을 남긴다. `build.sh`는 `fields` 대신 city, factory, ridge, plant, camp 가운데 하나만 줄 수도 있다. `export CF_VIEW="City_M07:shop,-196,8,0,-196,5,30"`처럼 맵 이름, 사진 이름, 서는 자리, 보는 자리(스터드)를 주면 그 자리만 찍는다. `export CF_MECH=1`을 먼저 치면 기체 둘을 세워 함께 찍는다. 정비고와 CAMP 07(5번)만 다시 만들고 찍을 때는 `Tools/MapBuilder/build.sh mission05` 뒤에 `./unity.sh stage -executeMethod Ceasefire.EditorTools.Snapshot.Stage`를 쓴다.
 
 ## 기체
 

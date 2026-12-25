@@ -233,6 +233,7 @@ inline void halfcol(Mk& m,double x,double y0,double h,double rad,double prot,int
         Cell t=m.tex("offwhite").first;auto uv=[&](double d,double e){return std::array<double,2>{(t.x+6*(d+.3))/1024,(t.y+6*(e+.3))/1024};};m.add({P(q,y0+1.2),P(p,y0+1.2),P(p,y0+h-1.4),P(q,y0+h-1.4)},{uv(1,1),uv(0,1),uv(0,0),uv(1,0)},{n(q),n(p),n(p),n(q)});}
     m.box({x,y0+.6,prot/2},{rad*2.4,1.2,prot},"stone",{.skip="-z,-y"});m.box({x,y0+h-.7,prot/2+.1},{rad*2.6,1.4,prot+.2},"offwhite",{.skip="-z"});
 }
+void hallClock(Mk& m); // city_story.hpp
 inline void cityhall(Mk& m,Mk& d,const vector<Row>& L,Rng& r){
     size_t bi=shellAt(L);const Row& b=L[bi];double H=b.s.y,cx=b.p.x,cz=b.p.z;
     for(auto& q:sides(b)){double W=q.W;
@@ -251,7 +252,7 @@ inline void cityhall(Mk& m,Mk& d,const vector<Row>& L,Rng& r){
                 for(int s:{-1,1}){m.box({s*(T/2-1.2),66,2},{2.4,104,.8},"offwhite",{.15,"-z","","offwhite"});m.box({s*3.8,45,1.95},{.8,50,.5},"offwhite",{.skip="-z"});}
                 for(int y=20;y<72;y+=6)for(double x:{-6.4,0.,6.4}){int k=y/6+int(x);k=((k%3)+3)%3;m.rect(x-2,y+.8,4,4.4,k?"win7":"win5",1.84);m.box({x,y+.5,1.95},{4.6,.4,.4},"offwhite",{.skip="-z"});}
                 m.box({0,73.5,2},{T-4.8,1,.7},"gold",{.skip="-z"});m.cyl({0,84,2.05},8,.7,"offwhite",28,{.axis='z',.caps="+"});m.cyl({0,84,2.3},7.4,.4,"frame",28,{.axis='z',.caps="+"});
-                {Pts p;for(int k=0;k<28;k++){double a=2*PI*k/28;p.push_back({7*std::cos(a),84+7*std::sin(a),2.56});}d.poly(p,"clockface",{0,0,1});}m.box({0,95,2},{T-6,1.2,.8},"offwhite",{.15,"-z"});
+                hallClock(m);m.box({0,95,2},{T-6,1.2,.8},"offwhite",{.15,"-z"});
                 for(int k=0;k<3;k++)m.rect(-6+k*4.2,97.5,3.6,14,"louver",1.86);
                 for(int s:{-1,1}){m.rect(s*2.6-2.5,.5,5,11,"win4",.3);m.box({s*2.6,11.7,.28},{5.4,.5,.1},"gold",{.skip="-z"});m.box({s*8.6,6.5,.29},{2.2,13,.1},"offwhite",{.skip="-z,-y"});}
                 m.box({0,13.4,.2},{T,1.1,.4},"offwhite",{.skip="-z"});

@@ -63,6 +63,8 @@ inline void m02(Library& lib,const Map& M,const fs::path& out){
     S.prop(ca,{-190,.6,46},90,"Start_Supply1");S.prop(cb,{-190,.6,36},90,"Start_Supply2");S.prop(dr,{-190,.6,-40},0,"Start_Drums");S.prop(ca,{-190,.6,-50},90,"Start_Supply3");S.prop(fb,{-206,0,84},90,"Start_Trailer1");S.prop(ge,{-206,0,-78},90,"Start_Generator");
     // 하역장 뒤에 댄 트레일러
     S.prop(fa,{-22,0,139.6},180,"Dock_Trailer1");S.prop(fb,{22,0,139.6},180,"Dock_Trailer2");S.prop(cb,{0,0,133},0,"Dock_Supply");
+    // 지게차. 길과 적이 나오는 자리에서 떨어진 곳에만 세운다
+    {Prop fk=forklift();S.prop(fk,{40,0,128},205,"Dock_Forklift");S.prop(fk,{199,.6,50},250,"Depot_Forklift");S.prop(fk,{31,0,-105},290,"Hall_Forklift");}
 
     const string warm="#FFD9A6",hot="#FF7A2E";for(int s:{-1,1})L.bulb({s*22.,5,-112},hot,150,40);L.bulb({0,4,-102},hot,90,34);for(double x:{-26,26})L.spot({x,25.6,-108},{x*.9,0,-106},warm,420,60,115);for(int s:{-1,1})L.spot({s*238.,18.6,0},{s*230.,0,0},warm,300,50,120);
     L.look={{"sky",{{"high","#7C8288"},{"low","#BBBCBA"},{"ground","#55554F"},{"glow","#C9C3B4"},{"glowYaw",225},{"glowPower",.25},{"clouds",.95},{"cloudColor","#8F979D"},{"stars",0},{"sunSize",0}}},{"sun",{{"color","#E9E4D8"},{"power",.75},{"pitch",48},{"yaw",215},{"shadow",.5}}},
@@ -83,6 +85,7 @@ inline void m08(Library& lib,const Map& M,const fs::path& out){
 
     Prop sa=sandbags(0),sb=sandbags(1),cb=crates(1),dr=drums(),te=tent(),lm=mast(),ge=generator(),ha=cart(0),hb=cart(1),la=luggage(0),lb=luggage(1),fi=firebarrel(),sh[3]={shelter(0),shelter(1),shelter(2)};Mk bd=bedding(),ml=mastlight(),bc=beacon();MM em=emlight();Prop bar{{barrier(0)},{{{0,1.7,0},{2.2,3.4,10}}}};
     const string warm="#FFE0B4",cool="#FFEFD6",hot="#FF7A2E",amber="#FFA640",fire="#FF9440";
+    {Prop fk=forklift();S.prop(fk,{40,0,128},205,"Dock_Forklift");S.prop(fk,{31,0,-105},290,"Hall_Forklift");}
     // 노숙 터(서남쪽 벽 밑)
     S.prop(sh[0],{-232,0,92},90,"Camp_Shelter1");S.prop(sh[1],{-232,0,104},84,"Camp_Shelter2");S.prop(sh[2],{-231,0,117},96,"Camp_Shelter3");S.prop(sh[0],{-222,0,131},150,"Camp_Shelter4");S.prop(te,{-238,0,150},0,"Camp_Tent");S.prop(fi,{-218,0,106},0,"Camp_Fire");
     S.prop(la,{-222,0,97},40,"Camp_Bags1");S.prop(lb,{-220,0,118},-30,"Camp_Bags2");S.prop(ha,{-214,0,86},60,"Camp_Cart1");S.prop(hb,{-210,0,130},200,"Camp_Cart2");S.prop(cb,{-222,0,146},90,"Camp_Supply");S.prop(dr,{-222,0,156},0,"Camp_Drums");L.put(bd,{-240,0,79},8,"Camp_Bedding");

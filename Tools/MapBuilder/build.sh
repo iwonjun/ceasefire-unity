@@ -11,7 +11,7 @@ mkdir -p build
 CXX=("$ZIG" c++ -std=c++17 -O1 -ffast-math -fno-finite-math-only -DNDEBUG)
 new(){ [ ! -f "$1" ] && return 0; local f; for f in "${@:2}"; do [ "$f" -nt "$1" ] && return 0; done; return 1; }
 # 헤더가 바뀌면 그 헤더를 쓰는 맵만 다시 만든다
-deps(){ case $1 in main) echo src/core.hpp src/maps.hpp src/armory.hpp;; *) echo src/core.hpp src/kit.hpp src/parts.hpp src/skins.hpp src/surfaces.hpp src/tex.hpp; case $1 in kits) ls src/kits.cpp src/modules.hpp src/nature.hpp src/hangar.hpp src/camp_kit.hpp;; mission05) ls src/nature.hpp src/modules.hpp src/hangar.hpp src/camp_kit.hpp src/mission05.hpp src/wiring.hpp 2>/dev/null;; camp) ls src/nature.hpp src/modules.hpp src/hangar.hpp src/camp_kit.hpp src/mission05.hpp src/wiring.hpp src/camp_fields.hpp 2>/dev/null;; ridge) echo src/nature.hpp; ls src/ridge*.hpp src/city_*.hpp;; *) echo src/nature.hpp; ls src/$1*.hpp;; esac;; esac; }
+deps(){ case $1 in main) echo src/core.hpp src/maps.hpp src/armory.hpp;; *) echo src/core.hpp src/kit.hpp src/parts.hpp src/vehicles.hpp src/landmarks.hpp src/skins.hpp src/surfaces.hpp src/tex.hpp; case $1 in kits) ls src/kits.cpp src/modules.hpp src/nature.hpp src/hangar.hpp src/camp_kit.hpp;; mission05) ls src/nature.hpp src/modules.hpp src/hangar.hpp src/camp_kit.hpp src/mission05.hpp src/wiring.hpp 2>/dev/null;; camp) ls src/nature.hpp src/modules.hpp src/hangar.hpp src/camp_kit.hpp src/mission05.hpp src/wiring.hpp src/camp_fields.hpp 2>/dev/null;; ridge) echo src/nature.hpp; ls src/ridge*.hpp src/city_*.hpp;; *) echo src/nature.hpp; ls src/$1*.hpp;; esac;; esac; }
 pids=()
 for u in main kits city factory ridge plant mission05 camp; do
   if new build/$u.o src/$u.cpp $(deps $u); then "${CXX[@]}" -c src/$u.cpp -o build/$u.o & pids+=($!); fi

@@ -170,9 +170,16 @@ namespace Ceasefire.EditorTools
         /// <summary>전장 맵을 생성기가 적어 둔 시점에서 찍는다. -field City_M07처럼 이름을 주면 그것만 찍는다.</summary>
         public static void Fields() { try { Prepare(); foreach (var n in ContentBuilder.FieldNames(ContentBuilder.FieldFilter())) Field(n); EditorApplication.Exit(0); } catch (System.Exception e) { Debug.LogException(e); EditorApplication.Exit(2); } }
         public static void FreshFields() { try { ContentBuilder.Fields(); Fields(); } catch (System.Exception e) { Debug.LogException(e); EditorApplication.Exit(2); } }
+        // CF_VIEW로 볼 자리를 바꾼다: "맵:이름,x,y,z,보는x,y,z;..." 단위는 스터드
+        static Newtonsoft.Json.Linq.JToken Extra(string name)
+        {
+            var env = System.Environment.GetEnvironmentVariable("CF_VIEW"); if (string.IsNullOrEmpty(env)) return null; var list = new Newtonsoft.Json.Linq.JArray();
+            foreach (var e in env.Split(';').Where(e => e.StartsWith(name + ":"))) { var q = e.Substring(name.Length + 1).Split(','); var n = q.Skip(1).Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); list.Add(new Newtonsoft.Json.Linq.JObject { ["name"] = q[0], ["from"] = new Newtonsoft.Json.Linq.JArray(n.Take(3)), ["to"] = new Newtonsoft.Json.Linq.JArray(n.Skip(3).Take(3)) }); }
+            return list;
+        }
         static void Field(string name)
         {
-            EditorSceneManager.OpenScene($"Assets/Game/Scenes/Field/{name}.unity"); var weather = Object.FindFirstObjectByType<MapWeather>(); weather.Apply(); Probe(); foreach (var p in Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None)) p.Simulate(18, false, true); var views = ContentBuilder.FieldLayout(name)["look"]["views"]; if (views == null) return; var row = Object.FindFirstObjectByType<LampRow>(); bool dark = row && row.Lamps.Any(l => !l.Light.enabled);
+            EditorSceneManager.OpenScene($"Assets/Game/Scenes/Field/{name}.unity"); var weather = Object.FindFirstObjectByType<MapWeather>(); weather.Apply(); Probe(); foreach (var p in Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None)) p.Simulate(18, false, true); var views = ContentBuilder.FieldLayout(name)["look"]["views"]; views = Extra(name) ?? views; if (views == null) return; var row = Object.FindFirstObjectByType<LampRow>(); bool dark = row && row.Lamps.Any(l => !l.Light.enabled);
             void View(Newtonsoft.Json.Linq.JToken v, string tail)
             {
                 Vector3 a = Scenes.P(v["from"]), b = Scenes.P(v["to"]); GameObject fall = null; Camera.main.transform.SetPositionAndRotation(a, Quaternion.LookRotation(b - a));

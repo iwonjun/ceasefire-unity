@@ -1,5 +1,6 @@
 #pragma once
 // 공장 지대 F-2 구조물: 용광로 홀, 용광로, 문형 크레인, 하역장, 배관, 탱크, 본진, 벽, 컨테이너, 배경. Factory_v1/works.py를 옮겼다.
+#include "landmarks.hpp"
 #include "factory_buildings.hpp"
 #include "parts.hpp"
 
@@ -49,7 +50,7 @@ inline vector<Mk> hall(){
     FRAME(s,0,0,0,30.5){s.box({0,27.8,.1},{17,4.4,.3},"dark",{.skip="-z,+z"});s.rect(-8.2,25.8,16.4,4.,"sign7",.27);for(int q:{-1,1}){s.box({q*14.,27.8,.1},{4.4,4.4,.3},"dark",{.skip="-z,+z"});s.rect(q*14-2,25.8,4,4,"zoneA",.27);}}
     for(int a:{90,270})FRAME(s,0,0,a,40.5){s.box({0,27.9,.1},{4.4,4.4,.3},"dark",{.skip="-z,+z"});s.rect(-2,25.9,4,4,"zoneA",.27);for(int q:{-1,1})s.rect(q*22.5+3.2-1.5,8,3.,3.,"hot",.64);}
     FRAME(s,0,-30,0,1.){struct T{double x;const char* t;};for(auto& q:{T{-26,"hot"},T{-7,"overhead"},T{7,"hot"},T{26,"nosmoke"}})s.rect(q.x-1.6,9.4,3.2,3.2,q.t,.06);s.rect(-8,11.2,.01,.01,"dark");}
-    return{m,u,n,s};
+    Mk q("FAC_HallFit",book(),"WALL");craft::millFit(q);return{m,u,n,s,q};
 }
 // 용광로. 원점은 원기둥 바닥 중심. 충돌: 반지름 6 높이 24, 위 반지름 4.5 높이 2, 앞(+Z 9) 받침 6x2x4. 굴뚝은 (0, 30~60, -6)
 inline vector<Mk> furnace(){
@@ -69,13 +70,13 @@ inline vector<Mk> furnace(){
     FRAME(m,0,0,0,6)FRAME(n,0,0,0,6){ // 출탕구
         m.box({0,4.2,.0},{5.2,5.4,.6},"frame",{.1,"-z"});m.box({0,4.,.22},{3.6,4.,.3},"fireD",{.skip="-z"});n.poly({{-1.1,2.2,.4},{1.1,2.2,.4},{1.1,4.4,.4},{.6,5.1,.4},{-.6,5.1,.4},{-1.1,4.4,.4}},"molten",{0,0,1});m.box({0,7.3,.1},{4.6,.8,.5},"caution",{.skip="-z"});
         m.box({0,.75,3},{6,1.5,4},"fire_",{0,"-y,-z","slag"});for(int s:{-1,1})m.box({s*2.1,1.75,3},{1.8,.5,4},"frame",{.06,"-y"});n.box({0,1.56,2.6},{2.2,.1,4.8},"molten",{.skip="-y"});m.box({0,1.72,4.8},{2.4,.5,.3},"slag");}
-    return{m,n};
+    Mk q("FAC_FurnaceFit",book(),"WALL");craft::furnaceFit(q);return{m,n,q};
 }
 // 두 용광로 사이 뒤쪽에 매달린 쇳물 통(높이 16 위). 원점은 바닥
 inline vector<Mk> ladle(){
     Mk m("FAC_Ladle",book(),"WALL"),n("FAC_Ladle_Neon",book(),"WALL");m.cyl({0,19.2,0},2.4,4.6,"plate",20,{.r2=3.,.caps="-"});m.cyl({0,21.4,0},3.15,.5,"frame",20,{.caps="-"});m.cyl({0,18.,0},2.7,.4,"frame",20);n.cyl({0,21.3,0},2.7,.1,"molten",20,{.caps="+"});
     for(int s:{-1,1}){m.box({s*3.3,20.4,0},{.8,1.2,1.2},"frame",{.1});m.beam({s*3.5,20.4,0},{s*3.5,25.4,0},.5,"steel");}
-    m.box({0,25.7,0},{8.4,1.,1.4},"crane",{.1});m.box({0,26.9,0},{2.6,1.4,2},"crane",{.1});for(double x:{-.8,.8})m.beam({x,26,0},{x,29.6,0},.16,"black");m.box({0,29.2,0},{4,.8,3},"frame");return{m,n};
+    m.box({0,25.7,0},{8.4,1.,1.4},"crane",{.1});m.box({0,26.9,0},{2.6,1.4,2},"crane",{.1});for(double x:{-.8,.8})m.beam({x,26,0},{x,29.6,0},.16,"black");m.box({0,29.2,0},{4,.8,3},"frame");craft::ladleFit(m);return{m,n};
 }
 // B. 문형 크레인. 충돌: 다리 2x32x2 (±52, ±46). 레일 y 33, 거더 z 8 y 34.5, 호이스트 (0, 30, 8)
 inline Mk crane(){
@@ -95,7 +96,7 @@ inline Mk crane(){
     for(double x:{-1.4,1.4})for(double z:{7.2,8.8})m.beam({x,38,z},{x*.5,27.4,8},.13,"black");m.box({0,26.6,8},{3,1.8,1.6},"caution",{.15});m.cyl({0,26.8,8},.75,1.8,"dark",12,{.axis='z'});m.beam({0,25.7,8},{0,24.3,8},.5,"dark");
     m.box({0,23.9,8},{11,.8,1.4},c,{.1});for(int s:{-1,1}){m.beam({s*4.6,23.6,8},{s*4.6,21.2,8},.35,"dark");m.box({s*4.6,21.,8},{1.6,.6,1.6},"steel",{.08});} // 집게 보
     m.box({-34,32.6,8},{5,5,5},c,{.2});for(double a:{-2,2})for(double b:{-1.6,1.6})m.beam({-34+a,35,8+b},{-34+a,36.2,8+b},.4,"frame");for(int a=0;a<360;a+=90)FRAME(m,-34,8,a,2.52)m.rect(-2.2,31.6,4.4,2.8,"cabwin",.02); // 조종실
-    return m;
+    craft::craneFit(m);return m;
 }
 // 아틀라스 칸을 둥근 면에 붙인다. 칸 가운데에서 반지름 pr 화소
 inline void disc(Mk& m,const Pts& p,const string& t,double px,double py,double pr,P3 n){Cell c=m.tex(t).first;int k=(int)p.size();vector<std::array<double,2>> uv;for(int i=0;i<k;i++){double a=2*PI*i/k;uv.push_back({(c.x+px+pr*std::cos(a))/1024,(c.y+py-pr*std::sin(a))/1024});}m.add(p,uv,{n});}

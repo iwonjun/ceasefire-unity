@@ -32,7 +32,10 @@ namespace Ceasefire.EditorTools
                 foreach (var g in lib.GroupBy(m => Stem(m.Name)))
                 {
                     var root = new GameObject(g.Key); var b = new Bounds(); bool first = true; foreach (var m in g) { var go = new GameObject(m.Name); go.transform.SetParent(root.transform); go.AddComponent<MeshFilter>().sharedMesh = m.Mesh; go.AddComponent<MeshRenderer>().sharedMaterial = m.Material; if (first) b = m.Mesh.bounds; else b.Encapsulate(m.Mesh.bounds); first = false; }
-                    float r = b.extents.magnitude; var view = new Vector3(0.62f, 0.42f, -1).normalized; if (System.Environment.GetEnvironmentVariable("CF_SIDE") == "back") view.z = -view.z; Shoot("mod_" + g.Key, b.center + view * r * 2.35f, b.center, 42); Object.DestroyImmediate(root);
+                    float r = b.extents.magnitude; var view = new Vector3(0.62f, 0.42f, -1).normalized; if (System.Environment.GetEnvironmentVariable("CF_SIDE") == "back") view.z = -view.z; Shoot("mod_" + g.Key, b.center + view * r * 2.35f, b.center, 42);
+                    // CF_EYE로 가까이 볼 자리를 준다: "x,y,z,보는x,y,z,화각;..." 단위는 미터, 원점은 모듈의 원점
+                    int k = 0; foreach (var e in (System.Environment.GetEnvironmentVariable("CF_EYE") ?? "").Split(';').Where(e => e.Length > 0)) { var q = e.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); Shoot($"mod_{g.Key}_{++k}", new Vector3(q[0], q[1], q[2]), new Vector3(q[3], q[4], q[5]), q[6]); }
+                    Object.DestroyImmediate(root);
                 }
                 EditorApplication.Exit(0);
             }
