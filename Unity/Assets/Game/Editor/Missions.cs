@@ -86,7 +86,7 @@ namespace Ceasefire.EditorTools
         static void Shift(Transform root, string mesh, Vector3 from, Vector3 to, int least)
         {
             int moved = 0; foreach (var t in root.GetComponentsInChildren<Transform>()) if (t.parent && t.parent.parent == root && new Vector2(t.position.x - from.x, t.position.z - from.z).magnitude < 0.3f && (t.name.StartsWith(mesh) || t.GetComponent<Collider>())) { t.position += to - from; moved++; }
-            if (moved < least) throw new Exception($"City_M06: {mesh}를 {from}에서 못 찾았다 ({moved}개)");
+            if (moved < least) throw new Exception($"도시: {mesh}를 {from}에서 못 찾았다 ({moved}개)");
         }
         static void CityMission(Transform root)
         {

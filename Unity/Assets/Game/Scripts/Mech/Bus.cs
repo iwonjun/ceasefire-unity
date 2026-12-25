@@ -24,24 +24,26 @@ namespace Ceasefire
         public override Vector3 Touch(Vector3 from) { var p = transform.InverseTransformPoint(from); return transform.TransformPoint(new Vector3(Mathf.Clamp(p.x, -HalfWidth, HalfWidth), Mathf.Clamp(p.y, 0.4f, 3.6f), Mathf.Clamp(p.z, -HalfLength, HalfLength))); }
         public override float SlashReach => 1.2f; public override float BlastReach => 1.5f;
 
-        /// <summary>장면에 세워 둔 버스를 몰 수 있게 바꾼다. 앞은 서쪽이다</summary>
-        public static Bus Take(string mover, string label)
+        Vector3 ahead = Vector3.left;
+        /// <summary>장면에 세워 둔 버스를 몰 수 있게 바꾼다</summary> <param name="heading">가는 쪽. 정하지 않으면 서쪽</param>
+        public static Bus Take(string mover, string label, Vector3? heading = null)
         {
-            var look = GameObject.Find("Map").transform.Find("Movers/" + mover); var g = new GameObject(label); g.transform.SetPositionAndRotation(look.position, Quaternion.LookRotation(Vector3.left)); look.SetParent(g.transform, true); look.localScale = Vector3.one * Size;
-            var body = g.AddComponent<Rigidbody>(); body.isKinematic = true; body.interpolation = RigidbodyInterpolation.None; var b = g.AddComponent<Bus>(); b.Label = label; b.low = b.high = look.position.y; b.engine = Sound.Loop("bus_loop", g.transform, 0.5f);
+            var ahead = heading ?? Vector3.left;
+            var look = GameObject.Find("Map").transform.Find("Movers/" + mover); var g = new GameObject(label); g.transform.SetPositionAndRotation(look.position, Quaternion.LookRotation(ahead)); look.SetParent(g.transform, true); look.localScale = Vector3.one * Size;
+            var body = g.AddComponent<Rigidbody>(); body.isKinematic = true; body.interpolation = RigidbodyInterpolation.None; var b = g.AddComponent<Bus>(); b.Label = label; b.ahead = ahead; b.low = b.high = look.position.y; b.engine = Sound.Loop("bus_loop", g.transform, 0.5f);
             b.block = g.AddComponent<NavMeshObstacle>(); b.block.shape = NavMeshObstacleShape.Box; b.block.center = new Vector3(0, 2, 0); b.block.size = new Vector3(HalfWidth * 2, 4, HalfLength * 2); b.block.carving = true; b.block.carveOnlyStationary = true; b.block.carvingTimeToStationary = 0.4f; return b;
         }
         /// <summary>지금 자리에서 끝까지 갈 길을 정한다. 갈 수 없으면 false</summary>
         public bool Route(Road road, Vector3 goal)
         {
             var lead = new List<Vector3>(); if (Track == null) for (float d = -Axle - 6; d < Axle; d += 0.5f) lead.Add(transform.position + transform.forward * d); else lead = Track.Between(0, At); // 지나온 길은 그대로 두어 잰 거리가 바뀌지 않는다
-            var line = road.Find(lead, goal, Vector3.left, Body, out float margin); if (line == null || Track != null && margin <= 0) return false; Margin = margin; // 돌아가는 길이 벽에 닿으면 가던 길로 가서 민다
+            var line = road.Find(lead, goal, ahead, Body, out float margin); if (line == null || Track != null && margin <= 0) return false; Margin = margin; // 돌아가는 길이 벽에 닿으면 가던 길로 가서 민다
             if (Track == null) At = Stop = Vector3.Distance(lead[0], lead[lead.Count - 1]); Track = new Track(line); return true;
         }
         /// <summary>새로 생긴 장애물 때문에 남은 길로 갈 수 없게 되었는지</summary>
         public bool Blocked(Road road) => road.Margin(Track, Body, At) < 0.2f;
         /// <summary>차체의 가운데가 그 x에 서게 할 자리</summary>
-        public float Until(float x) => Mathf.Min(Track.Length, Track.Reach(x) + Axle);
+        public float Until(float x) => Mathf.Min(Track.Length, Track.Reach(x, 0, ahead.x > 0) + Axle);
         /// <summary>체크포인트에서 이어 할 때 그 자리로 옮긴다</summary>
         public void Place(float x) { At = Stop = Until(x); Speed = 0; low = Ground(Track.Point(At - 2 * Axle), low); high = Ground(Track.Point(At), high); Follow(0); }
         /// <summary>길바닥의 높이. 자기 차체 안에서 재므로 차체는 맞지 않는다</summary>

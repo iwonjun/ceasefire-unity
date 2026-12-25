@@ -14,13 +14,13 @@ namespace Ceasefire
         /// <summary>generator, cleared, bestTime은 5번의 값이다. 이름을 바꾸면 예전 저장을 읽지 못한다</summary>
         [Serializable] public class Progress
         {
-            public string mission = ""; public string checkpoint = ""; public float generator = 1; public bool cleared; public float bestTime; public float bus = 1, bus2 = 1; public bool cleared6; public float bestTime6;
-            public bool Cleared(string number) => number == "06" ? cleared6 : cleared;
-            public float Best(string number) => number == "06" ? bestTime6 : bestTime;
+            public string mission = ""; public string checkpoint = ""; public float generator = 1; public bool cleared; public float bestTime; public float bus = 1, bus2 = 1; public bool cleared6; public float bestTime6; public bool cleared7; public float bestTime7;
+            public bool Cleared(string number) => number == "07" ? cleared7 : number == "06" ? cleared6 : cleared;
+            public float Best(string number) => number == "07" ? bestTime7 : number == "06" ? bestTime6 : bestTime;
             public void Finish(string number, float time)
             {
-                if (!Cleared(number) || time < Best(number)) { if (number == "06") bestTime6 = time; else bestTime = time; }
-                if (number == "06") cleared6 = true; else cleared = true; mission = number; checkpoint = "";
+                if (!Cleared(number) || time < Best(number)) { if (number == "07") bestTime7 = time; else if (number == "06") bestTime6 = time; else bestTime = time; }
+                if (number == "07") cleared7 = true; else if (number == "06") cleared6 = true; else cleared = true; mission = number; checkpoint = "";
             }
         }
         static Data d; static Progress p; public static bool Volatile; // 자동 시험 때는 파일에 쓰지 않는다

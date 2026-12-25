@@ -39,9 +39,9 @@ namespace Ceasefire
             if (args.Contains("-keys")) { yield return Keys(); yield break; }
             if (args.Contains("-feel")) { yield return Feel(); yield break; }
             if (args.Contains("-battle")) Game.Battle(Arg("-from") ?? ""); else { HangarStage.I.Play(Game.HangarPart.Briefing); yield return Talk(); }
-            Again: while (!Mission.I || !Mission.I.Player || Game.Busy) yield return null; yield return Battle(); if (Mission.I && Mission.I.Lost) { yield return new WaitForSecondsRealtime(4); Shot("failed"); yield return new WaitForSecondsRealtime(1); Finish(4); yield break; }
+            Again: while (!Mission.I || !Mission.I.Kaya || Game.Busy) yield return null; if (Mission.I.Player) yield return Battle(); else yield return Walk(); if (Mission.I && Mission.I.Lost) { yield return new WaitForSecondsRealtime(4); Shot("failed"); yield return new WaitForSecondsRealtime(1); Finish(4); yield break; }
             while (Mission.I) { Time.timeScale = Mathf.Max(Time.timeScale, 1); yield return null; } while (Game.Busy) yield return null; yield return Talk(); yield return new WaitForSecondsRealtime(3); Shot("result"); yield return new WaitForSecondsRealtime(1);
-            var s = Settings.Save; Log($"저장: 미션 {s.mission} 지점 '{s.checkpoint}' 05 {s.Cleared("05")} {s.Best("05"):0}초 06 {s.Cleared("06")} {s.Best("06"):0}초"); var next = FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None).FirstOrDefault(b => b.GetComponentInChildren<UnityEngine.UI.Text>()?.text.StartsWith("다음 미션") == true);
+            var s = Settings.Save; Log($"저장: 미션 {s.mission} 지점 '{s.checkpoint}' 05 {s.Cleared("05")} {s.Best("05"):0}초 06 {s.Cleared("06")} {s.Best("06"):0}초 07 {s.Cleared("07")} {s.Best("07"):0}초"); var next = FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None).FirstOrDefault(b => b.GetComponentInChildren<UnityEngine.UI.Text>()?.text.StartsWith("다음 미션") == true);
             if (args.Contains("-chain") && next) { Log("누름: " + next.GetComponentInChildren<UnityEngine.UI.Text>().text); next.onClick.Invoke(); yield return null; yield return Talk(); goto Again; } // 결과 화면의 버튼으로 다음 미션까지 이어서 한다
             Menus.Title(); yield return new WaitForSecondsRealtime(0.6f); Shot("title_after"); yield return new WaitForSecondsRealtime(0.4f); Finish(errors > 0 ? 5 : 0);
         }
@@ -120,6 +120,20 @@ namespace Ceasefire
                 yield return null;
             }
             GameInput.BotState = default; foreach (var l in m.Radio.Log.Skip(logged)) Log("무전 " + l); logged = m.Radio.Log.Count; float took = Time.realtimeSinceStartup - real; Log($"전투 {Game.Mission} {(m.Won ? "Won" : "Lost")}: {Time.time - t0:0}초, 가장 낮은 내구 {minHP:0.00}, 받은 피해 {taken:0} ({string.Join(", ", hurtBy.Select(h => $"{h.Key} {h.Value:0}"))}), {Guard()} ({string.Join(", ", wardBy.Select(h => $"{h.Key} {h.Value:0}"))}), 멈춘 적 {kills}, 화면 {frames / took:0}fps, 가장 긴 프레임 {worst * 1000:0}ms"); times.Sort(); if (times.Count > 100) Log($"프레임: 가운데 {times[times.Count / 2] * 1000:0.0}ms, 가장 느린 1% 경계 {times[times.Count * 99 / 100] * 1000:0.0}ms, 40ms를 넘긴 때 {spikes}번"); Shot("end_" + (m.Won ? "Won" : "Lost"));
+        }
+        // 싸움이 없는 미션: 가야 할 곳으로 걷고, 손이 필요하면 미션이 알려 준 대로 움직인다
+        IEnumerator Walk()
+        {
+            var m = Mission.I; var me = m.Kaya; var path = new PathFollower(); float t0 = Time.time, stats = 0, heldAt = Time.time; string stage = "", held = ""; nextShot = Time.time + 1;
+            while (Mission.I == m && !m.Over)
+            {
+                if (m.Talking && DialogueView.Playing) { GameInput.BotState = default; yield return FieldTalk(m); continue; } if (Time.timeScale > 0.9f) Time.timeScale = speed;
+                string spot = $"{m.StageName} {me.transform.position:0} {m.Note}"; if (spot != held) { held = spot; heldAt = Time.time; } else if (!idle && Time.time - heldAt > 60) { Log($"멈춤: 60초 동안 아무것도 바뀌지 않는다. {spot}"); Shot("stuck"); End(4); yield break; }
+                if (m.StageName != stage) { stage = m.StageName; Log($"단계 {stage} · {Time.time - t0:0}초"); nextShot = Time.time + 1; } foreach (var l in m.Radio.Log.Skip(logged)) Log("무전 " + l); logged = m.Radio.Log.Count; if (Time.time > nextShot) { nextShot = Time.time + (stage == "Lit" || stage == "Dark" ? 0.7f : 6); Shot("walk_" + stage); }
+                var s = new GameInput.State(); var cab = Cockpit.I; if (m.Hands is GameInput.State hands) s = hands; else if (cab && m.Errand is Vector3 to) { var go = path.Direction(me.transform.position, to, out float left) * (left > 1.5f ? 1 : 0); s.Saber = m.CanUse; if (go.sqrMagnitude > 0.1f) { if (path.Stuck > 0.8f) go = Quaternion.Euler(0, 75, 0) * go; float max = 200 * Time.deltaTime; s.Look = new Vector2(Mathf.Clamp(Mathf.DeltaAngle(cab.Yaw, Quaternion.LookRotation(go).eulerAngles.y) * 0.2f, -max, max), 0); var local = Quaternion.Euler(0, -cab.Yaw, 0) * go; s.Move = new Vector2(local.x, local.z); } }
+                GameInput.BotState = idle ? default : s; if (Time.time > stats) { stats = Time.time + 10; Log($"  {Time.time - t0:0}초 위치 {me.transform.position:0} {m.Note}"); } yield return null;
+            }
+            GameInput.BotState = default; foreach (var l in m.Radio.Log.Skip(logged)) Log("무전 " + l); logged = m.Radio.Log.Count; Log($"걷기 {Game.Mission} {(m.Won ? "Won" : "Lost")}: {Time.time - t0:0}초");
         }
         // 싸움터 안의 대화와 기록 화면을 넘긴다
         IEnumerator FieldTalk(Mission m)

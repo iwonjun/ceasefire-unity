@@ -16,11 +16,13 @@ namespace Ceasefire
         sealed class Mark { public RectTransform Box; public Image Frame, Hp; public Text Name; public Image[] Pips; public RectTransform Arrow; public Image Tri; public Vector2 At; public float Far, Lift; } readonly List<Mark> marks = new List<Mark>(); readonly List<(Image i, float until, Vector3 from)> hits = new List<(Image, float, Vector3)>();
         Image[] hitMarks; float hitUntil; bool hitBreak; float bigUntil, hintUntil; PlayerPilot player; RectTransform cross; public bool Hidden;
 
-        public static Hud Create() { var h = new GameObject("Hud").AddComponent<Hud>(); h.Build(); return h; }
+        bool plain; RectTransform war;
+        /// <param name="plain">싸움이 없는 미션. 조준점, 열, 기체 상태, 무기를 그리지 않는다</param>
+        public static Hud Create(bool plain = false) { var h = new GameObject("Hud").AddComponent<Hud>(); h.plain = plain; h.Build(); h.war.gameObject.SetActive(!plain); return h; }
         void OnDestroy() { if (I == this) I = null; }
         void Build()
         {
-            I = this; canvas = Ui.Canvas("HudCanvas", 5); canvas.transform.SetParent(transform); group = canvas.gameObject.AddComponent<CanvasGroup>(); area = canvas.GetComponent<RectTransform>(); var root = canvas.transform; Vector2 C = new Vector2(0.5f, 0.5f);
+            I = this; canvas = Ui.Canvas("HudCanvas", 5); canvas.transform.SetParent(transform); group = canvas.gameObject.AddComponent<CanvasGroup>(); area = canvas.GetComponent<RectTransform>(); Transform root = war = Ui.Fill(Ui.Box(canvas.transform, "War", Vector2.zero, Vector2.zero, Vector2.zero)); Vector2 C = new Vector2(0.5f, 0.5f);
             hurtShade = Ui.Image(Ui.Fill(Ui.Box(root, "Hurt", C, Vector2.zero, Vector2.zero)), new Color(0.7f, 0.05f, 0.03f, 0), null); repairShade = Ui.Panel(root, "Repair", new Vector2(0.5f, 0), Vector2.zero, new Vector2(4000, 170), new Color(0.2f, 0.9f, 0.7f, 0), Ui.Fade);
             // 조준점과 열
             cross = Ui.Box(root, "Cross", C, Vector2.zero, new Vector2(10, 10)); Ui.Panel(cross, "Dot", C, Vector2.zero, new Vector2(5, 5), Color.white, Ui.Dot);
@@ -30,8 +32,10 @@ namespace Ceasefire
             heatText = Ui.Label(root, "0", 25, Ui.Text, C, new Vector2(150, -2), new Vector2(110, 34), TextAnchor.MiddleLeft, true); Ui.Label(root, "열 %", 16, Ui.Dim, C, new Vector2(150, -26), new Vector2(110, 22), TextAnchor.MiddleLeft);
             Arc(root, new Color(0, 0, 0, 0.42f), 0.2f, 216, new Vector2(170, 170)); en = Arc(root, new Color(0.62f, 0.8f, 1f, 0.95f), 0.2f, 216, new Vector2(170, 170)); enText = Ui.Label(root, "EN", 16, Ui.Dim, C, new Vector2(-138, -2), new Vector2(60, 22), TextAnchor.MiddleRight);
             // 목표
+            root = canvas.transform;
             goalBack = Ui.Panel(root, "GoalBack", new Vector2(0, 1), new Vector2(48, -48), new Vector2(300, 78), new Color(0.03f, 0.045f, 0.065f, 0.76f)); goal = Ui.Label(root, "", 28, Ui.Text, new Vector2(0, 1), new Vector2(66, -52), new Vector2(720, 40), TextAnchor.UpperLeft, true); goalSub = Ui.Label(root, "", 22, Bright, new Vector2(0, 1), new Vector2(66, -92), new Vector2(720, 32)); Ui.Panel(root, "GoalBar", new Vector2(0, 1), new Vector2(48, -54), new Vector2(5, 66), Ui.Teal);
             // 기체 상태
+            root = war;
             var st = Ui.Panel(root, "State", new Vector2(0, 0), new Vector2(48, 44), new Vector2(430, 142), Ui.Ink).transform; hpText = Ui.Label(st, "", 32, Ui.Text, new Vector2(0, 1), new Vector2(136, -16), new Vector2(280, 40), TextAnchor.MiddleLeft, true); hp = Ui.Bar(st, new Vector2(0, 1), new Vector2(136, -64), new Vector2(272, 14), Ui.Teal); dash = Ui.Bar(st, new Vector2(0, 1), new Vector2(136, -86), new Vector2(272, 7), new Color(0.62f, 0.8f, 1f)); ammo = Ui.Label(st, "", 18, Ui.Dim, new Vector2(0, 1), new Vector2(136, -100), new Vector2(290, 28), TextAnchor.MiddleLeft);
             void Body(Zone z, float x, float y, float w, float h) => parts[z] = Ui.Panel(st, z.ToString(), new Vector2(0, 0), new Vector2(x, y), new Vector2(w, h), Ui.Teal);
             Body(Zone.Head, 55, 111, 18, 16); Body(Zone.Core, 45, 67, 38, 40); Body(Zone.ArmL, 25, 56, 15, 50); Body(Zone.ArmR, 88, 56, 15, 50); Body(Zone.Legs, 43, 15, 42, 48);
@@ -42,7 +46,7 @@ namespace Ceasefire
             focusText = Ui.Label(root, "", 20, Ui.Dim, new Vector2(1, 0), new Vector2(-52, 240), new Vector2(420, 30), TextAnchor.MiddleRight);
             // 경고, 안내, 큰 글자
             warn = Ui.Label(root, "", 27, Ui.Red, C, new Vector2(0, -128), new Vector2(700, 40), TextAnchor.MiddleCenter, true); warnArrow = Ui.Box(root, "WarnArrow", C, Vector2.zero, new Vector2(300, 300)); Ui.Panel(warnArrow, "A", new Vector2(0.5f, 1), Vector2.zero, new Vector2(54, 6), Ui.Red); warnArrow.gameObject.SetActive(false);
-            var hb = Ui.Panel(root, "Hint", C, new Vector2(0, -238), new Vector2(860, 52), new Color(0.02f, 0.035f, 0.05f, 0.72f)); hintGroup = hb.gameObject.AddComponent<CanvasGroup>(); hint = Ui.Label(hb.transform, "", 24, Ui.Text, C, Vector2.zero, new Vector2(840, 40), TextAnchor.MiddleCenter);
+            root = canvas.transform; var hb = Ui.Panel(root, "Hint", C, new Vector2(0, -238), new Vector2(860, 52), new Color(0.02f, 0.035f, 0.05f, 0.72f)); hintGroup = hb.gameObject.AddComponent<CanvasGroup>(); hint = Ui.Label(hb.transform, "", 24, Ui.Text, C, Vector2.zero, new Vector2(840, 40), TextAnchor.MiddleCenter);
             var bb = Ui.Box(root, "Big", C, new Vector2(0, 250), new Vector2(1400, 160)); bigGroup = bb.gameObject.AddComponent<CanvasGroup>(); big = Ui.Label(bb, "", 54, Ui.Text, C, new Vector2(0, 18), new Vector2(1400, 80), TextAnchor.MiddleCenter, true); bigSub = Ui.Label(bb, "", 25, Bright, C, new Vector2(0, -34), new Vector2(1400, 40), TextAnchor.MiddleCenter);
             // 무전
             radioBox = Ui.Box(root, "Radio", new Vector2(0.5f, 0), new Vector2(0, 58), new Vector2(880, 128)); radioGroup = radioBox.gameObject.AddComponent<CanvasGroup>(); Ui.Image(radioBox, new Color(0.02f, 0.035f, 0.05f, 0.8f)); radioTint = Ui.Panel(radioBox, "Tint", new Vector2(0, 0.5f), Vector2.zero, new Vector2(4, 128), Ui.Teal);
@@ -63,8 +67,8 @@ namespace Ceasefire
         void Way()
         {
             if (!wayBox) { wayBox = Ui.Box(canvas.transform, "Way", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(240, 60)); var d = Ui.Panel(wayBox, "D", new Vector2(0.5f, 0), Vector2.zero, new Vector2(16, 16), Ui.Teal); d.rectTransform.localRotation = Quaternion.Euler(0, 0, 45); wayText = Ui.Label(wayBox, "", 20, Ui.Teal, new Vector2(0.5f, 1), new Vector2(0, 4), new Vector2(240, 30), TextAnchor.MiddleCenter, true); }
-            wayBox.gameObject.SetActive(way.HasValue); if (!way.HasValue) return; var p = way.Value + Vector3.up * 2.2f; var v = CameraRig.I.Cam.WorldToViewportPoint(p); if (v.z < 0) { v.x = 1 - v.x; v.y = 0; } v.x = Mathf.Clamp(v.x, 0.05f, 0.95f); v.y = Mathf.Clamp(v.y, 0.2f, 0.9f);
-            wayBox.anchoredPosition = new Vector2((v.x - 0.5f) * area.rect.width, (v.y - 0.5f) * area.rect.height); wayText.text = $"{wayName} {Vector3.Distance(way.Value, player.transform.position):0}m";
+            wayBox.gameObject.SetActive(way.HasValue); if (!way.HasValue) return; var p = way.Value + Vector3.up * 2.2f; var v = (CameraRig.I ? CameraRig.I.Cam : Camera.main).WorldToViewportPoint(p); if (v.z < 0) { v.x = 1 - v.x; v.y = 0; } v.x = Mathf.Clamp(v.x, 0.05f, 0.95f); v.y = Mathf.Clamp(v.y, 0.2f, 0.9f);
+            wayBox.anchoredPosition = new Vector2((v.x - 0.5f) * area.rect.width, (v.y - 0.5f) * area.rect.height); wayText.text = $"{wayName} {Vector3.Distance(way.Value, player ? player.transform.position : Camera.main.transform.position):0}m";
         }
         public void Big(string text, string sub, float time = 3.2f) { big.text = text; bigSub.text = sub; bigUntil = Time.unscaledTime + time; }
         public void Hint(string text, float time = 6) { hint.text = text; hintUntil = text == "" ? 0 : Time.time + time; }
@@ -79,9 +83,8 @@ namespace Ceasefire
 
         void LateUpdate()
         {
-            group.alpha = Mathf.MoveTowards(group.alpha, Hidden ? 0 : 1, Time.unscaledDeltaTime * 4); player = PlayerPilot.I; if (!player || !CameraRig.I) return;
+            group.alpha = Mathf.MoveTowards(group.alpha, Hidden ? 0 : 1, Time.unscaledDeltaTime * 4); player = PlayerPilot.I; if (plain) { Words(); Way(); return; } if (!player || !CameraRig.I) return;
             var m = player.Mech; var h = m.Heat; float t = Time.time;
-            goalBack.enabled = goal.text != ""; goalBack.rectTransform.sizeDelta = new Vector2(Mathf.Max(goal.preferredWidth, goalSub.preferredWidth) + 40, goalSub.text == "" ? 48 : 78);
             // 열
             heat.fillAmount = 0.32f * h.Ratio; heat.color = h.Overheated ? (Mathf.Repeat(t * 6, 1) < 0.5f ? Ui.Red : new Color(0.5f, 0.1f, 0.1f)) : h.Ratio >= Balance.Overcharge ? Color.Lerp(Ui.Amber, Ui.Red, Mathf.InverseLerp(0.7f, 1, h.Ratio)) : Ui.Teal; heatText.text = h.Overheated ? "과열" : h.Venting ? $"{h.Percent} ▾" : h.Percent.ToString(); heatText.color = h.Overheated ? Ui.Red : h.Ratio >= Balance.Overcharge ? Ui.Amber : Ui.Text;
             en.fillAmount = 0.2f * player.EN / Balance.EnMax; en.color = player.Drained ? Ui.Red : new Color(0.62f, 0.8f, 1f, 0.95f); enText.color = player.Drained ? Ui.Red : Ui.Dim; dash.fillAmount = player.EN / Balance.EnMax;
@@ -98,7 +101,13 @@ namespace Ceasefire
             bool alarm = player.LockWarning; warn.text = alarm ? "조준당함" : h.Overheated ? $"과열 — {GameInput.Key("vent")} 방열" : ""; warnArrow.gameObject.SetActive(alarm); if (alarm) warnArrow.localRotation = Quaternion.Euler(0, 0, -Bearing(player.WarnFrom));
             hurtShade.color = new Color(0.65f, 0.04f, 0.03f, Mathf.Clamp01(1 - (t - m.LastHurt) * 2.4f) * 0.16f + (m.HP < m.MaxHP * 0.25f ? 0.05f + 0.03f * Mathf.Sin(t * 5) : 0)); repairShade.color = new Color(0.2f, 0.9f, 0.7f, Mathf.MoveTowards(repairShade.color.a, player.InRepair ? 0.16f : 0, Time.deltaTime));
             for (int i = hits.Count - 1; i >= 0; i--) { var x = hits[i]; if (t > x.until) { Destroy(x.i.transform.parent.gameObject); hits.RemoveAt(i); continue; } x.i.transform.parent.localRotation = Quaternion.Euler(0, 0, -Bearing(x.from)); x.i.color = Ui.Alpha(Ui.Red, (x.until - t) / 0.9f); }
-            bigGroup.alpha = Mathf.MoveTowards(bigGroup.alpha, Time.unscaledTime < bigUntil ? 1 : 0, Time.unscaledDeltaTime * 3); hintGroup.alpha = Mathf.MoveTowards(hintGroup.alpha, t < hintUntil ? 1 : 0, Time.deltaTime * 4); Talk(); Marks(); Way();
+            Words(); Marks(); Way();
+        }
+        // 목표, 큰 글자, 안내, 무전. 싸움이 없는 미션에서도 쓴다
+        void Words()
+        {
+            goalBack.enabled = goal.text != ""; goalBack.rectTransform.sizeDelta = new Vector2(Mathf.Max(goal.preferredWidth, goalSub.preferredWidth) + 40, goalSub.text == "" ? 48 : 78);
+            bigGroup.alpha = Mathf.MoveTowards(bigGroup.alpha, Time.unscaledTime < bigUntil ? 1 : 0, Time.unscaledDeltaTime * 3); hintGroup.alpha = Mathf.MoveTowards(hintGroup.alpha, Time.time < hintUntil ? 1 : 0, Time.deltaTime * 4); Talk();
         }
         (Text, Image) Guard(float y)
         {

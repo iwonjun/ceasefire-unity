@@ -59,6 +59,11 @@ namespace Ceasefire
             b.onClick.AddListener(() => { Sound.Ui("ui_ok"); click(); }); var t = Label(r, text, font, Text, new Vector2(0, 0.5f), Vector2.zero, Vector2.zero, TextAnchor.MiddleLeft, false, false); Fill(t.rectTransform, 24, 0, 12, 0);
             var ev = r.gameObject.AddComponent<EventTrigger>(); var e = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter }; e.callback.AddListener(_ => { if (b.interactable) b.Select(); }); ev.triggers.Add(e); var e2 = new EventTrigger.Entry { eventID = EventTriggerType.Select }; e2.callback.AddListener(_ => Sound.Ui("ui_move")); ev.triggers.Add(e2); return b;
         }
+        /// <summary>물건 위에 붙는 글씨. 보는 사람 쪽에서 부모의 +Z를 바라볼 때 바로 읽힌다</summary> <param name="unit">글자 하나의 화소가 몇 미터인지</param>
+        public static Text Sign(Transform parent, string text, int size, Color c, Vector2 box, float unit)
+        {
+            var go = new GameObject("Sign", typeof(RectTransform)); go.transform.SetParent(parent, false); var v = go.AddComponent<Canvas>(); v.renderMode = RenderMode.WorldSpace; var r = (RectTransform)go.transform; r.sizeDelta = box; r.localScale = Vector3.one * unit; return Label(r, text, size, c, new Vector2(0.5f, 0.5f), Vector2.zero, box, TextAnchor.MiddleCenter, true, false);
+        }
         public static Color Alpha(Color c, float a) { c.a = a; return c; }
         public static string Hex(Color c) => "#" + ColorUtility.ToHtmlStringRGB(c);
         public static Color FromHex(string s) { ColorUtility.TryParseHtmlString(s, out var c); return c; }

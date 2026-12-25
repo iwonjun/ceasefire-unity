@@ -153,7 +153,7 @@ namespace Ceasefire.EditorTools
             void Same(string what, int made, int planned) { if (made != planned) throw new Exception($"{name}: {what} {made}개, 배치표는 {planned}개"); } Same("상시 등", lights.childCount, layout["lights"].Count()); Same("차례 등", lamps.Count, layout["lamps"].Count()); Same("충돌", root.GetComponentsInChildren<Collider>(true).Length, layout["solids"].Count());
             // 호위하거나 습격할 화물차. 앞이 북쪽인 뿌리 하나로 묶어 임무가 몰고 다닌다
             var trucks = spots.Where(s => s.Name == "truck" || s.Name == "convoy").ToList(); if (trucks.Count > 0) { var cargo = FieldLibrary("Mission05/Mission05.glb").Where(p => p.Name.StartsWith("CMP_Truck")).ToList(); int k = 0; foreach (var s in trucks) { var t = Scenes.Group("truck" + ++k, Movers()); t.SetPositionAndRotation(s.At, Quaternion.Euler(0, s.Yaw, 0)); foreach (var p in cargo) Place(p, t, Vector3.zero); var c = t.gameObject.AddComponent<BoxCollider>(); c.center = new Vector3(0, 2.25f, 0); c.size = new Vector3(4, 4.5f, 11.8f); t.gameObject.layer = Layers.World; } }
-            if (name == "City_M06") CityMission(root); // 임무에만 쓰는 것은 배치표와 개수를 맞춘 뒤에 놓는다
+            if (name == "City_M06") CityMission(root); if (name == "City_M07") OctoberMission(root); // 임무에만 쓰는 것은 배치표와 개수를 맞춘 뒤에 놓는다
             FieldLook(name, L); Scenes.MainCamera(1100); var v = new GameObject("PostLook").AddComponent<Volume>(); v.isGlobal = true; v.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>($"{Root}/Fields/{name}_Look.asset"); Scenes.SaveWithMirror(scene, $"{FieldRoot}/{name}.unity", name);
         }
         static void FieldLook(string name, JToken L)

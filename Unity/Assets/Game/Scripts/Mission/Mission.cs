@@ -15,6 +15,9 @@ namespace Ceasefire
         public abstract string StageName { get; } protected abstract bool Fighting { get; } protected abstract string MechTip { get; }
         /// <summary>지금 가야 할 곳과, 적이 있어도 먼저 가야 하는지. 자동 시험이 쓴다</summary>
         public virtual Vector3? Errand => null; public virtual bool Urgent => false; public virtual bool CanUse => false;
+        /// <summary>싸움이 없는 미션에서 지금 손으로 할 일(크레인 따위). 자동 시험이 쓴다</summary>
+        public virtual GameInput.State? Hands => null; /// <summary>카야가 탄 기체. 장면이 준비되기 전에는 null</summary>
+        public Mech Kaya => me;
         /// <summary>자동 시험의 기록에 덧붙일 말</summary>
         public virtual string Note => "";
         public float Guarded => Ward.All.Count == 0 ? 1 : Ward.All.Min(w => w.Ratio);
@@ -33,6 +36,8 @@ namespace Ceasefire
             var body = Instantiate(GameAssets.Prefab("RX02"), at, look); body.name = "RX02"; me = body.AddComponent<Mech>(); Player = body.AddComponent<PlayerPilot>();
             if (fresh) { carriedTime = 0; carried = default; } baseTime = carriedTime; maxHeat = carried.MaxHeat; overheats = carried.Overheats; hotShots = carried.Hot; shots = carried.Shots; legs = carried.Legs; weak = carried.Weak;
         }
+        /// <summary>싸움이 없는 미션: 목표와 무전만 있는 화면을 놓는다</summary>
+        protected void Quiet(Mech body) { Radio = gameObject.AddComponent<Radio>(); hud = Hud.Create(true); hud.Radio = Radio; me = body; }
         protected void View(float yaw) { cam = Camera.main.gameObject.AddComponent<CameraRig>(); cam.Target = me; cam.Yaw = yaw; cam.Snap(); Hook(); Game.Mouse(false); }
         protected void Carry() { carriedTime = baseTime + Time.time - began; carried = Report(); }
         protected Game.Report Report() => new Game.Report { MaxHeat = maxHeat, Overheats = overheats, Hot = hotShots, Shots = shots, Legs = legs, Weak = weak };

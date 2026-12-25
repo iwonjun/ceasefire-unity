@@ -3,11 +3,13 @@ namespace Ceasefire
     /// <summary>플레이할 수 있는 미션의 목록. 장면, 시작 자리, 체크포인트 이름만 둔다. 대사는 Data/mission번호.json에 있다.</summary>
     public sealed class MissionSpec
     {
-        public string Number, Scene, Start, Ending; public (string Id, string Name)[] Points;
+        public string Number, Scene, Start, Ending; /// <summary>싸움이 없는 미션. 결과와 멈춤 화면에 전투 항목을 넣지 않는다</summary>
+        public bool Quiet; public (string Id, string Name)[] Points;
         public static readonly MissionSpec[] All =
         {
             new MissionSpec { Number = "05", Scene = "Camp07", Start = "wave1", Points = new[] { ("wave2", "2차 교전") }, Ending = "다음 — 06. 내일 아침, C-7" },
             new MissionSpec { Number = "06", Scene = "City_M06", Start = "start", Points = new[] { ("plaza", "시계탑 광장"), ("west", "서쪽 교차로") }, Ending = "다음 — 07. 10월의 밤" },
+            new MissionSpec { Number = "07", Scene = "City_M07", Start = "start", Quiet = true, Points = new[] { ("station", "변전소") }, Ending = "다음 — 08. 파수" },
         };
         public string Name => $"{Number} 「{Story.Of(Number).Title}」";
         public string Place => Story.Of(Number).Place.Split('·')[0].Trim();

@@ -1,6 +1,6 @@
 # 정전 (Ceasefire) — 첫 플레이 조각
 
-5번 미션 「남의 기체」와 6번 미션 「돌아온 도시」를 이어서 할 수 있는 Windows용 Unity 프로젝트다. 12개 미션 가운데 둘이고 완성된 게임이 아니다.
+5번 「남의 기체」, 6번 「돌아온 도시」, 7번 「10월의 밤」을 이어서 하는 Windows용 Unity 프로젝트다. 12개 미션 가운데 셋이고 완성된 게임이 아니다. 7번은 만들기와 편집기 시험까지만 했고 게임에서 돌려 본 적은 없다(미검증).
 Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않고 복사해 썼다.
 
 ## 실행
@@ -27,6 +27,7 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 | --- | --- | --- |
 | 05 「남의 기체」 | 비 오는 밤, CAMP 07의 발전기를 지킨다 | 처음, 2차 교전 |
 | 06 「돌아온 도시」 | C-7 광장을 확보하고, 카야의 옛 보행기에서 기록을 꺼낸 뒤, 버스 두 대를 서쪽 교차로 너머까지 지킨다 | 처음, 시계탑 광장, 서쪽 교차로 |
+| 07 「10월의 밤」 | 3년 전, 카야의 복구 보행기를 운전석에서 몰고 버스를 변전소 앞까지 이끈 뒤 스위치를 올린다. 싸움과 실패가 없다 | 처음, 변전소 |
 
 5번을 끝내면 결과 화면의 「다음 미션」으로 이어진다. 제목의 「미션 고르기」에서는 대화부터 또는 전투부터 고를 수 있다. 6번의 화면은 `Docs/미션06_화면.jpg`에 있다.
 
@@ -46,6 +47,25 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 - 버스를 노리지 않은 적의 빗나간 탄은 버스에 35%만 피해를 준다.
 - R-24는 B2를 다시 칠하고 R-22의 머리를 단 임시 기체다. 카야의 옛 보행기는 B1을 다시 칠한 것이다. 두 기체에 있던 07소대의 흰 번호는 `Missions.cs`의 `Hide`가 옆 장갑 색으로 덧칠한다.
 - 사미라와 마르타는 그림이 없어 이름과 글만 나온다.
+
+### 7번 「10월의 밤」
+
+걷기는 WASD, 크레인은 갈고리를 건 뒤 W(올리기)·D(담 쪽으로)·S(내리기)다. 갈고리를 걸고 스위치를 올리는 키는 빔 세이버와 같다(오른쪽 클릭, F, 패드 X). 화면은 `Docs/미션07_화면.jpg`에 있다. 게임이 아니라 편집기에서 찍은 것이다.
+
+| 7번의 파일 | 하는 일 |
+| --- | --- |
+| `Resources/Data/mission07.json` | 대사, 무전, 기록 장치의 글 |
+| `Scripts/Mission/Mission07.cs`, `PasuWatch.cs` | 미션의 차례, 표지판과 스위치, 길목의 파수 |
+| `Scripts/Mech/Cockpit.cs`, `WorkLamp.cs`, `WalkerMate.cs` | 운전석과 크레인, 작업등, 함께 걷는 보행기 |
+| `Editor/OctoberMission.cs` | `City_M07`에 운전석과 임무 물건을 놓는다. 재질은 `Assets/Game/Stage`에 있고 Git에 들어간다 |
+
+맵과 다르게 한 것과 임시로 둔 것이다.
+
+- 버스는 보행기 뒤에서 동쪽 변전소 앞까지 간다. 틈이 있는 벽은 스위치 옆으로 옮겼고, 표지판은 남쪽으로 2.4m 당겨 길 양옆을 막았다. 매점과 방벽은 6번과 같은 까닭으로 비켰다. 자리는 `Mission07.cs`와 `OctoberMission.cs`에 있다.
+- 버스 정류장은 시계탑을 지난 동쪽에 있어, 무전은 시계 다음에 정류장 순서로 나온다.
+- 파수는 B1의 몸에 육각판을 붙인 둥근 머리를 얹은 임시 모습이다. 진짜 모델(B1-P)이 아니다.
+- 어머니와 파벨의 보행기는 6번의 옛 보행기와 같은 모델이다. 오르한과 마노는 사람 모형이 없어 등불과 목소리만 있다.
+- 어머니, 파벨, 오르한, 마노, 파수는 그림이 없어 이름과 글만 나온다. 종, 변압기, 함성, 숨소리, 망치는 합성한 임시 음이다.
 
 ## GitHub에서 받기
 
@@ -90,12 +110,12 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 | `City_M06`, `City_M07`, `City_End` | 6 폐허, 7 온전한 밤, 결말 | `city*.hpp` |
 | `Plant_M09`, `Plant_M12` | 9 새벽, 12 눈 내리는 밤 | `plant*.hpp` |
 
-- `City_M06` 말고는 맵만 있고 임무 진행이 없다. 그런 장면은 빌드 목록에 꺼진 상태로 들어 있고 실행 파일에는 담기지 않는다. `MissionSpec.All`에 미션을 넣으면 다시 만들 때 그 장면이 켜진다.
+- `City_M06`, `City_M07` 말고는 맵만 있고 임무 진행이 없다. 그런 장면은 빌드 목록에 꺼진 상태로 들어 있고 실행 파일에는 담기지 않는다. `MissionSpec.All`에 미션을 넣으면 다시 만들 때 그 장면이 켜진다.
 - 출발점, 목표, 적이 나오는 자리, 호위 경로는 장면의 `MapMarkers`에 이름으로 들어 있다.
 - 차례로 켜지는 등은 `LampRow`가 맡는다. `Run("street", true, 0.15f)`처럼 부른다. 묶음 이름은 street(7번), alley(결말), power(8번), grid(12번), beacon·tunnel·base·road(R-4)다.
 - 움직이는 물건은 `Map/Movers` 아래에 충돌과 함께 묶여 있다. shutter와 gate(10번), sign·bus(7번), bus·bus2(6번), lever(6번·7번·결말), truck1~4(2번, 4번)다. gate(12번)는 열린 모양이고 충돌이 고정이다.
 - 비와 눈, 젖은 바닥, 쌓인 눈은 `MapWeather`가 맡는다. 지붕 밑에는 내리거나 쌓이지 않는다.
-- 카야의 옛 보행기(6번)는 B1을 다시 칠한 임시 모델을 `kaya` 자리에 세웠다. 파수 기체(7번)는 모델이 없어 `pasu` 자리만 잡아 두었다.
+- 카야의 옛 보행기(6번)는 B1을 다시 칠한 임시 모델을 `kaya` 자리에 세웠다. 파수 기체(7번)는 모델이 없어 `pasu` 자리에 B1로 만든 임시 모습을 세웠다.
 
 ### 표면과 부품
 
@@ -157,8 +177,9 @@ RX-02, B1, R-22, R-21은 Blender로 만든 모델(`Art/Generated/Mechs_Blender`)
 | --- | --- | --- |
 | 좌석 아래 배선반 | 모양 `Tools/MapBuilder/src/wiring.hpp`, 움직임 `Scripts/Mission/WiringScene.cs` | `Tools/MapBuilder/build.sh mission05` → 다시 빌드 |
 | 배경 모양·배치 | `Tools/MapBuilder/src/mission05.hpp`, `camp_kit.hpp`, `hangar.hpp` | `Tools/MapBuilder/build.sh mission05` → 다시 빌드 |
-| 대사 | `Unity/Assets/Game/Resources/Data/mission05.json`, `mission06.json` | 다시 빌드 |
+| 대사 | `Unity/Assets/Game/Resources/Data/mission05.json`, `mission06.json`, `mission07.json` | 다시 빌드 |
 | 6번의 버스와 길막이 자리 | `Editor/Missions.cs` | `./unity.sh fields -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.Fields -field City_M06` → 다시 빌드 |
+| 7번의 운전석과 임무 물건 | `Editor/OctoberMission.cs` | `./unity.sh october -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.October` → 다시 빌드. 화면은 `Ceasefire.EditorTools.Snapshot.October`(`-quit` 없이)가 `Captures/editor/m07_*.png`로 찍는다 |
 | 적·난이도 | `Resources/Data/enemies.json` | 다시 빌드 |
 | 기체 모양 | Roblox 저장소의 `Mechs_Blender`에서 고치고 `out/<기체>.glb`, `_LOD1.glb`, `_LOD2.glb`를 `Art/Generated/Mechs_Blender`에 복사한다 | 다시 빌드 |
 | 무기 모양 | 같은 자리의 `Weapons_Blender`에서 고치고 `out/`의 GLB를 `Art/Generated/Weapons_Blender`에 복사한다 | 다시 빌드 |

@@ -21,6 +21,8 @@ namespace Ceasefire
         {
             Sound.Music(null, 0); yield return Game.Shade(1, 0.6f); yield return Wait(1.1f); for (int i = 0; i < 3; i++) { Sound.Ui("shot_far", 0.9f); yield return Wait(Story.Record.Gap); } yield return Wait(0.9f);
         }
+        /// <summary>같은 간격의 망치 소리에 깬다</summary>
+        public static IEnumerator Hammer() { for (int i = 0; i < 3; i++) { Sound.Ui("hammer", 0.9f); yield return Wait(Story.Record.Gap); } }
         static IEnumerator Wait(float s) { while (s > 0) { s -= Time.unscaledDeltaTime; yield return null; } }
 
         void Build()

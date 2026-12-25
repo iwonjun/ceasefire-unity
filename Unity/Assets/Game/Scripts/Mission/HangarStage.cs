@@ -48,16 +48,24 @@ namespace Ceasefire
         }
         void Call(bool on) { callQuad.SetActive(on); View().OnScreen = on ? "yuri" : null; if (on) Face("calm"); }
         void Face(string mood) { var a = Portraits.Get("yuri", mood); if (!a) return; call.mainTexture = a; call.SetVector("_Frame", Portraits.Frame("yuri", a, 2.5f)); }
-        DialogueView View() { if (!view) { view = DialogueView.Create(); view.OnCamera = Look; view.OnLine = l => { if (l.Who == "yuri") Face(l.Mood); }; view.OnAction = id => id == "wire" ? WiringScene.Run(this, view) : id == "echo" ? RecordView.Echo() : null; } return view; }
+        DialogueView View() { if (!view) { view = DialogueView.Create(); view.OnCamera = Look; view.OnLine = l => { if (l.Who == "yuri") Face(l.Mood); }; view.OnAction = id => id == "wire" ? WiringScene.Run(this, view) : id == "echo" ? RecordView.Echo() : id == "hammer" ? RecordView.Hammer() : id == "tape" ? Tape() : null; } return view; }
         IEnumerator Before()
         {
-            playing = true; Look("wide"); var s = Story.Now; if (Raining) Sound.Ambience("rain_loop", 0.16f); else Sound.Ambience("hangar_loop", 0.3f); Sound.Music("music_hangar", 0.5f); var card = Card(s.Number, s.Title, s.Place + "\n" + s.Time); yield return new WaitForSecondsRealtime(GameInput.Bot ? 1.2f : 3.2f); yield return FadeOut(card);
+            playing = true; var s = Story.Now; if (s.Straight) { Settings.Save.mission = s.Number; Settings.SaveProgress(); Game.Tries = 0; Game.Battle("", s.Go); yield break; } Look("wide"); if (Raining) Sound.Ambience("rain_loop", 0.16f); else Sound.Ambience("hangar_loop", 0.3f); Sound.Music("music_hangar", 0.5f); var card = Card(s.Number, s.Title, s.Place + "\n" + s.Time); yield return new WaitForSecondsRealtime(GameInput.Bot ? 1.2f : 3.2f); yield return FadeOut(card);
             var v = View(); yield return v.Play(s.Scene("briefing")); Call(true); yield return v.Play(s.Scene("sortie")); Call(false); Sound.Music("music_hangar", 0); Settings.Save.mission = s.Number; Settings.SaveProgress(); Game.Tries = 0; Game.Battle("", s.Go);
         }
         IEnumerator After()
         {
-            playing = true; Look("b2"); Call(true); yield return new WaitForSecondsRealtime(1.4f); yield return View().Play(Story.Now.Scene("after")); Call(false); yield return Game.Shade(1, 1.2f); yield return new WaitForSecondsRealtime(0.5f); Look("title"); playing = false; Menus.Result(); yield return Game.Shade(0, 1f);
+            playing = true; bool late = Story.Now.Straight; Look(late ? "chest" : "b2"); if (late) Sound.Music("music_hangar", 0.22f); else Call(true); yield return new WaitForSecondsRealtime(late ? 0.1f : 1.4f); /* 7번 뒤에는 유리가 나중에 불려 온다 */ yield return View().Play(Story.Now.Scene("after")); Call(false); yield return Game.Shade(1, 1.2f); yield return new WaitForSecondsRealtime(0.5f); Look("title"); playing = false; Menus.Result(); yield return Game.Shade(0, 1f);
         }
+        /// <summary>기록 장치를 켠다. 유리의 얼굴도 단말에 떠 있다. 세 발의 간격은 6번의 봉인 기록과 같다</summary>
+        IEnumerator Tape()
+        {
+            Call(true); Sound.Music(null, 0); Sound.Ui("plug", 0.5f); yield return Still(0.5f); var air = Sound.Loop("wind_loop", transform, 0.3f, true); AudioSource hum = null; int n = 0;
+            foreach (var l in Story.Now.Scene("tape")) { if (++n == 4) hum = Sound.Loop("hum_loop", transform, 0.3f, true); yield return Still(l.Wait); View().Prompt(null, l.Text, ""); Sound.Ui("radio", 0.4f); yield return Still(1.1f + l.Text.Length * 0.072f); View().Prompt(null, "", ""); }
+            yield return Still(0.7f); for (int i = 0; i < 3; i++) { Sound.Ui("shot_far", 0.85f); if (i < 2) yield return Still(Story.Record.Gap); } Destroy(hum.gameObject); yield return Still(0.7f); Destroy(air.gameObject); Sound.Ui("plug", 0.7f); yield return Still(1.4f); Sound.Music("music_hangar", 0.22f);
+        }
+        static IEnumerator Still(float s) { while (s > 0) { s -= Time.unscaledDeltaTime; yield return null; } }
         static CanvasGroup Card(string number, string title, string sub)
         {
             var c = Ui.Canvas("TitleCard", 30); var g = c.gameObject.AddComponent<CanvasGroup>(); var L = new Vector2(0, 0.5f); Ui.Panel(c.transform, "Bar", L, new Vector2(118, 20), new Vector2(6, 170), Ui.Teal); Ui.Label(c.transform, number, 36, Ui.Teal, L, new Vector2(150, 82), new Vector2(300, 44), TextAnchor.MiddleLeft, true); Ui.Label(c.transform, title, 78, Ui.Text, L, new Vector2(146, 16), new Vector2(1200, 100), TextAnchor.MiddleLeft, true); Ui.Label(c.transform, sub, 25, Ui.Dim, L, new Vector2(150, -62), new Vector2(1000, 80)); return g;

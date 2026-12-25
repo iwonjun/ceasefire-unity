@@ -1,5 +1,6 @@
 // 임시 효과음 합성기. 녹음이나 남의 소리를 쓰지 않고 파형을 직접 계산한다.
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -77,6 +78,14 @@ int main(int argc,char** argv){
     { Noise n(55); Band f; Low l; save(out,"shot_far",echo(make(0.9,[&](double t){ return f(n(),180,1500)*dec(t,17)*0.9+l(n(),260)*dec(t,8)*3.6+std::sin(TAU*(74*dec(t,7)+34)*t)*dec(t,8)*0.8; }),0.34,0.36,4),0.8); }
     { Osc a,b; save(out,"signal",make(0.11,[&](double t){ return (a.sin(1560)+0.35*b.sin(3120))*ramp(t,0.004)*dec(t,30); }),0.4); }
     { Noise n(56),m(57); Band f; Low l; save(out,"wind_loop",loop(make(11.0,[&](double t){ double g=0.55+0.3*std::sin(TAU*t/5.0)+0.15*std::sin(TAU*t/2.5+1.3); return f(n(),180,420+520*g)*g*1.6+l(m(),120)*1.1; }),1.0),0.42,false); }
+    // 7번 미션: 손으로 치는 종, 변압기의 울음, 차례로 붙는 계전기, 먼 함성, 숨소리, 정비고의 망치
+    { Noise n(61); Band f; save(out,"bell",echo(make(4.6,[&](double t){ const double h[]={0.5,1,1.19,1.5,2,2.52,3.01,4.1},g[]={0.5,1,0.62,0.4,0.72,0.3,0.24,0.15},k[]={0.5,0.75,0.95,1.2,1.5,2.2,2.9,4.4}; double v=f(n(),900,4200)*dec(t,55)*0.8; for(int i=0;i<8;i++) v+=g[i]*dec(t,k[i])*std::sin(TAU*233*h[i]*t+0.05*i)*(1+0.06*std::sin(TAU*(0.7+0.2*i)*t)); return v; }),0.31,0.16,2),0.8); }
+    { Osc a,b,c,d; Noise n(62); Low l; save(out,"hum_loop",loop(make(5.0,[&](double t){ double w=1+0.05*std::sin(TAU*0.6*t); return (a.sin(120)*0.9+b.sin(240)*0.42+c.sin(360)*0.16+d.sin(60)*0.5)*w+l(n(),180)*0.9; }),0.5),0.5,false); }
+    { Osc a; Noise n(63); Band f; Low l; save(out,"relay",make(0.3,[&](double t){ return f(n(),1100,5200)*dec(t,70)+l(n(),260)*dec(t,30)*3.2+a.sin(120)*dec(t,9)*0.35; }),0.6); }
+    { std::vector<Osc> v(26); std::mt19937 g(64); std::uniform_real_distribution<double> r(0,1); std::vector<std::array<double,4>> p; for(size_t i=0;i<v.size();i++) p.push_back({150+260*r(g),1.5*r(g)*r(g),1.6+2.4*r(g),4+3*r(g)}); Noise n(65); Band f,air,m1,m2;
+      save(out,"cheer",echo(make(5.6,[&](double t){ double x=0; for(size_t i=0;i<v.size();i++){ double u=t-p[i][1]; if(u<=0) continue; double e=std::min(1.0,u*5)*std::exp(-std::max(0.0,u-p[i][2])*1.7); x+=v[i].saw(p[i][0]*(1+0.16*std::exp(-u*2.2)+0.012*std::sin(TAU*p[i][3]*t)))*e; } double e=ramp(t,0.5)*std::exp(-std::max(0.0,t-2.6)*0.95); return m1(x,520,980)*0.5+m2(x,1100,1900)*0.28+f(n(),500,1500)*e*1.1+air(n(),1800,3600)*e*0.2; }),0.27,0.3,3),0.6); }
+    { Noise n(66),m(67); Band f,q; save(out,"breath",make(1.35,[&](double t){ double in=t<0.5?std::sin(3.14159*t/0.5):0,o=t>0.62?std::pow(std::sin(3.14159*std::clamp((t-0.62)/0.7,0.0,1.0)),1.4):0; return f(n(),1100,3600)*in*0.55+q(m(),420,1900)*o; }),0.5); }
+    { Noise n(68); Band f; Low l; save(out,"hammer",echo(make(1.1,[&](double t){ return f(n(),700,5200)*dec(t,60)*1.1+l(n(),300)*dec(t,22)*3+(std::sin(TAU*742*t)*0.8+std::sin(TAU*1893*t)*0.45*dec(t,3)+std::sin(TAU*3120*t)*0.25*dec(t,6))*dec(t,9)*0.6; }),0.11,0.28,3),0.85); }
     // 배경음: 화음을 길게 깔고 전투용은 낮은 맥박을 더한다
     auto pad=[&](double sec,std::vector<std::vector<double>> chords,double pulse,unsigned seed){
         Noise n(seed); Low l,warm; std::vector<double> ph(64,0); const double each=sec/chords.size();

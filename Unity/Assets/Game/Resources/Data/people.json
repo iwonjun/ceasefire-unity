@@ -6,5 +6,10 @@
  "sea": {"name": "세아", "full": "세아 반 · 2번기 저격수", "color": "#9BD0B4"},
  "marta": {"name": "마르타", "full": "마르타 오슬 · 정비반장", "color": "#E58F6B"},
  "nina": {"name": "니나", "full": "니나 크로 · 통신 관제사", "color": "#D7A3D9"},
- "samira": {"name": "사미라", "full": "사미라 지드 · 정전감시단 감시관", "color": "#C9CFD6"}
+ "samira": {"name": "사미라", "full": "사미라 지드 · 정전감시단 감시관", "color": "#C9CFD6"},
+ "mother": {"name": "어머니", "full": "어머니 · 복구 3반장", "color": "#F0C879"},
+ "pavel": {"name": "파벨", "full": "파벨 · 복구 3반 용접공", "color": "#B9C08A"},
+ "orhan": {"name": "오르한", "full": "오르한 · 세탁소", "color": "#A9C4D8"},
+ "mano": {"name": "마노", "full": "마노 · 정류장을 쓰는 사람", "color": "#CDB6C4"},
+ "pasu": {"name": "파수", "full": "파수 · 자동 사격 체계", "color": "#E9F1F5"}
 }

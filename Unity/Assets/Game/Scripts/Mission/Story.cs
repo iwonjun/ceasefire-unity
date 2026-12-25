@@ -25,6 +25,8 @@ namespace Ceasefire
         static Line Read(JToken t) => new Line { Who = (string)t["who"], Mood = (string)t["mood"] ?? "calm", Text = (string)t["text"], Act = (string)t["act"], Cam = (string)t["cam"], Do = (string)t["do"], Wait = (float?)t["wait"] ?? 0 };
         static List<Line> All(JToken list) { var r = new List<Line>(); if (list != null) foreach (var t in (JArray)list) r.Add(Read(t)); return r; }
         public List<Line> Scene(string id) => All(data[id]);
+        /// <summary>정비고 대화 없이 앞 미션에서 바로 이어지는지</summary>
+        public bool Straight => data["briefing"] == null;
         /// <summary>그 미션에 없는 무전이면 빈 목록</summary>
         public List<Line> Radio(string id) => All(data["radio"][id]);
         public IEnumerable<string> RadioIds { get { foreach (var p in ((JObject)data["radio"]).Properties()) yield return p.Name; } }

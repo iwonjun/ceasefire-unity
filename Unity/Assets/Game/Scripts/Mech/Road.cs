@@ -118,8 +118,8 @@ namespace Ceasefire
         {
             if (s <= 0) return at[0] + (at[0] - at[1]).normalized * -s; if (s >= Length) return at[at.Count - 1]; int i = along.BinarySearch(s); if (i < 0) i = ~i; if (i == 0) return at[0]; float a = along[i - 1], b = along[i]; return Vector3.Lerp(at[i - 1], at[i], b > a ? (s - a) / (b - a) : 1);
         }
-        /// <summary>서쪽으로 가는 길에서 그 x를 처음 지나는 곳</summary>
-        public float Reach(float x, float from = 0) { for (int i = 0; i < at.Count; i++) if (along[i] >= from && at[i].x <= x) return along[i]; return Length; }
+        /// <summary>그 x를 처음 지나는 곳. 서쪽으로 가는 길이 기본이다</summary>
+        public float Reach(float x, float from = 0, bool east = false) { for (int i = 0; i < at.Count; i++) if (along[i] >= from && (east ? at[i].x >= x : at[i].x <= x)) return along[i]; return Length; }
         public List<Vector3> Between(float a, float b) { var r = new List<Vector3>(); for (int i = 0; i < at.Count; i++) if (along[i] >= a && along[i] <= b) r.Add(at[i]); return r; }
         /// <summary>앞으로 갈 길에서 그 자리까지 가장 가까운 거리</summary>
         public float Gap(Vector3 p, float from) { float d = 1e9f; for (int i = 0; i < at.Count; i++) if (along[i] >= from) d = Mathf.Min(d, new Vector2(at[i].x - p.x, at[i].z - p.z).magnitude); return d; }

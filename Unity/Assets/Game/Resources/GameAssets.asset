@@ -36,16 +36,22 @@ MonoBehaviour:
     Asset: {fileID: 8300000, guid: f99900f98ea1b9a418811d67b93e42e9, type: 3}
   - Name: beam_hit
     Asset: {fileID: 8300000, guid: eed6609d7acdff5478c943b2b71d1a69, type: 3}
+  - Name: bell
+    Asset: {fileID: 8300000, guid: 6431266f113fa8848a478444274c29e5, type: 3}
   - Name: boost_loop
     Asset: {fileID: 8300000, guid: 4d8cc4ab43ed4af4d838dbe99bcc3fbe, type: 3}
   - Name: boost_start
     Asset: {fileID: 8300000, guid: b0a0cae7e38e05044b0976de2db97105, type: 3}
+  - Name: breath
+    Asset: {fileID: 8300000, guid: 852920c409f8bee4bad8e497d1dece76, type: 3}
   - Name: bus_loop
     Asset: {fileID: 8300000, guid: 89d0088f23376a246abdac098368a61a, type: 3}
   - Name: cable
     Asset: {fileID: 8300000, guid: 55f99c0a1363e7a4993038e8687c47e0, type: 3}
   - Name: cannon_fire
     Asset: {fileID: 8300000, guid: 08a2dc0ea95d8224c9ae944f0ce80ac9, type: 3}
+  - Name: cheer
+    Asset: {fileID: 8300000, guid: 73d9c617d9c4c0e48a98ab04ff12110c, type: 3}
   - Name: coolant
     Asset: {fileID: 8300000, guid: 83eaac3e3d7951647bbf4dc999f5046f, type: 3}
   - Name: dash
@@ -58,8 +64,12 @@ MonoBehaviour:
     Asset: {fileID: 8300000, guid: 88856c950d2a1e744b1fbb52ae858983, type: 3}
   - Name: gun_fire
     Asset: {fileID: 8300000, guid: 9b72d4253d962c94aad1b9a2803c256d, type: 3}
+  - Name: hammer
+    Asset: {fileID: 8300000, guid: a099b47e94a19e14dbd342e19f3c61a5, type: 3}
   - Name: hangar_loop
     Asset: {fileID: 8300000, guid: f72bc5cf75c16de46b63fd638ebe5f68, type: 3}
+  - Name: hum_loop
+    Asset: {fileID: 8300000, guid: 53eff9661916e184cbd191de81ca9587, type: 3}
   - Name: hurt
     Asset: {fileID: 8300000, guid: 2822ef77a442e7c439f5defdcd961ba1, type: 3}
   - Name: land
@@ -88,6 +98,8 @@ MonoBehaviour:
     Asset: {fileID: 8300000, guid: b7c77d6e1658c2e4fb20b730e58c951c, type: 3}
   - Name: ready
     Asset: {fileID: 8300000, guid: 07c06de3de55e5746b4f20102ecfa322, type: 3}
+  - Name: relay
+    Asset: {fileID: 8300000, guid: 9bcace45925ddc24aa56b709d703cc9c, type: 3}
   - Name: repair_loop
     Asset: {fileID: 8300000, guid: d49b7c2c54a54484797d985be7de62f2, type: 3}
   - Name: saber_hit
