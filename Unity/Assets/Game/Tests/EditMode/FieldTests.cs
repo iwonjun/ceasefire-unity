@@ -18,7 +18,7 @@ namespace Ceasefire.Tests
         /// <summary>움직이는 문과 간판을 치운 상태로 바닥을 만든다</summary>
         MapMarkers Open(string name, bool cleared = true, float radius = 1.5f, float height = 4.6f)
         {
-            EditorSceneManager.OpenScene($"{Dir}/{name}.unity"); var map = Object.FindFirstObjectByType<MapMarkers>(); if (cleared) foreach (Transform t in map.transform) if (t.name == "Movers") t.gameObject.SetActive(false); Physics.SyncTransforms();
+            EditorSceneManager.OpenScene($"{Dir}/{name}.unity"); var map = Object.FindFirstObjectByType<MapMarkers>(); var city = Object.FindFirstObjectByType<Mission06>(); if (city) city.Walker.SetActive(false); /* 카야의 보행기는 kaya 자리에 앉아 있다. 맵만 본다 */ if (cleared) foreach (Transform t in map.transform) if (t.name == "Movers") t.gameObject.SetActive(false); Physics.SyncTransforms();
             nav.Remove(); nav = NavMesh.AddNavMeshData(Nav.Make(new Bounds(new Vector3(0, 10, 0), new Vector3(700, 80, 500)), radius, height)); return map;
         }
         [TearDown] public void Clean() => nav.Remove();

@@ -50,7 +50,7 @@ namespace Ceasefire
 
         /// <summary>차의 크기와 돌 수 있는 가장 작은 반지름. 앞뒤 축이 같은 선을 밟으므로 꺾인 곳에서는 차체가 안쪽을 파고든다</summary>
         public struct Shape { public float HalfWidth, HalfLength, Axle, Turn; }
-        const float Step = 1.5f; const int Ways = 36; struct Node { public float X, Z, Face, Bend, Cost; public int From; }
+        const float Step = 1.5f; struct Node { public float X, Z, Face, Bend, Cost; public int From; }
         readonly Dictionary<int, float[]> fields = new Dictionary<int, float[]>();
 
         /// <summary>
@@ -61,22 +61,23 @@ namespace Ceasefire
         public List<Vector3> Find(List<Vector3> lead, Vector3 to, Vector3 face, Shape car, out float margin)
         {
             margin = -99; int goal = Index(to); if (!fields.TryGetValue(goal, out var left)) fields[goal] = left = Field(goal, car.HalfWidth + 0.2f); // 목적지까지 남은 거리. 새 장애물이 생겨도 어림으로는 그대로 쓸 만하다
-            int gw = w / 2 + 1, gh = h / 2 + 1; var best = new float[gw * gh * Ways]; for (int i = 0; i < best.Length; i++) best[i] = Far; var all = new List<Node>(4096); var heap = new List<(float, int)>(); int hop = Mathf.RoundToInt(Step / Cell), last = lead.Count - 1;
+            int gw = w / 2 + 1, gh = h / 2 + 1; float unit = Step * 0.5f / car.Turn; int ways = Mathf.CeilToInt(2 * Mathf.PI / unit); var best = new float[gw * gh * ways]; for (int i = 0; i < best.Length; i++) best[i] = Far; var all = new List<Node>(4096); var heap = new List<(float, int)>(); int hop = Mathf.RoundToInt(Step / Cell), last = lead.Count - 1;
             for (int k = 6; k >= 0; k--) { var p = lead[Mathf.Max(0, last - k * hop)]; all.Add(new Node { X = p.x, Z = p.z, From = all.Count - 1 }); } var d0 = lead[last] - lead[last - 1]; int start = all.Count - 1; var s = all[start]; s.Face = Mathf.Atan2(d0.x, d0.z); all[start] = s; Push(heap, (0, start));
             float want = Mathf.Atan2(face.x, face.z); int end = -1; var bends = new[] { 0, -0.5f / car.Turn, 0.5f / car.Turn, -1 / car.Turn, 1 / car.Turn };
-            while (heap.Count > 0 && all.Count < 400000)
+            while (heap.Count > 0 && all.Count < 160000)
             {
                 int n = Pop(heap).Item2; var at = all[n]; if (n != start && at.Cost > best[Key(at)]) continue; if (new Vector2(at.X - to.x, at.Z - to.z).sqrMagnitude < 1.4f && Mathf.Abs(Mathf.DeltaAngle(at.Face * Mathf.Rad2Deg, want * Mathf.Rad2Deg)) < 25) { end = n; break; }
                 foreach (float bend in bends)
                 {
                     float turn = at.Face + bend * Step, mid = at.Face + bend * Step / 2; var q = new Node { X = at.X + Mathf.Sin(mid) * Step, Z = at.Z + Mathf.Cos(mid) * Step, Face = turn, Bend = bend, From = n }; int cell = Index(new Vector3(q.X, 0, q.Z)); if (left[cell] >= Far) continue;
-                    var rear = Back(all, q, 2 * car.Axle); float room = Tightest(new Vector3(q.X, 0, q.Z), rear, car); if (room < 0.2f) continue; float tight = Mathf.Max(0, 1.2f - room);
-                    q.Cost = at.Cost + Step * (1 + tight * tight * 2) + (Mathf.Abs(bend) + Mathf.Abs(bend - at.Bend)) * car.Turn * 0.35f; int key = Key(q); if (q.Cost >= best[key] - 1e-3f) continue; best[key] = q.Cost; all.Add(q); Push(heap, (q.Cost + left[cell], all.Count - 1));
+                    float room = Far; for (int part = 1; part <= 3 && room >= 0.2f; part++) { float l = Step * part / 3, m = at.Face + bend * l / 2; var on = new Node { X = at.X + Mathf.Sin(m) * l, Z = at.Z + Mathf.Cos(m) * l, From = n }; room = Mathf.Min(room, Tightest(new Vector3(on.X, 0, on.Z), Back(all, on, 2 * car.Axle), car)); } if (room < 0.2f) continue; float tight = Mathf.Max(0, 1.2f - room);
+                    q.Cost = at.Cost + Step * (1 + tight * tight * 2) + (Mathf.Abs(bend) + Mathf.Abs(bend - at.Bend)) * car.Turn * 0.35f; int key = Key(q); if (q.Cost >= best[key] - 1e-3f) continue; best[key] = q.Cost; all.Add(q); Push(heap, (q.Cost + left[cell] * 1.1f, all.Count - 1));
                 }
             }
             if (end < 0) return null; var chain = new List<int>(); for (int n = end; n != start; n = all[n].From) chain.Add(n); chain.Reverse(); var line = new List<Vector3>(lead);
             foreach (int n in chain) { var q = all[n]; var f = all[q.From]; for (int i = 1; i <= hop; i++) { float l = Step * i / hop, m = f.Face + q.Bend * l / 2; line.Add(new Vector3(f.X + Mathf.Sin(m) * l, lead[last].y, f.Z + Mathf.Cos(m) * l)); } } margin = Margin(new Track(line), car, last * Cell); return line;
-            int Key(Node q) { int f = Mathf.FloorToInt(Mathf.Repeat(q.Face / (2 * Mathf.PI), 1) * Ways) % Ways; return (Mathf.Clamp((int)(q.Z - origin.y), 0, gh - 1) * gw + Mathf.Clamp((int)(q.X - origin.x), 0, gw - 1)) * Ways + f; }
+            int Key(Node q) { int f = (Mathf.RoundToInt((q.Face - s.Face) / unit) % ways + ways) % ways; // 방향 칸을 한 걸음에 꺾는 각과 맞춘다. 어긋나면 꺾는 길이 직진과 한 칸에 묶여 사라진다
+                 return (Mathf.Clamp((int)(q.Z - origin.y), 0, gh - 1) * gw + Mathf.Clamp((int)(q.X - origin.x), 0, gw - 1)) * ways + f; }
         }
         // 뒤축은 지나온 자국 위에 있다
         static Vector3 Back(List<Node> all, Node q, float far)

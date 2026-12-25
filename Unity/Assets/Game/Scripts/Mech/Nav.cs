@@ -22,13 +22,13 @@ namespace Ceasefire
     /// <summary>목적지까지 가는 길을 가끔만 다시 찾아 다음에 갈 방향을 준다.</summary>
     public sealed class PathFollower
     {
-        readonly NavMeshPath path = new NavMeshPath(); Vector3[] corners = System.Array.Empty<Vector3>(); int at; float next; Vector3 goal; Vector3 lastPos; float stuck;
+        NavMeshPath path; Vector3[] corners = System.Array.Empty<Vector3>(); int at; float next; Vector3 goal; Vector3 lastPos; float stuck;
         public bool HasPath => corners.Length > 0;
         public Vector3 Direction(Vector3 from, Vector3 to, out float left)
         {
             if (Time.time > next || (to - goal).sqrMagnitude > 9)
             {
-                next = Time.time + Random.Range(0.35f, 0.6f); goal = to;
+                next = Time.time + Random.Range(0.35f, 0.6f); goal = to; path ??= new NavMeshPath(); // 필드에서 만들면 컴포넌트가 생길 때 오류가 난다
                 if (Nav.Snap(from, out var a) && Nav.Snap(to, out var b) && NavMesh.CalculatePath(a, b, NavMesh.AllAreas, path)) { corners = path.corners; at = 1; }
             }
             left = Vector3.Distance(from, to);

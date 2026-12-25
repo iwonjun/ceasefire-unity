@@ -8,16 +8,18 @@ namespace Ceasefire
     public sealed class Bus : Ward
     {
         public const float Size = 0.78f, HalfWidth = 1.88f, HalfLength = 6.3f, Axle = 3.6f, Gap = 5; // 전장 맵의 버스(16m)는 광장을 돌기에 길어서 실제 버스에 가까운 12.6m로 줄여 쓴다
+        static readonly Road.Shape Body = new Road.Shape { HalfWidth = HalfWidth, HalfLength = HalfLength, Axle = Axle, Turn = 9 };
         const float Hurry = 0.7f, Brake = 1.5f; /// <summary>달리는 빠르기(m/s). 노인이 많이 타서 사람이 뛰는 정도로만 간다</summary>
         public float Cruise = 3.3f;
         public Track Track { get; private set; } public float At { get; private set; } /* 앞바퀴 축이 온 거리 */ public float Stop; public bool Go; public float Speed { get; private set; }
-        public Bus Leader; /* 앞서가는 버스 */ public Mech InWay { get; private set; } public bool There => At >= Stop - 0.3f;
+        public Bus Leader; /* 앞서가는 버스 */ public Mech InWay { get; private set; } public bool There => At >= Stop - 0.3f || Waited > 2 && Stop - At < 12; // 다 와서 누가 자리를 막고 있으면 거기서 선 것으로 친다
         /// <summary>정한 길에서 차체와 벽이 가장 가까워지는 거리</summary>
         public float Margin { get; private set; }
         /// <summary>멈춰 선 시간(초)</summary>
         public float Waited { get; private set; }
         AudioSource engine; NavMeshObstacle block; float low, high, bounce, smokeAt; /* 뒤축과 앞축의 높이 */
         public Vector3 Nose => transform.position + transform.forward * HalfLength;
+        protected override float Stray => 0.35f; // 볼렌은 사람을 쏘지 말라는 명령을 받았다. 버스 쪽으로는 조심해서 쏜다
         public override Vector3 Aim => transform.position + Vector3.up * 1.9f;
         public override Vector3 Touch(Vector3 from) { var p = transform.InverseTransformPoint(from); return transform.TransformPoint(new Vector3(Mathf.Clamp(p.x, -HalfWidth, HalfWidth), Mathf.Clamp(p.y, 0.4f, 3.6f), Mathf.Clamp(p.z, -HalfLength, HalfLength))); }
         public override float SlashReach => 1.2f; public override float BlastReach => 1.5f;
@@ -33,9 +35,11 @@ namespace Ceasefire
         public bool Route(Road road, Vector3 goal)
         {
             var lead = new List<Vector3>(); if (Track == null) for (float d = -Axle - 6; d < Axle; d += 0.5f) lead.Add(transform.position + transform.forward * d); else lead = Track.Between(0, At); // 지나온 길은 그대로 두어 잰 거리가 바뀌지 않는다
-            var line = road.Find(lead, goal, Vector3.left, new Road.Shape { HalfWidth = HalfWidth, HalfLength = HalfLength, Axle = Axle, Turn = 9 }, out float margin); if (line == null || Track != null && margin <= 0) return false; Margin = margin; // 돌아가는 길이 벽에 닿으면 가던 길로 가서 민다
+            var line = road.Find(lead, goal, Vector3.left, Body, out float margin); if (line == null || Track != null && margin <= 0) return false; Margin = margin; // 돌아가는 길이 벽에 닿으면 가던 길로 가서 민다
             if (Track == null) At = Stop = Vector3.Distance(lead[0], lead[lead.Count - 1]); Track = new Track(line); return true;
         }
+        /// <summary>새로 생긴 장애물 때문에 남은 길로 갈 수 없게 되었는지</summary>
+        public bool Blocked(Road road) => road.Margin(Track, Body, At) < 0.2f;
         /// <summary>차체의 가운데가 그 x에 서게 할 자리</summary>
         public float Until(float x) => Mathf.Min(Track.Length, Track.Reach(x) + Axle);
         /// <summary>체크포인트에서 이어 할 때 그 자리로 옮긴다</summary>
@@ -59,7 +63,7 @@ namespace Ceasefire
         // 앞 범퍼에서 몇 미터 안에 무엇이 있는지
         Mech Ahead(out bool friend)
         {
-            friend = false; if (Leader) { var d = transform.InverseTransformPoint(Leader.transform.position); friend = Leader.At < Leader.Track.Length - 0.5f ? Leader.At - At < 2 * HalfLength + Gap : d.z > 0 && Mathf.Abs(d.x) < 4.5f && d.z < 2 * HalfLength + 2; } // 앞 버스가 끝까지 갔으면 옆자리에 나란히 선다
+            friend = false; if (Leader) { var d = transform.InverseTransformPoint(Leader.transform.position); friend = Leader.At < Leader.Track.Length - 0.5f ? d.z > 0 && d.magnitude < 2 * HalfLength + Gap : d.z > 0 && d.z < 2 * HalfLength + 2 && Track.Gap(Leader.transform.position, At) < 2 * HalfWidth + 0.8f; } // 앞 버스가 끝까지 갔으면 옆자리에 나란히 선다
             float reach = HalfLength + 1.6f + Speed * 0.8f; foreach (var m in Mech.All) { var p = transform.InverseTransformPoint(m.transform.position); if (p.y < 5 && p.z > HalfLength - 0.5f && p.z < reach + 1.2f && Mathf.Abs(p.x) < HalfWidth + 1.05f) return m; } return null;
         }
         // 돌아갈 길도 없이 쓰러진 기체가 막고 있으면 옆으로 민다

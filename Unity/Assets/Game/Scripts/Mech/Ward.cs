@@ -9,8 +9,10 @@ namespace Ceasefire
     {
         public static readonly List<Ward> All = new List<Ward>();
         public string Label = ""; public float MaxHP { get; private set; } = 1; public float HP { get; private set; } = 1; public float LastHurt { get; private set; } = -99;
+        /// <summary>노리지 않은 적의 빗나간 탄이 주는 피해의 배율</summary>
+        protected virtual float Stray => 1;
         public float Scale = 1; public bool Destroyed => HP <= 0; public float Ratio => HP / MaxHP;
-        public event Action OnDestroyed, OnHurt;
+        public event Action OnDestroyed, OnHurt; public event Action<Damage, float> OnTake;
         /// <summary>적이 겨누는 곳</summary>
         public virtual Vector3 Aim => transform.position;
         /// <summary>베거나 터뜨린 곳에서 가장 가까운 자리와 그 자리까지 더해 주는 여유(m)</summary>
@@ -24,7 +26,7 @@ namespace Ceasefire
         public void Hurt(Damage d)
         {
             if (Destroyed || d.From && !d.From.Hostile) return;
-            HP = Mathf.Max(0, HP - d.Amount * Scale); LastHurt = Time.time; OnHurt?.Invoke();
+            float hurt = d.Amount * Scale; if (d.From && d.From.TryGetComponent<EnemyPilot>(out var pilot) && !pilot.Hunts) hurt *= Stray; HP = Mathf.Max(0, HP - hurt); LastHurt = Time.time; OnHurt?.Invoke(); OnTake?.Invoke(d, hurt);
             if (Destroyed) { Fall(); OnDestroyed?.Invoke(); }
         }
         protected abstract void Fall();

@@ -25,7 +25,7 @@ namespace Ceasefire
         Stage now; Bus front, back; Road road; float blockFor, farFor, blockAt, farAt; Bus[] Buses => new[] { front, back };
         public override string StageName => now.ToString(); protected override bool Fighting => now == Stage.Wave1 || now == Stage.Wave2;
         protected override string MechTip => "R-24의 붉은 선은 벽 뒤로 피하십시오. 한 발을 쏘고 나면 등의 방열판이 3초 동안 열립니다.";
-        public override Vector3? Errand => now == Stage.Search ? Walker.transform.position + Walker.transform.forward * 5 : now == Stage.Meet ? front.transform.TransformPoint(5.5f, 0, 2) : front.transform.TransformPoint(4.8f, 0, 9);
+        public override Vector3? Errand => now == Stage.Search ? Walker.transform.position + Walker.transform.forward * 5 : now == Stage.Meet ? front.transform.TransformPoint(5.5f, 0, 2) : (front.Track.Length - front.At > 24 ? front.Track.Point(front.At + 16) : GoalFront + new Vector3(-2, 0, 8.5f)); // 버스가 갈 길의 조금 앞. 여기 있으면 길을 막지 않으면서 앞장선다
         public override bool Urgent => now == Stage.Search || now == Stage.Meet; public override bool CanUse => now == Stage.Search && Reach < Use;
         public override string Note => $"버스 {front.At:0}/{front.Stop:0} {front.transform.position:0} · {back.At:0}/{back.Stop:0} {back.transform.position:0} 세아 {ally.transform.position:0}";
         float Reach => Flat(Walker.transform.position - me.transform.position);
@@ -80,7 +80,8 @@ namespace Ceasefire
             }
             ally.Active = false; if (!Alive) yield break; Sound.Music("music_battle", 0.2f); yield return new WaitForSeconds(1.2f);
             // 쓰러진 기체를 돌아서 가도록 길을 다시 찾는다. 길이 없으면 있던 길로 가며 천천히 민다
-            foreach (var e in mine) { road.Block(e.transform.position, 1.6f); var o = e.gameObject.AddComponent<NavMeshObstacle>(); o.shape = NavMeshObstacleShape.Capsule; o.radius = 1.4f; o.height = 4; o.center = Vector3.up * 2; o.carving = true; } front.Route(road, GoalFront); back.Route(road, GoalBack);
+            foreach (var e in mine) { road.Block(e.transform.position, 1.6f); var o = e.gameObject.AddComponent<NavMeshObstacle>(); o.shape = NavMeshObstacleShape.Capsule; o.radius = 1.4f; o.height = 4; o.center = Vector3.up * 2; o.carving = true; }
+            if (front.Blocked(road) || back.Blocked(road)) { System.Threading.Tasks.Task Find(Bus b, Vector3 goal) => b.Blocked(road) ? System.Threading.Tasks.Task.Run(() => b.Route(road, goal)) : System.Threading.Tasks.Task.CompletedTask; var find = System.Threading.Tasks.Task.WhenAll(Find(front, GoalFront), Find(back, GoalBack)); while (!find.IsCompleted) yield return null; if (find.IsFaulted) Debug.LogException(find.Exception); } // 1초까지도 걸려서 화면이 멈추지 않게 뒤에서 찾는다
         }
         IEnumerator Plaza()
         {
@@ -89,7 +90,7 @@ namespace Ceasefire
         void Hold(Vector3 at, Quaternion look) { me.Warp(at, look); cam.Yaw = look.eulerAngles.y; cam.Pitch = -4; }
         IEnumerator Talk(string scene, Func<Dictionary<string, HangarStage.Shot>> set, Func<string, IEnumerator> act = null)
         {
-            Talking = true; Player.Control = Player.CanFire = false; hud.Hidden = true; hud.Point(null, ""); hud.Hint(""); Radio.Clear(); Sound.Music(null, 0); yield return FieldTalk.Run(scene, set, act); me.Bow = false; Player.Refill(); cam.Snap(); hud.Hidden = false; Player.Control = Player.CanFire = true; Talking = false; StartCoroutine(Game.Shade(0, 0.8f));
+            float since = Time.time; Talking = true; Player.Control = Player.CanFire = false; hud.Hidden = true; hud.Point(null, ""); hud.Hint(""); Radio.Clear(); Sound.Music(null, 0); yield return FieldTalk.Run(scene, set, act); me.Bow = false; Player.Refill(); cam.Snap(); hud.Hidden = false; Player.Control = Player.CanFire = true; Talking = false; began += Time.time - since; /* 읽는 시간은 기록에 넣지 않는다 */ StartCoroutine(Game.Shade(0, 0.8f));
         }
         static HangarStage.Shot Cut(Transform t, Vector3 from, Vector3 to, float fov, Vector3 drift) => new HangarStage.Shot(t.TransformPoint(from), t.TransformPoint(to), fov, t.TransformDirection(drift));
 

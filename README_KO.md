@@ -1,6 +1,6 @@
 # 정전 (Ceasefire) — 첫 플레이 조각
 
-5번 미션 「남의 기체」를 처음부터 끝까지 할 수 있는 Windows용 Unity 프로젝트다. 12개 미션 가운데 하나이고 완성된 게임이 아니다.
+5번 미션 「남의 기체」와 6번 미션 「돌아온 도시」를 이어서 할 수 있는 Windows용 Unity 프로젝트다. 12개 미션 가운데 둘이고 완성된 게임이 아니다.
 Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않고 복사해 썼다.
 
 ## 실행
@@ -21,6 +21,32 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 | 대사 넘기기 / 장면 넘기기 | Space / Ctrl 길게 | A / Y 길게 |
 | 일시 정지 | Esc | Start |
 
+## 미션
+
+| 미션 | 하는 일 | 다시 시작하는 곳 |
+| --- | --- | --- |
+| 05 「남의 기체」 | 비 오는 밤, CAMP 07의 발전기를 지킨다 | 처음, 2차 교전 |
+| 06 「돌아온 도시」 | C-7 광장을 확보하고, 카야의 옛 보행기에서 기록을 꺼낸 뒤, 버스 두 대를 서쪽 교차로 너머까지 지킨다 | 처음, 시계탑 광장, 서쪽 교차로 |
+
+5번을 끝내면 결과 화면의 「다음 미션」으로 이어진다. 제목의 「미션 고르기」에서는 대화부터 또는 전투부터 고를 수 있다. 6번의 화면은 `Docs/미션06_화면.jpg`에 있다.
+
+| 6번의 파일 | 하는 일 |
+| --- | --- |
+| `Resources/Data/mission06.json` | 대사, 무전, 광장 대화, 기록 화면의 글 |
+| `Scripts/Mission/MissionSpec.cs` | 플레이할 수 있는 미션의 목록(장면, 시작 자리, 다시 시작하는 곳) |
+| `Scripts/Mission/Mission.cs`, `Mission05.cs`, `Mission06.cs` | 공통 진행과 미션마다의 차례 |
+| `Scripts/Mission/FieldTalk.cs`, `RecordView.cs` | 전장에서 하는 대화, 옛 기록을 보는 화면 |
+| `Scripts/Mech/Bus.cs`, `Road.cs`, `Ward.cs` | 버스 운전, 차체와 회전 반경을 따지는 길 찾기, 지켜야 하는 대상의 내구 |
+| `Editor/Missions.cs` | 6번 장면에 임무 물건을 놓고 R-24와 옛 보행기 프리팹을 만든다 |
+
+6번에서 맵과 다르게 한 것과 임시로 둔 것이다.
+
+- 맵 생성기의 출력은 그대로 두고 `Editor/Missions.cs`가 임무 장면에서만 북서쪽 매점, 방벽 하나, 뒤 버스의 출발 자리를 옮긴다. 원래 자리로는 12.6m 버스가 시계탑을 돌지 못한다. 맵 배치를 바꾸면 이 값도 함께 본다.
+- 버스 차체는 원래 크기의 78%다.
+- 버스를 노리지 않은 적의 빗나간 탄은 버스에 35%만 피해를 준다.
+- R-24는 B2를 다시 칠하고 R-22의 머리를 단 임시 기체다. 카야의 옛 보행기는 B1을 다시 칠한 것이다. 두 기체에 있던 07소대의 흰 번호는 `Missions.cs`의 `Hide`가 옆 장갑 색으로 덧칠한다.
+- 사미라와 마르타는 그림이 없어 이름과 글만 나온다.
+
 ## GitHub에서 받기
 
 저장소 `iwonjun/ceasefire-unity`는 비공개다. 이야기와 설정은 `Docs/이야기`에 있고 `README.md`부터 읽는다.
@@ -34,7 +60,7 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 | 곳 | 들어 있는 것 |
 | --- | --- |
 | Git | 코드, 장면, 대본, 수치, C++·Python 생성기, Blender 기체와 무기, 소리, 인물 그림, 문서 |
-| Release | `Unity_Generated.zip`(생성물), `Ceasefire_Windows.zip`(실행 파일) |
+| Release | `Unity_Generated.zip`(생성물, 최신은 v0.2), `Ceasefire_Windows.zip`(실행 파일, v0.1에 있고 5번까지만 들어 있다) |
 | 올리지 않는 것 | `Art/Generated`의 Field, Mission05, Surfaces. `Tools/MapBuilder/build.sh`로 다시 만든다 |
 
 생성물을 다시 만들면 `Unity/Assets/Game/Generated` 폴더를 압축해 새 Release에 올리고, `Tools/generated_release.txt`의 태그와 SHA-256을 바꾼다. 바꾸지 않으면 새로 받는 사람에게 옛 생성물이 간다.
@@ -64,12 +90,12 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 | `City_M06`, `City_M07`, `City_End` | 6 폐허, 7 온전한 밤, 결말 | `city*.hpp` |
 | `Plant_M09`, `Plant_M12` | 9 새벽, 12 눈 내리는 밤 | `plant*.hpp` |
 
-- 맵만 있고 임무 진행은 아직 없다. 그래서 빌드 목록에 꺼진 상태로 들어 있고 실행 파일에는 담기지 않는다. 임무를 만들 때 `EditorBuildSettings`에서 켠다.
+- `City_M06` 말고는 맵만 있고 임무 진행이 없다. 그런 장면은 빌드 목록에 꺼진 상태로 들어 있고 실행 파일에는 담기지 않는다. `MissionSpec.All`에 미션을 넣으면 다시 만들 때 그 장면이 켜진다.
 - 출발점, 목표, 적이 나오는 자리, 호위 경로는 장면의 `MapMarkers`에 이름으로 들어 있다.
 - 차례로 켜지는 등은 `LampRow`가 맡는다. `Run("street", true, 0.15f)`처럼 부른다. 묶음 이름은 street(7번), alley(결말), power(8번), grid(12번), beacon·tunnel·base·road(R-4)다.
 - 움직이는 물건은 `Map/Movers` 아래에 충돌과 함께 묶여 있다. shutter와 gate(10번), sign·bus(7번), bus·bus2(6번), lever(6번·7번·결말), truck1~4(2번, 4번)다. gate(12번)는 열린 모양이고 충돌이 고정이다.
 - 비와 눈, 젖은 바닥, 쌓인 눈은 `MapWeather`가 맡는다. 지붕 밑에는 내리거나 쌓이지 않는다.
-- 카야의 옛 보행기(6번)와 파수 기체(7번)는 모델이 없어 `kaya`, `pasu` 자리만 잡아 두었다.
+- 카야의 옛 보행기(6번)는 B1을 다시 칠한 임시 모델을 `kaya` 자리에 세웠다. 파수 기체(7번)는 모델이 없어 `pasu` 자리만 잡아 두었다.
 
 ### 표면과 부품
 
@@ -131,7 +157,8 @@ RX-02, B1, R-22, R-21은 Blender로 만든 모델(`Art/Generated/Mechs_Blender`)
 | --- | --- | --- |
 | 좌석 아래 배선반 | 모양 `Tools/MapBuilder/src/wiring.hpp`, 움직임 `Scripts/Mission/WiringScene.cs` | `Tools/MapBuilder/build.sh mission05` → 다시 빌드 |
 | 배경 모양·배치 | `Tools/MapBuilder/src/mission05.hpp`, `camp_kit.hpp`, `hangar.hpp` | `Tools/MapBuilder/build.sh mission05` → 다시 빌드 |
-| 대사 | `Unity/Assets/Game/Resources/Data/mission05.json` | 다시 빌드 |
+| 대사 | `Unity/Assets/Game/Resources/Data/mission05.json`, `mission06.json` | 다시 빌드 |
+| 6번의 버스와 길막이 자리 | `Editor/Missions.cs` | `./unity.sh fields -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.Fields -field City_M06` → 다시 빌드 |
 | 적·난이도 | `Resources/Data/enemies.json` | 다시 빌드 |
 | 기체 모양 | Roblox 저장소의 `Mechs_Blender`에서 고치고 `out/<기체>.glb`, `_LOD1.glb`, `_LOD2.glb`를 `Art/Generated/Mechs_Blender`에 복사한다 | 다시 빌드 |
 | 무기 모양 | 같은 자리의 `Weapons_Blender`에서 고치고 `out/`의 GLB를 `Art/Generated/Weapons_Blender`에 복사한다 | 다시 빌드 |
@@ -155,7 +182,12 @@ RX-02, B1, R-22, R-21은 Blender로 만든 모델(`Art/Generated/Mechs_Blender`)
 ```bash
 ./unity.sh test -runTests -testPlatform EditMode -testResults "$(pwd -W)/Unity/Logs/test.xml"
 Build/Windows/Ceasefire.exe -autoplay -shots C:/원하는/폴더
+./check.sh m06 -mission 06 -speed 2 -skill 0.7
 ```
+
+`check.sh`는 게임 창을 띄우지 않고 편집기 안에서 자동 시험을 돌린다. 기록과 화면은 `Captures/<이름>`에 남는다. `-mission 05|06`은 미션, `-from plaza|west`는 다시 시작하는 곳, `-seed`는 난수, `-skill 0~1`은 시험 조종사의 실력이다. `-chain`은 결과 화면의 「다음 미션」까지 눌러 이어서 한다. 기록에는 40ms를 넘긴 프레임이 나온 때와 가장 느린 1%의 경계도 남는다. 창이 없으므로 프레임과 키보드 조작은 이것으로 확인할 수 없다.
+
+`CityTests`는 버스 두 대가 광장에서 서쪽 끝까지 벽에 닿지 않고 가는지, 길이 막혔을 때 비켜 가는지를 본다.
 
 프레임은 `Tools/FrameTest`로 잰다. 첫 줄은 옆 폴더 `CFPerf`에 사본을 두고 측정용 실행 파일을 만들고, 둘째 줄은 게임을 한 번 켜서 전장 맵 13개와 CAMP 07을 잰다(약 5분). 정비고는 `hangar,camp`로 잰다. 다른 게임이나 Unity가 끼어들면 그 맵의 값을 버리고 다시 잰다. `CFPerf`는 다 재고 나서 지워도 된다.
 
@@ -172,6 +204,8 @@ Tools/FrameTest/run.sh "$PWD/Captures/perf/last" fields,camp
 | CAMP 07, 멈춘 시점 6곳 | 196~256fps | 5.3ms |
 | CAMP 07, 실제 전투 약 40초 | 202fps | 6.2ms |
 | 전장 맵 13개, 맵마다 가장 무거운 방향 | 133~254fps | 8.0ms |
+
+6번 임무를 실제 속도로 처음부터 끝까지 돌렸을 때는 1600×900 창에서 평균 122~130fps였다. 다른 Unity나 Blender가 함께 도는 동안에는 0.05~0.8초 끊김이 여러 번 기록됐다. 게임만 켰을 때도 끊기는지는 아직 미검증이다.
 
 `FieldTests`는 전장 맵을 하나씩 열어 출발점에서 모든 임무 자리까지 걸어갈 수 있는지, 화물차와 버스와 R-7이 지나갈 폭이 있는지, 서는 자리가 벽 속이 아닌지를 본다. 맵을 고치면 함께 돌린다.
 
