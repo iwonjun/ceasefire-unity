@@ -112,7 +112,7 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 | 곳 | 들어 있는 것 |
 | --- | --- |
 | Git | 코드, 장면, 대본, 수치, C++·Python 생성기, Blender 기체와 무기, 소리, 인물 그림, 문서 |
-| Release | `Unity_Generated.zip`(생성물, 최신은 v0.2), `Ceasefire_Windows.zip`(실행 파일, v0.1에 있고 5번까지만 들어 있다) |
+| Release | `Unity_Generated.zip`(생성물, 최신은 v0.3), `Ceasefire_Windows.zip`(실행 파일, v0.1에 있고 5번까지만 들어 있다) |
 | 올리지 않는 것 | `Art/Generated`의 Field, Mission05, Surfaces. `Tools/MapBuilder/build.sh`로 다시 만든다 |
 
 생성물을 다시 만들면 `Unity/Assets/Game/Generated` 폴더를 압축해 새 Release에 올리고, `Tools/generated_release.txt`의 태그와 SHA-256을 바꾼다. 바꾸지 않으면 새로 받는 사람에게 옛 생성물이 간다.
