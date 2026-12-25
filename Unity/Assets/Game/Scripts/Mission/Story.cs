@@ -1,10 +1,13 @@
 using System.Collections.Generic;
+using System.Linq;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 namespace Ceasefire
 {
-    public sealed class Line { public string Who, Mood, Text, Act, Cam, Do; public float Wait; }
+    public sealed class Line { public string Who, Mood, Text, Act, Cam, Do; public float Wait; /// <summary>고르기의 이름과 고를 말. 없으면 보통 대사다</summary>
+        public string Pick; public List<Option> Options; }
+    public sealed class Option { public string Id, Label, Cam; public List<Line> Then; }
     public sealed class Person { public string Id, Name, Full; public Color Color; }
 
     /// <summary>미션 대본 파일. 대사는 코드가 아니라 여기에서만 고친다. 인물 이름은 모든 미션이 Data/people을 함께 쓴다.</summary>
@@ -22,7 +25,7 @@ namespace Ceasefire
         }
         public Person Who(string id) => id != null && people.TryGetValue(id, out var p) ? p : null;
         public IEnumerable<string> People => people.Keys;
-        static Line Read(JToken t) => new Line { Who = (string)t["who"], Mood = (string)t["mood"] ?? "calm", Text = (string)t["text"], Act = (string)t["act"], Cam = (string)t["cam"], Do = (string)t["do"], Wait = (float?)t["wait"] ?? 0 };
+        static Line Read(JToken t) => new Line { Who = (string)t["who"], Mood = (string)t["mood"] ?? "calm", Text = (string)t["text"], Act = (string)t["act"], Cam = (string)t["cam"], Do = (string)t["do"], Wait = (float?)t["wait"] ?? 0, Pick = (string)t["pick"], Options = t["options"] is JArray o ? o.Select(x => new Option { Id = (string)x["id"], Label = (string)x["label"], Cam = (string)x["cam"], Then = All(x["then"]) }).ToList() : null };
         static List<Line> All(JToken list) { var r = new List<Line>(); if (list != null) foreach (var t in (JArray)list) r.Add(Read(t)); return r; }
         public List<Line> Scene(string id) => All(data[id]);
         /// <summary>정비고 대화 없이 앞 미션에서 바로 이어지는지</summary>

@@ -87,12 +87,6 @@ namespace Ceasefire
         {
             now = Stage.Plaza; Radio.Say("clear1", 2, 20); hud.Big("동쪽 교차로 정리", "버스와 함께 시계탑 광장으로 갑니다", 3); hud.Goal("버스와 함께 정류장으로"); yield return new WaitForSeconds(3); yield return Drive(front.Until(Stop), back.Until(Stop + Behind));
         }
-        void Hold(Vector3 at, Quaternion look) { me.Warp(at, look); cam.Yaw = look.eulerAngles.y; cam.Pitch = -4; }
-        IEnumerator Talk(string scene, Func<Dictionary<string, HangarStage.Shot>> set, Func<string, IEnumerator> act = null)
-        {
-            float since = Time.time; Talking = true; Player.Control = Player.CanFire = false; hud.Hidden = true; hud.Point(null, ""); hud.Hint(""); Radio.Clear(); Sound.Music(null, 0); yield return FieldTalk.Run(scene, set, act); me.Bow = false; Player.Refill(); cam.Snap(); hud.Hidden = false; Player.Control = Player.CanFire = true; Talking = false; began += Time.time - since; /* 읽는 시간은 기록에 넣지 않는다 */ StartCoroutine(Game.Shade(0, 0.8f));
-        }
-        static HangarStage.Shot Cut(Transform t, Vector3 from, Vector3 to, float fov, Vector3 drift) => new HangarStage.Shot(t.TransformPoint(from), t.TransformPoint(to), fov, t.TransformDirection(drift));
 
         IEnumerator Meet()
         {

@@ -9,8 +9,8 @@ namespace Ceasefire
         public string Id, Name;
         // 길이는 미터로 바꿔 둔다. 각도(Spread, Arc)는 도, 시간은 초
         public float Damage, Interval, Cooldown, Heat, Range, Spread, BoostSpread, Arc, Speed, Life, Radius, Splash, Turn, Drop, Cooling;
-        public float LungeSpeed, LungeTime, BoostBlock, FalloffStart, FalloffMin;
-        public int Count = 1;
+        public float LungeSpeed, LungeTime, BoostBlock, FalloffStart, FalloffMin, Reload;
+        public int Count = 1, Mag, Packs;
     }
     public sealed class EnemySpec
     {
@@ -26,6 +26,8 @@ namespace Ceasefire
     public static class Balance
     {
         const float U = Rbx.Unit;
+        /// <summary>B1은 표의 기본값 그대로다. B2보다 튼튼하고 느리다</summary>
+        public static float B1HP, B1Walk, B1Boost;
         public static float PlayerHP, Armor, Walk, Boost, Jump, RegenDelay, RegenRate;
         public static float DashSpeed, DashTime, DashCost, DashCooldown, DashDamage, DashGuard, DashFov;
         public static float EnMax, EnBoost, EnHover, EnJump, EnRegen, EnDelay, EnReuse, HoverRise;
@@ -42,6 +44,8 @@ namespace Ceasefire
         public static readonly Dictionary<string, EnemySpec> Enemies = new Dictionary<string, EnemySpec>();
         public static readonly List<DifficultySpec> Difficulties = new List<DifficultySpec>();
         public static Dictionary<string, float> PlayerParts;
+        /// <summary>파수 연결기의 수치. 길이는 미터다</summary>
+        public static JObject Pasu; public static float PasuOf(string key) => (float)Pasu[key];
         public static float FieldRegenLimit, RepairRate, PartRepairRate, GeneratorHP, BusHP;
         public static float AllyDamage, AllyInterval, AllyFocusInterval, AllyFocusTime, AllyFocusCooldown, AllyRange;
 
@@ -57,6 +61,7 @@ namespace Ceasefire
             var weight = JObject.Parse(Resources.Load<TextAsset>("Data/weight").text); float G(string path) => (float)weight.SelectToken(path, true);
             PlayerHP = N("Mech.MaxHP") * N("B2.HP"); Armor = N("B2.ArmorR08");
             Walk = N("Mech.WalkSpeed") * N("B2.Walk") * U * G("Speed.Walk"); Boost = N("Mech.BoostSpeed") * N("B2.Boost") * U * G("Speed.Boost"); Jump = Mathf.Sqrt(2 * G("Air.Gravity") * G("Air.JumpHeight"));
+            B1HP = N("Mech.MaxHP"); B1Walk = N("Mech.WalkSpeed") * U * G("Speed.Walk"); B1Boost = N("Mech.BoostSpeed") * U * G("Speed.Boost");
             RegenDelay = N("Mech.RegenDelay"); RegenRate = N("Mech.RegenRate");
             DashSpeed = G("Dash.Speed"); DashTime = G("Dash.Time"); DashCost = N("Dash.Cost"); DashCooldown = G("Dash.Cooldown");
             DashDamage = N("Dash.DamageMult"); DashGuard = N("Dash.Guard"); DashFov = N("Dash.FOVKick");
@@ -79,9 +84,10 @@ namespace Ceasefire
                     Id = p.Name, Name = (string)p.Value["Name"], Damage = W("Damage"), Interval = W("Interval"), Cooldown = W("Cooldown"), Heat = W("Heat"),
                     Range = W("Range") * U, Spread = W("Spread"), BoostSpread = W("BoostSpread"), Arc = W("Arc"), Speed = W("Speed") * U, Life = W("Life"), Radius = W("Radius") * U,
                     Splash = W("Splash"), Turn = W("Turn"), Drop = W("Drop") * U, Cooling = W("Cooling"), LungeSpeed = W("LungeSpeed") * U, LungeTime = W("LungeTime"),
-                    BoostBlock = W("BoostBlock"), FalloffStart = W("FalloffStart") * U, FalloffMin = W("FalloffMin", 1), Count = Mathf.Max(1, (int)W("Count", W("Pellets", 1))),
+                    BoostBlock = W("BoostBlock"), FalloffStart = W("FalloffStart") * U, FalloffMin = W("FalloffMin", 1), Count = Mathf.Max(1, (int)W("Count", W("Pellets", 1))), Mag = (int)W("Mag"), Packs = (int)W("Packs"), Reload = W("Reload"),
                 };
             }
+            Pasu = (JObject)e["Pasu"];
             foreach (var id in new[] { "R21", "R22", "R24" })
             {
                 var o = (JObject)e[id];

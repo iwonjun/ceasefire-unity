@@ -9,6 +9,12 @@
  "R24": { "Name": "R-24 빔 기체", "HP": 760, "Walk": 22, "Boost": 48, "Keep": 84, "React": 0.5, "Error": 1.0,
    "Parts": { "Head": 0.2, "ArmL": 0.32, "ArmR": 0.42, "Legs": 0.42 },
    "BeamTell": 1.35, "BeamDamage": 165, "BeamRest": 4.4, "VentTime": 3.0, "VentWeak": 1.9, "Guard": 0.85 },
+ "Pasu": {
+  "_주석": "8번 미션의 파수 연결기(B1-P). 거리는 미터. 세 발의 간격은 mission06.json의 record.gap을 그대로 쓴다. Core는 난이도마다 조종석이 견디는 피해(이야기, 보통, 어려움)",
+  "Dome": 200, "Arm": 230, "Legs": 420, "Core": [450, 300, 170],
+  "Walk": 3.2, "Aim": 1.7, "Freeze": 0.24, "Rest": 0.5, "Track": 15, "Spread": 0.35, "Damage": 52,
+  "LastAim": 2.6, "LastDamage": 30, "Doom": 3.0, "Hold": 90
+ },
  "Player": { "Parts": { "Head": 0.3, "ArmL": 0.36, "ArmR": 0.42, "Legs": 0.62 }, "FieldRegenLimit": 0.35, "RepairRate": 95, "PartRepairRate": 60 },
  "Generator": { "HP": 2600 },
  "Bus": { "HP": 1500 },

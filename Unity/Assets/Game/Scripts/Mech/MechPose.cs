@@ -68,7 +68,7 @@ namespace Ceasefire
         void Measure()
         {
             if (rig.Muzzle && rig["WristR"] && rig.Muzzle.IsChildOf(rig["WristR"]) && Vector3.Distance(rig.Muzzle.position, rig["WristR"].position) > 1.5f) carry = CarryElbow;
-            if (rig["WristL"] && rig["WristL"].Find("Blade")) hold = BladeWrist;
+            Grip();
             if (!rig["KneeL"] || !rig["AnkleL"]) return; Vector3 thigh = rig["KneeL"].localPosition / Unit, shin = rig["AnkleL"].localPosition / Unit; Bounds foot = Shape("AnkleL"), leg = Shape("KneeL");
             float Drop(Quaternion q, Vector3 v) => -(q * v).y; float sole = -foot.min.y, front = Drop(Rx(KneelHip), thigh), back = Drop(Rx(KneelBack), thigh), stand = Drop(Quaternion.identity, thigh + shin) + sole;
             // 뒷무릎의 앞판이 바닥에 닿을 만큼 앞 정강이를 기울여 몸을 낮춘다
@@ -112,6 +112,8 @@ namespace Ceasefire
             if (heavy) { Impulse("BodyZ", 0.75f); Impulse("Land", 0.45f); }
         }
         public void Flinch(bool heavy) { Impulse("BodyP", heavy ? 0.2f : 0.03f); Impulse("BodyR", (UnityEngine.Random.value < 0.5f ? -1 : 1) * (heavy ? 0.14f : 0.02f)); if (heavy) { Impulse("BodyZ", 0.45f); Impulse("Land", 0.25f); } }
+        /// <summary>왼손에 칼이 있으면 손목을 숙여 든다. 칼을 나중에 쥐여 주면 다시 부른다</summary>
+        public void Grip() { if (rig["WristL"] && rig["WristL"].Find("Blade")) hold = BladeWrist; }
         public void Slash() { swingKind = Now - swingAt < SwingEnd + 1.2f && swingKind == 0 ? 1 : 0; swingAt = Now; }
 
         float Follow(string name, float target, float dt)

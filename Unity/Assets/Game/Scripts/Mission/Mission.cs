@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,6 +16,9 @@ namespace Ceasefire
         public abstract string StageName { get; } protected abstract bool Fighting { get; } protected abstract string MechTip { get; }
         /// <summary>지금 가야 할 곳과, 적이 있어도 먼저 가야 하는지. 자동 시험이 쓴다</summary>
         public virtual Vector3? Errand => null; public virtual bool Urgent => false; public virtual bool CanUse => false;
+        /// <summary>적 목록에 없는 상대를 쏠 때 겨눌 곳. 쏘면 안 되는 때는 null</summary>
+        public virtual Vector3? Mark => null; /// <summary>적이 있든 없든 여기에 서 있는다. 자동 시험이 쓴다</summary>
+        public virtual Vector3? Stand => null;
         /// <summary>싸움이 없는 미션에서 지금 손으로 할 일(크레인 따위). 자동 시험이 쓴다</summary>
         public virtual GameInput.State? Hands => null; /// <summary>카야가 탄 기체. 장면이 준비되기 전에는 null</summary>
         public Mech Kaya => me;
@@ -23,7 +27,7 @@ namespace Ceasefire
         public float Guarded => Ward.All.Count == 0 ? 1 : Ward.All.Min(w => w.Ratio);
 
         protected MapMarkers marks; protected Hud hud; protected AllyPilot ally; protected Mech me; protected CameraRig cam; protected float began, baseTime; protected int lastHeat, heatAtDown; protected bool enemySeen, finishedByMe;
-        int maxHeat, overheats, hotShots, shots, legs, weak; protected static float carriedTime; static Game.Report carried;
+        int maxHeat, overheats, hotShots, shots, legs, weak, reloads; protected static float carriedTime; static Game.Report carried;
         protected bool Alive => !Lost; protected static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
 
         protected virtual void Awake() { I = this; Balance.Load(); }
@@ -33,18 +37,32 @@ namespace Ceasefire
         protected void Enter(Vector3 at, Quaternion look, bool fresh)
         {
             Radio = gameObject.AddComponent<Radio>(); hud = Hud.Create(); hud.Radio = Radio; foreach (var w in Ward.All) hud.Wards.Add(w);
-            var body = Instantiate(GameAssets.Prefab("RX02"), at, look); body.name = "RX02"; me = body.AddComponent<Mech>(); Player = body.AddComponent<PlayerPilot>();
-            if (fresh) { carriedTime = 0; carried = default; } baseTime = carriedTime; maxHeat = carried.MaxHeat; overheats = carried.Overheats; hotShots = carried.Hot; shots = carried.Shots; legs = carried.Legs; weak = carried.Weak;
+            string ride = MissionSpec.OnB1 ? "B1" : "RX02"; var body = Instantiate(GameAssets.Prefab(ride), at, look); body.name = ride; me = body.AddComponent<Mech>(); Player = body.AddComponent<PlayerPilot>();
+            if (fresh) { carriedTime = 0; carried = default; } baseTime = carriedTime; maxHeat = carried.MaxHeat; overheats = carried.Overheats; hotShots = carried.Hot; shots = carried.Shots; legs = carried.Legs; weak = carried.Weak; reloads = carried.Reloads;
         }
         /// <summary>싸움이 없는 미션: 목표와 무전만 있는 화면을 놓는다</summary>
         protected void Quiet(Mech body) { Radio = gameObject.AddComponent<Radio>(); hud = Hud.Create(true); hud.Radio = Radio; me = body; }
         protected void View(float yaw) { cam = Camera.main.gameObject.AddComponent<CameraRig>(); cam.Target = me; cam.Yaw = yaw; cam.Snap(); Hook(); Game.Mouse(false); }
         protected void Carry() { carriedTime = baseTime + Time.time - began; carried = Report(); }
-        protected Game.Report Report() => new Game.Report { MaxHeat = maxHeat, Overheats = overheats, Hot = hotShots, Shots = shots, Legs = legs, Weak = weak };
+        protected Game.Report Report() => new Game.Report { MaxHeat = maxHeat, Overheats = overheats, Hot = hotShots, Shots = shots, Legs = legs, Weak = weak, Reloads = reloads, B1 = Player && Player.B1 };
         protected void Record() { Game.Last = Report(); Game.Last.Time = baseTime + Time.time - began; Game.Last.HP = me.HP / me.MaxHP; Game.Last.Tries = Game.Tries; Game.Last.Guarded = Ward.All.Select(w => (w.Label, $"{Mathf.RoundToInt(w.Ratio * 100)}%")).ToArray(); Settings.Save.Finish(Game.Mission, Game.Last.Time); Settings.SaveProgress(); }
         protected IEnumerator Lose(string radio, string why, string tip)
         {
             if (Over) yield break; Lost = true; Game.Tries++; Radio.Clear(); Radio.Say(radio, 9); Sound.Music(null, 0); Player.Control = false; Time.timeScale = 0.4f; yield return new WaitForSecondsRealtime(1.4f); Time.timeScale = 1; yield return new WaitForSeconds(2.2f); hud.Hidden = true; Menus.Failed(why, tip);
+        }
+
+        /// <summary>싸움터 안의 대화. last면 화면을 다시 밝히지 않는다</summary>
+        protected IEnumerator Talk(string scene, Func<Dictionary<string, HangarStage.Shot>> set, Func<string, IEnumerator> act = null, bool last = false)
+        {
+            float since = Time.time; Talking = true; Player.Control = Player.CanFire = false; hud.Hidden = true; hud.Point(null, ""); hud.Hint(""); Radio.Clear(); Sound.Music(null, 0); yield return FieldTalk.Run(scene, set, act); if (last) { Talking = false; yield break; }
+            me.Bow = false; Player.Refill(); cam.Snap(); hud.Hidden = false; Player.Control = Player.CanFire = true; Talking = false; began += Time.time - since; /* 읽는 시간은 기록에 넣지 않는다 */ StartCoroutine(Game.Shade(0, 0.8f));
+        }
+        protected void Hold(Vector3 at, Quaternion look) { me.Warp(at, look); cam.Yaw = look.eulerAngles.y; cam.Pitch = -4; }
+        protected static HangarStage.Shot Cut(Transform t, Vector3 from, Vector3 to, float fov, Vector3 drift) => new HangarStage.Shot(t.TransformPoint(from), t.TransformPoint(to), fov, t.TransformDirection(drift));
+        /// <summary>소리도 말도 없이 끝난다</summary>
+        protected IEnumerator Dark(string why, string tip)
+        {
+            if (Over) yield break; Lost = true; Game.Tries++; Radio.Clear(); Player.Control = false; hud.Hidden = true; Sound.Music(null, 0); AudioListener.pause = true; yield return Game.Shade(1, 0.05f); yield return new WaitForSecondsRealtime(2.6f); AudioListener.pause = false; Menus.Failed(why, tip); yield return Game.Shade(0, 1.2f);
         }
 
         // ------------------------------------------------------------ 상황에 맞는 무전. 그 미션 대본에 없는 말은 Radio가 넘긴다
@@ -76,12 +94,13 @@ namespace Ceasefire
                 if (percent >= 50 && percent < 70) Radio.Say("hot", 2, 2.5f, false, Fill("heat", percent.ToString())); if (percent >= 80) Radio.Say("vent", 2, 5);
             };
             heat.OnOverheat += () => { overheats++; if (!Fighting) return; Radio.Say("vent", 2, 5); hud.Hint($"과열 — {GameInput.Key("vent")} 방열판을 열거나 {GameInput.Key("coolant")} 냉각 탱크를 쓴다", 4); };
+            Player.OnReload += () => reloads++; Player.OnEmpty += () => { if (Fighting) Radio.Say("empty", 1, 3); };
             heat.OnVentEnd += () => { if (Fighting && heat.Value < 5) Radio.Say("vented", 1, 6, false, Fill("last", lastHeat.ToString())); };
             Player.OnDash += () => { if (enemySeen) Radio.Say("fast", 1, 2); };
             Player.OnFocus += m => { if (!ally) return; if (m && ally.Order(m)) { Radio.Say("focus", 1, 2); Sound.Ui("radio", 0.6f); hud.Focus(); } else if (m && ally.FocusReady < 1 && !ally.FocusOn) { if (!Radio.Busy) Radio.Say("focusWait", 0, 1); Sound.Ui("ui_move"); } };
             me.OnHurt += (d, z, a) => { hud.HurtFrom(d.From ? d.From.transform.position : d.Point); if (Radio.Said("hot")) Radio.Say("graze", 1, 3); if (me.HP < me.MaxHP * 0.32f && !Lost) Radio.Say("lowHP", 2, 3); };
             me.OnBreak += (z, d) => { if (z == Zone.Legs) { Radio.Say("legLost", 3, 4, true); if (ally) ally.Order(d.From); } else if (z != Zone.Head) Radio.Say("armLost", 3, 4); };
-            me.OnStop += d => StartCoroutine(Lose("failMech", "RX-02 정지", MechTip));
+            me.OnStop += d => StartCoroutine(Lose("failMech", $"{me.Label} 정지", MechTip));
         }
         protected virtual void Update()
         {

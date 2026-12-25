@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Ceasefire
 {
-    /// <summary>카야가 모는 B2. 입력을 받아 움직이고, 열을 쓰고, 쏜다.</summary>
+    /// <summary>카야가 모는 기체. B2는 빔을 쓰고 열을 식힌다. B1은 실탄을 쓰고 탄창을 간다. 움직이는 법은 같다.</summary>
     public sealed class PlayerPilot : MonoBehaviour
     {
         public static PlayerPilot I { get; private set; }
@@ -11,7 +11,9 @@ namespace Ceasefire
         public float EN { get; private set; }
         public bool Drained { get; private set; }
         public bool Control = true, CanFire = true;
-        public float RifleReady => Ready(rifleAt); public float SaberReady => Ready(saberAt, "BeamSaber"); public float PodReady => Ready(podAt, "BeamPod"); public float CoolantReady => Ready(coolAt, "Coolant");
+        public float RifleReady => Ready(rifleAt); public float SaberReady => Ready(saberAt, B1 ? "Blade" : "BeamSaber"); public float PodReady => Ready(podAt, "BeamPod"); public float CoolantReady => Ready(coolAt, "Coolant");
+        /// <summary>B1을 몬다. 탄창에 남은 탄과 갈아 끼운 정도(0~1)</summary>
+        public bool B1 { get; private set; } public int Rounds { get; private set; } public int Mag => rifle.Mag; public bool Reloading => reloadAt > 0; public float Loaded => Reloading ? 1 - (reloadAt - Time.time) / rifle.Reload : 1; public event Action OnEmpty, OnReload; float reloadAt;
         public bool InRepair { get; private set; }
         public bool LockWarning => Time.time < warnUntil; public Vector3 WarnFrom { get; private set; }
 
@@ -24,8 +26,9 @@ namespace Ceasefire
 
         void Awake()
         {
-            I = this; Mech = GetComponent<Mech>(); rifle = Balance.Weapons["BeamRifle"]; saber = Balance.Weapons["BeamSaber"]; pod = Balance.Weapons["BeamPod"]; coolant = Balance.Weapons["Coolant"];
+            I = this; Mech = GetComponent<Mech>(); B1 = !Mech.Rig.IsB2; if (B1) Knife(); rifle = Balance.Weapons[B1 ? "Marksman" : "BeamRifle"]; Rounds = rifle.Mag; saber = Balance.Weapons[B1 ? "Blade" : "BeamSaber"]; pod = Balance.Weapons["BeamPod"]; coolant = Balance.Weapons["Coolant"];
             Mech.Setup("RX-02", false, Balance.PlayerHP, Balance.PlayerParts); Mech.Armor = Balance.Armor; Mech.WalkSpeed = Balance.Walk; Mech.BoostSpeed = Balance.Boost; Mech.TurnRate = Balance.Weight.TurnSpeed; Mech.TurnTime = Balance.Weight.TurnTime; EN = Balance.EnMax;
+            if (B1) { Mech.Setup("B1", false, Balance.B1HP, Balance.PlayerParts); Mech.Armor = 1; Mech.WalkSpeed = Balance.B1Walk; Mech.BoostSpeed = Balance.B1Boost; }
             Mech.TakenScale = Settings.Difficulty.Taken;
             Mech.Pose.OnStep = () => { Sound.At("step_" + UnityEngine.Random.Range(1, 4), transform.position, 0.95f); CameraRig.I?.Dip(0.075f); CameraRig.Bump(0.09f); Fx.Step(Mech.Rig, 1); };
             Mech.Pose.OnLand = k => { Sound.At("land", transform.position, 0.65f + k * 0.5f); CameraRig.I?.Dip(0.25f + k * 0.6f); CameraRig.Bump(0.28f + k * 0.5f); Fx.Slam(transform.position, 0.8f + 1.2f * k); };
@@ -38,8 +41,14 @@ namespace Ceasefire
             ventGlow = new GameObject("VentGlow").AddComponent<Light>(); ventGlow.transform.SetParent(Mech.Rig["Back"], false); ventGlow.transform.localPosition = new Vector3(0, 0.2f, -1.1f); ventGlow.type = LightType.Point; ventGlow.range = 9; ventGlow.color = new Color(1, 0.35f, 0.2f); ventGlow.intensity = 0;
         }
         void OnDestroy() { if (I == this) I = null; }
+        /// <summary>B1의 왼손에 R-21과 같은 규격의 칼을 쥐여 준다</summary>
+        void Knife()
+        {
+            var to = Mech.Rig["WristL"]; var from = GameAssets.Prefab("R21").GetComponent<MechRig>()["WristL"].Find("Blade"); if (!to || !from || to.Find("Blade")) return; var k = Instantiate(from.gameObject, to); k.name = "Blade"; k.transform.localPosition = Mech.Rig.HandL ? Mech.Rig.HandL.localPosition : from.localPosition; k.transform.localRotation = from.localRotation; Mech.Pose.Grip();
+        }
+        void Reload() { if (Reloading || Rounds >= rifle.Mag) return; reloadAt = Time.time + rifle.Reload; Sound.At("vent_open", Mech.Center, 0.55f, 1.35f); OnReload?.Invoke(); }
         public void Warn(Vector3 from) { if (Time.time > warnUntil) Sound.Ui("lock", 0.8f); warnUntil = Time.time + 0.25f; WarnFrom = from; }
-        public void Refill() { EN = Balance.EnMax; Drained = false; Mech.Heat.Reset(); rifleAt = saberAt = podAt = coolAt = 0; }
+        public void Refill() { EN = Balance.EnMax; Drained = false; Mech.Heat.Reset(); rifleAt = saberAt = podAt = coolAt = reloadAt = 0; Rounds = rifle.Mag; }
 
         void Update()
         {
@@ -64,14 +73,16 @@ namespace Ceasefire
             // 무기
             bool armed = CanFire && !Mech.Stopped;
             holdFire = s.Fire ? holdFire + dt : 0;
-            if (s.Vent && armed) heat.Vent(!heat.Venting);
+            if (Reloading && Time.time >= reloadAt) { reloadAt = 0; Rounds = rifle.Mag; Sound.At("vent_close", Mech.Center, 0.6f, 1.3f); }
+            if (B1 && armed && (s.Vent || Rounds == 0)) Reload();
+            if (s.Vent && armed && !B1) heat.Vent(!heat.Venting);
             if (s.Fire && armed && heat.Venting && holdFire < dt * 1.5f) heat.Vent(false); // 쏘려고 누르면 방열판을 닫는다
             bool turned = Mech.TurnLeft <= Balance.Weight.FireAngle; if (s.Fire && !turned) lateFire = Time.time + 0.5f; // 몸이 덜 돌았으면 돌 때까지 기다렸다가 쏜다
-            if ((s.Fire || Time.time < lateFire) && turned && armed && heat.CanFire && Time.time >= rifleAt && !Mech.Broken(Zone.ArmR)) { lateFire = 0; FireRifle(); }
+            if ((s.Fire || Time.time < lateFire) && turned && armed && heat.CanFire && Time.time >= rifleAt && !Mech.Broken(Zone.ArmR)) { if (!B1) { lateFire = 0; FireRifle(); } else if (Rounds > 0 && !Reloading) { lateFire = 0; FireMarksman(); } }
             if (s.Saber && armed && heat.CanFire && Time.time >= saberAt && !Mech.Broken(Zone.ArmL)) StartSlash();
-            if (slashAt >= 0 && !slashed && Time.time >= slashAt) { slashed = true; Shots.Slash(Mech, saber.Range, saber.Arc, saber.Damage * Balance.BeamPower * slashPower); }
-            if (s.Pod && armed && heat.CanFire && Time.time >= podAt) FirePod();
-            if (s.Coolant && armed && Time.time >= coolAt && heat.Value > 5) { coolAt = Time.time + coolant.Cooldown; heat.Cool(coolant.Cooling); Sound.At("coolant", Mech.Center, 0.9f); for (int i = 0; i < 14; i++) Fx.Steam(Mech.Center + Vector3.up, UnityEngine.Random.onUnitSphere, 1); }
+            if (slashAt >= 0 && !slashed && Time.time >= slashAt) { slashed = true; Shots.Slash(Mech, saber.Range, saber.Arc, saber.Damage * (B1 ? 1 : Balance.BeamPower * slashPower)); }
+            if (s.Pod && !B1 && armed && heat.CanFire && Time.time >= podAt) FirePod();
+            if (s.Coolant && !B1 && armed && Time.time >= coolAt && heat.Value > 5) { coolAt = Time.time + coolant.Cooldown; heat.Cool(coolant.Cooling); Sound.At("coolant", Mech.Center, 0.9f); for (int i = 0; i < 14; i++) Fx.Steam(Mech.Center + Vector3.up, UnityEngine.Random.onUnitSphere, 1); }
             if (s.Focus && cam && cam.AimAt && cam.AimAt.Owner.Hostile && !cam.AimAt.Owner.Stopped) OnFocus?.Invoke(cam.AimAt.Owner); else if (s.Focus) OnFocus?.Invoke(null);
             Mech.Pose.Aiming = !Mech.Broken(Zone.ArmR) && !Mech.Stopped && (CanFire || Control);
 
@@ -102,6 +113,12 @@ namespace Ceasefire
             foreach (var v in new[] { Mech.Rig["VentL"], Mech.Rig["VentR"] }) if (v) for (int i = 0; i < 3; i++) Fx.Steam(v.position + v.up * 0.4f, Vector3.up * 0.6f - transform.forward, 1); // 쏠 때마다 열이 샌다
             OnShot?.Invoke(Mech.Heat.Percent, power);
         }
+        void FireMarksman()
+        {
+            rifleAt = Time.time + rifle.Interval; Rounds--; var from = Mech.Rig.Muzzle.position; var dir = Shots.Scatter(Aim(from), Mech.Boosting || !Mech.Grounded || Mech.Broken(Zone.Head) ? rifle.BoostSpread : rifle.Spread);
+            Shots.Beam(Mech, from, dir, rifle, rifle.Damage, Fx.Style.Bullet, false); Fx.Muzzle(from, dir, Fx.Style.Bullet); Sound.At("gun_fire", from, 0.9f, 0.8f); Mech.Pose.Fire("Marksman"); CameraRig.I?.Kick(0.7f); CameraRig.I?.Push(0.25f); CameraRig.Bump(0.14f); if (Mech.Grounded && !Mech.Boosting) Mech.Shove(-new Vector3(dir.x, 0, dir.z) * Balance.Weight.Recoil * 0.35f);
+            OnShot?.Invoke(0, 1); if (Rounds == 0) { OnEmpty?.Invoke(); Reload(); }
+        }
         Vector3 Aim(Vector3 from)
         {
             var d = Mech.AimPoint - from; // 총구가 조준점을 지나칠 만큼 가까우면 몸이 보는 쪽으로 쏜다
@@ -109,7 +126,7 @@ namespace Ceasefire
         }
         void StartSlash()
         {
-            saberAt = Time.time + saber.Cooldown; slashPower = Mech.Heat.Fire(saber.Heat); slashAt = Time.time + MechPose.SwingWind + 0.07f; slashed = false;
+            saberAt = Time.time + saber.Cooldown; slashPower = B1 ? 1 : Mech.Heat.Fire(saber.Heat); slashAt = Time.time + MechPose.SwingWind + 0.07f; slashed = false;
             var to = transform.forward; var a = CameraRig.I ? CameraRig.I.AimAt : null; if (a && Vector3.Distance(a.Owner.transform.position, transform.position) < 22) to = a.Owner.transform.position - transform.position;
             Mech.Lunge(to, saber.LungeSpeed, saber.LungeTime, 0.1f); Mech.Pose.Slash(); Sound.At("saber_swing", Mech.Center, 1); CameraRig.I?.Push(-0.4f); CameraRig.Bump(0.16f); OnShot?.Invoke(Mech.Heat.Percent, slashPower);
         }

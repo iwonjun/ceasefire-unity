@@ -37,10 +37,28 @@ namespace Ceasefire
             {
                 if (l.Cam != null) { cam = l.Cam; OnCamera?.Invoke(l.Cam); }
                 if (l.Do != null) { if (!Skipped) { yield return FadeTo(0, 0.2f); yield return OnAction?.Invoke(l.Do); yield return FadeTo(1, 0.2f); } continue; }
+                if (Skipped && l.Pick == "ride") Skipped = false; // 넘기더라도 탈 기체는 고르게 한다
                 if (Skipped) continue;
-                yield return Show(l);
+                yield return Show(l); if (l.Options == null || Skipped) continue;
+                yield return Choose(l); foreach (var t in l.Options[Picked].Then) { if (t.Cam != null) { cam = t.Cam; OnCamera?.Invoke(cam); } if (!Skipped) yield return Show(t); }
             }
             yield return FadeTo(0, 0.35f); Playing = false;
+        }
+        /// <summary>마지막에 고른 번호</summary>
+        public int Picked { get; private set; } public Action<string, string> OnPick; public static int BotPick;
+        /// <summary>고르기. 줄거리는 같고 다음 한두 줄만 달라진다. 가리키는 동안 그 답의 카메라를 보여 준다</summary>
+        IEnumerator Choose(Line l)
+        {
+            var c = Ui.Canvas("ChoiceCanvas", 25, true); c.transform.SetParent(transform); int done = -1, seen = -1; var list = new List<Button>(); float top = 70 + (l.Options.Count - 1) * 36;
+            for (int i = 0; i < l.Options.Count; i++) { int k = i; list.Add(Ui.Button(c.transform, l.Options[i].Label, new Vector2(0.5f, 0.5f), new Vector2(430, top - i * 72), new Vector2(820, 60), () => done = k, 27)); }
+            for (int i = 0; i < list.Count; i++) { var n = list[i].navigation; n.mode = Navigation.Mode.Explicit; n.selectOnUp = list[(i + list.Count - 1) % list.Count]; n.selectOnDown = list[(i + 1) % list.Count]; list[i].navigation = n; }
+            hint.text = "위아래로 고르고 눌러서 정한다"; Game.Mouse(true); yield return null; UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null); list[0].Select();
+            while (done < 0)
+            {
+                var on = UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject; int at = list.FindIndex(b => b.gameObject == on); if (at < 0) { list[Mathf.Max(0, seen)].Select(); at = Mathf.Max(0, seen); }
+                if (at != seen) { seen = at; if (l.Options[at].Cam != null) { cam = l.Options[at].Cam; OnCamera?.Invoke(cam); } } if (GameInput.Bot && GameInput.Next) done = Mathf.Min(l.Pick == "ride" ? BotPick : 0, list.Count - 1); yield return null;
+            }
+            Picked = done; Game.Mouse(false); Destroy(c.gameObject); OnPick?.Invoke(l.Pick, l.Options[done].Id); yield return null;
         }
         /// <summary>장면 연출 중에 같은 자리에 한 줄만 띄운다. 그림 없이 이름과 말, 누를 단추만 보인다</summary>
         public void Prompt(string who, string text, string key)
@@ -71,7 +89,7 @@ namespace Ceasefire
                 if (GameInput.Next) { shown = t.Length; body.text = t; yield return null; break; }
                 if (Skip()) yield break; yield return null;
             }
-            body.text = t; while (!GameInput.Next) { if (Skip()) yield break; yield return null; }
+            body.text = t; if (l.Options != null) { yield return null; yield break; } while (!GameInput.Next) { if (Skip()) yield break; yield return null; }
             Sound.Ui("ui_move", 0.7f); yield return null;
         }
         bool Skip()

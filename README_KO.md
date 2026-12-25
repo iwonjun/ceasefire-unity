@@ -1,6 +1,6 @@
 # 정전 (Ceasefire) — 첫 플레이 조각
 
-5번 「남의 기체」, 6번 「돌아온 도시」, 7번 「10월의 밤」을 이어서 하는 Windows용 Unity 프로젝트다. 12개 미션 가운데 셋이고 완성된 게임이 아니다. 7번은 만들기와 편집기 시험까지만 했고 게임에서 돌려 본 적은 없다(미검증).
+5번 「남의 기체」, 6번 「돌아온 도시」, 7번 「10월의 밤」, 8번 「파수」를 이어서 하는 Windows용 Unity 프로젝트다. 12개 미션 가운데 넷이고 완성된 게임이 아니다. 7번과 8번은 창 없는 자동 시험으로 끝까지 돌려 보았다. 실제 게임 창에서 사람이 해 본 적은 없다(손맛, 소리, 프레임은 미검증).
 Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않고 복사해 썼다.
 
 ## 실행
@@ -28,6 +28,7 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 | 05 「남의 기체」 | 비 오는 밤, CAMP 07의 발전기를 지킨다 | 처음, 2차 교전 |
 | 06 「돌아온 도시」 | C-7 광장을 확보하고, 카야의 옛 보행기에서 기록을 꺼낸 뒤, 버스 두 대를 서쪽 교차로 너머까지 지킨다 | 처음, 시계탑 광장, 서쪽 교차로 |
 | 07 「10월의 밤」 | 3년 전, 카야의 복구 보행기를 운전석에서 몰고 버스를 변전소 앞까지 이끈 뒤 스위치를 올린다. 싸움과 실패가 없다 | 처음, 변전소 |
+| 08 「파수」 | B1과 B2 가운데 골라 타고 피란민 행렬과 함께 걷는다. 불이 일찍 켜져 깨어난 파수 셋 앞에서 90초를 버틴다. 안에 아군이 타고 있어 머리와 팔만 쏜다 | 처음, 불이 켜진 뒤 |
 
 5번을 끝내면 결과 화면의 「다음 미션」으로 이어진다. 제목의 「미션 고르기」에서는 대화부터 또는 전투부터 고를 수 있다. 6번의 화면은 `Docs/미션06_화면.jpg`에 있다.
 
@@ -66,6 +67,37 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 - 파수는 B1의 몸에 육각판을 붙인 둥근 머리를 얹은 임시 모습이다. 진짜 모델(B1-P)이 아니다.
 - 어머니와 파벨의 보행기는 6번의 옛 보행기와 같은 모델이다. 오르한과 마노는 사람 모형이 없어 등불과 목소리만 있다.
 - 어머니, 파벨, 오르한, 마노, 파수는 그림이 없어 이름과 글만 나온다. 종, 변압기, 함성, 숨소리, 망치는 합성한 임시 음이다.
+
+### 8번 「파수」
+
+출격 전에 마르타에게 기체를 고른다. 「미션 고르기」에서는 `B1로 출격`, `B2로 출격`으로 바로 시작한다. 화면은 `Docs/미션08_화면.jpg`에 있다. 창 없는 자동 시험과 편집기에서 찍은 것이다.
+
+| | B2 | B1 |
+| --- | --- | --- |
+| 무기 | 빔 라이플, 빔 세이버, 확산 빔 포드 | 마크스맨(탄 10발), 블레이드 |
+| 관리할 것 | 열. R로 방열판을 연다 | 탄창. R로 갈고, 비면 저절로 간다 |
+| 몸 | 내구 675, 빠르다 | 내구 900, 느리다 |
+
+- 파수는 세 발을 1.2초 간격(6번 봉인 기록과 같은 값)으로 쏘고 나서야 조준을 고친다. 둥근 머리나 총 든 오른팔이 부서지면 멈춘다. 다리는 부숴도 앉아서 쏜다.
+- 지는 경우는 셋이다: 조종석(몸통)을 여러 번 맞혔을 때, 파수의 눈앞에서 벗어나 행렬이 맞았을 때, 내 기체가 멈췄을 때.
+- 56초까지 앞의 두 기를 못 멈추면 세아가 남은 기체의 팔을 쏜다. 마지막 한 기는 사람들 앞에 있어 쏠 수 없고 막아서야 한다.
+
+| 8번의 파일 | 하는 일 |
+| --- | --- |
+| `Resources/Data/mission08.json` | 대사와 무전. `pick`과 `options`가 고르기다 |
+| `Scripts/Mission/Mission08.cs`, `Crowd.cs` | 미션의 차례, 등불을 든 행렬 |
+| `Scripts/Mech/PasuPilot.cs` | 파수의 조준과 사격. 수치는 `enemies.json`의 `Pasu` |
+| `Scripts/Mech/PlayerPilot.cs` | B1과 B2를 모두 몬다 |
+| `Editor/PasuMission.cs` | `Factory_M08`에 파수, 행렬, 지휘 트럭을 놓는다 |
+
+임시로 둔 것과 대본과 다른 것이다.
+
+- 피란민은 외투를 두른 윤곽 18명이다. 진짜 사람 모형이 아니다.
+- B1의 칼은 R-21의 칼을 빌려 쥐여 준 것이다.
+- 창고 문이 밀려 열리는 장면은 없고 파수가 동쪽 창고 사이에서 걸어 나온다.
+- 투광등은 배치표보다 어둡게(45%) 했다. 그대로 두면 바닥이 하얗게 날아간다.
+- 두르, 파수 조종사, F-2 관제는 그림이 없어 이름과 글만 나온다.
+- 다음 날의 고르기는 다음 한두 줄만 바뀌고 저장하지 않는다.
 
 ## GitHub에서 받기
 
@@ -110,12 +142,12 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 | `City_M06`, `City_M07`, `City_End` | 6 폐허, 7 온전한 밤, 결말 | `city*.hpp` |
 | `Plant_M09`, `Plant_M12` | 9 새벽, 12 눈 내리는 밤 | `plant*.hpp` |
 
-- `City_M06`, `City_M07` 말고는 맵만 있고 임무 진행이 없다. 그런 장면은 빌드 목록에 꺼진 상태로 들어 있고 실행 파일에는 담기지 않는다. `MissionSpec.All`에 미션을 넣으면 다시 만들 때 그 장면이 켜진다.
+- `City_M06`, `City_M07`, `Factory_M08` 말고는 맵만 있고 임무 진행이 없다. 그런 장면은 빌드 목록에 꺼진 상태로 들어 있고 실행 파일에는 담기지 않는다. `MissionSpec.All`에 미션을 넣으면 다시 만들 때 그 장면이 켜진다.
 - 출발점, 목표, 적이 나오는 자리, 호위 경로는 장면의 `MapMarkers`에 이름으로 들어 있다.
 - 차례로 켜지는 등은 `LampRow`가 맡는다. `Run("street", true, 0.15f)`처럼 부른다. 묶음 이름은 street(7번), alley(결말), power(8번), grid(12번), beacon·tunnel·base·road(R-4)다.
 - 움직이는 물건은 `Map/Movers` 아래에 충돌과 함께 묶여 있다. shutter와 gate(10번), sign·bus(7번), bus·bus2(6번), lever(6번·7번·결말), truck1~4(2번, 4번)다. gate(12번)는 열린 모양이고 충돌이 고정이다.
 - 비와 눈, 젖은 바닥, 쌓인 눈은 `MapWeather`가 맡는다. 지붕 밑에는 내리거나 쌓이지 않는다.
-- 카야의 옛 보행기(6번)는 B1을 다시 칠한 임시 모델을 `kaya` 자리에 세웠다. 파수 기체(7번)는 모델이 없어 `pasu` 자리에 B1로 만든 임시 모습을 세웠다.
+- 카야의 옛 보행기(6번)는 B1을 다시 칠한 임시 모델을 `kaya` 자리에 세웠다. 파수 기체(7번, 8번)는 모델이 없어 B1로 만든 임시 모습을 쓴다.
 
 ### 표면과 부품
 
@@ -177,9 +209,10 @@ RX-02, B1, R-22, R-21은 Blender로 만든 모델(`Art/Generated/Mechs_Blender`)
 | --- | --- | --- |
 | 좌석 아래 배선반 | 모양 `Tools/MapBuilder/src/wiring.hpp`, 움직임 `Scripts/Mission/WiringScene.cs` | `Tools/MapBuilder/build.sh mission05` → 다시 빌드 |
 | 배경 모양·배치 | `Tools/MapBuilder/src/mission05.hpp`, `camp_kit.hpp`, `hangar.hpp` | `Tools/MapBuilder/build.sh mission05` → 다시 빌드 |
-| 대사 | `Unity/Assets/Game/Resources/Data/mission05.json`, `mission06.json`, `mission07.json` | 다시 빌드 |
+| 대사 | `Unity/Assets/Game/Resources/Data/mission05.json`, `mission06.json`, `mission07.json`, `mission08.json` | 다시 빌드 |
 | 6번의 버스와 길막이 자리 | `Editor/Missions.cs` | `./unity.sh fields -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.Fields -field City_M06` → 다시 빌드 |
 | 7번의 운전석과 임무 물건 | `Editor/OctoberMission.cs` | `./unity.sh october -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.October` → 다시 빌드. 화면은 `Ceasefire.EditorTools.Snapshot.October`(`-quit` 없이)가 `Captures/editor/m07_*.png`로 찍는다 |
+| 8번의 파수와 행렬, 트럭 자리 | `Editor/PasuMission.cs` | `./unity.sh factory -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.Factory` → 다시 빌드. 화면은 `Ceasefire.EditorTools.Snapshot.Pasu`(`-quit` 없이)가 `Captures/editor/m08_*.png`로 찍는다 |
 | 적·난이도 | `Resources/Data/enemies.json` | 다시 빌드 |
 | 기체 모양 | Roblox 저장소의 `Mechs_Blender`에서 고치고 `out/<기체>.glb`, `_LOD1.glb`, `_LOD2.glb`를 `Art/Generated/Mechs_Blender`에 복사한다 | 다시 빌드 |
 | 무기 모양 | 같은 자리의 `Weapons_Blender`에서 고치고 `out/`의 GLB를 `Art/Generated/Weapons_Blender`에 복사한다 | 다시 빌드 |
@@ -206,7 +239,7 @@ Build/Windows/Ceasefire.exe -autoplay -shots C:/원하는/폴더
 ./check.sh m06 -mission 06 -speed 2 -skill 0.7
 ```
 
-`check.sh`는 게임 창을 띄우지 않고 편집기 안에서 자동 시험을 돌린다. 기록과 화면은 `Captures/<이름>`에 남는다. `-mission 05|06`은 미션, `-from plaza|west`는 다시 시작하는 곳, `-seed`는 난수, `-skill 0~1`은 시험 조종사의 실력이다. `-chain`은 결과 화면의 「다음 미션」까지 눌러 이어서 한다. 기록에는 40ms를 넘긴 프레임이 나온 때와 가장 느린 1%의 경계도 남는다. 창이 없으므로 프레임과 키보드 조작은 이것으로 확인할 수 없다.
+`check.sh`는 게임 창을 띄우지 않고 편집기 안에서 자동 시험을 돌린다. 기록과 화면은 `Captures/<이름>`에 남는다. `-mission 05~08`은 미션, `-from`은 다시 시작하는 곳(6번 plaza·west, 8번 pasu), `-ride B1|B2`는 8번에서 탈 기체, `-stand x,z`는 8번에서 일부러 다른 곳에 서 보는 것, `-seed`는 난수, `-skill 0~1`은 시험 조종사의 실력이다. `-chain`은 결과 화면의 「다음 미션」까지 눌러 이어서 한다. 기록에는 40ms를 넘긴 프레임이 나온 때와 가장 느린 1%의 경계도 남는다. 창이 없으므로 프레임과 키보드 조작은 이것으로 확인할 수 없다.
 
 `CityTests`는 버스 두 대가 광장에서 서쪽 끝까지 벽에 닿지 않고 가는지, 길이 막혔을 때 비켜 가는지를 본다.
 

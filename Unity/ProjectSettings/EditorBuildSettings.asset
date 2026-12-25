@@ -32,7 +32,7 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/Game/Scenes/Field/Factory_M02.unity
     guid: e9556b988fbf4d741bb69da1344fb929
-  - enabled: 0
+  - enabled: 1
     path: Assets/Game/Scenes/Field/Factory_M08.unity
     guid: a03b3d82cb4ed2747b70acf0c284f51a
   - enabled: 0

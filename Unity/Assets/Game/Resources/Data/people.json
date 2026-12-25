@@ -11,5 +11,8 @@
  "pavel": {"name": "파벨", "full": "파벨 · 복구 3반 용접공", "color": "#B9C08A"},
  "orhan": {"name": "오르한", "full": "오르한 · 세탁소", "color": "#A9C4D8"},
  "mano": {"name": "마노", "full": "마노 · 정류장을 쓰는 사람", "color": "#CDB6C4"},
- "pasu": {"name": "파수", "full": "파수 · 자동 사격 체계", "color": "#E9F1F5"}
+ "pasu": {"name": "파수", "full": "파수 · 자동 사격 체계", "color": "#E9F1F5"},
+ "dur": {"name": "두르", "full": "두르 · 복구 1반", "color": "#C9B08A"},
+ "pilot": {"name": "파수 조종사", "full": "파수 조종사 · 하르벤 연결기", "color": "#A8C2B0"},
+ "f2": {"name": "F-2 관제", "full": "F-2 전력반 · 제철소", "color": "#C7C2B4"}
 }

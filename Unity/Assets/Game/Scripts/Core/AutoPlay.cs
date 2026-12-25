@@ -11,7 +11,7 @@ namespace Ceasefire
 {
     /// <summary>
     /// 사람 없이 처음부터 끝까지 돌려 보는 시험. 사람과 같은 입력만 쓴다.
-    /// Ceasefire.exe -autoplay [-mission 06] [-battle] [-from 체크포인트] [-shots 폴더] [-speed 2] [-difficulty 0~2] [-seed 7]
+    /// Ceasefire.exe -autoplay [-mission 06] [-battle] [-from 체크포인트] [-shots 폴더] [-speed 2] [-difficulty 0~2] [-seed 7] [-ride B1] [-stand x,z]
     /// 편집기의 PlayCheck.Run에 같은 인자를 주면 창 없이 돈다.
     /// </summary>
     public sealed class AutoPlay : MonoBehaviour
@@ -21,7 +21,7 @@ namespace Ceasefire
         public static void Begin()
         {
             args = Environment.GetCommandLineArgs(); if (!args.Contains("-autoplay")) return;
-            Settings.Volatile = true; GameInput.Bot = true; var a = new GameObject("AutoPlay").AddComponent<AutoPlay>(); DontDestroyOnLoad(a.gameObject); a.shots = Arg("-shots"); if (a.shots != null) Directory.CreateDirectory(a.shots); if (float.TryParse(Arg("-speed"), out var s)) a.speed = s; if (float.TryParse(Arg("-skill"), out var k)) a.skill = k; if (int.TryParse(Arg("-difficulty"), out var d)) Settings.DifficultyIndex = d; if (int.TryParse(Arg("-seed"), out var r)) UnityEngine.Random.InitState(r); if (Arg("-mission") != null) Game.Mission = Arg("-mission"); if (Application.isBatchMode) { AudioListener.volume = 0; Time.captureFramerate = 30; } a.StartCoroutine(a.Run()); a.StartCoroutine(a.Watchdog());
+            Settings.Volatile = true; GameInput.Bot = true; var a = new GameObject("AutoPlay").AddComponent<AutoPlay>(); DontDestroyOnLoad(a.gameObject); a.shots = Arg("-shots"); if (a.shots != null) Directory.CreateDirectory(a.shots); if (float.TryParse(Arg("-speed"), out var s)) a.speed = s; if (float.TryParse(Arg("-skill"), out var k)) a.skill = k; if (int.TryParse(Arg("-difficulty"), out var d)) Settings.DifficultyIndex = d; if (int.TryParse(Arg("-seed"), out var r)) UnityEngine.Random.InitState(r); if (Arg("-mission") != null) Game.Mission = Arg("-mission"); Settings.Save.ride = Arg("-ride") ?? "B2"; DialogueView.BotPick = Settings.Save.ride == "B1" ? 0 : 1; if (Application.isBatchMode) { AudioListener.volume = 0; Time.captureFramerate = 30; } a.StartCoroutine(a.Run()); a.StartCoroutine(a.Watchdog());
         }
         static void Log(string s) => Debug.Log($"[CF] {s}");
         void Shot(string name) { if (shots == null) return; string file = Path.Combine(shots, $"{count++:00}_{name}.png"); if (Application.isBatchMode) Draw(file); else ScreenCapture.CaptureScreenshot(file); }
@@ -35,13 +35,13 @@ namespace Ceasefire
         IEnumerator Run()
         {
             Application.logMessageReceived += (m, s, t) => { if (t == LogType.Exception || t == LogType.Error) errors++; }; yield return new WaitForSecondsRealtime(3); began = Time.realtimeSinceStartup; Shot("title"); yield return new WaitForSecondsRealtime(0.6f);
-            Menus.Options(Menus.Title); yield return new WaitForSecondsRealtime(0.5f); Shot("options"); yield return new WaitForSecondsRealtime(0.4f); Menus.Close();
+            Menus.Options(Menus.Title); yield return new WaitForSecondsRealtime(0.5f); Shot("options"); yield return new WaitForSecondsRealtime(0.4f); Menus.Missions(); yield return new WaitForSecondsRealtime(0.3f); Shot("missions"); yield return new WaitForSecondsRealtime(0.3f); Menus.Close();
             if (args.Contains("-keys")) { yield return Keys(); yield break; }
             if (args.Contains("-feel")) { yield return Feel(); yield break; }
             if (args.Contains("-battle")) Game.Battle(Arg("-from") ?? ""); else { HangarStage.I.Play(Game.HangarPart.Briefing); yield return Talk(); }
             Again: while (!Mission.I || !Mission.I.Kaya || Game.Busy) yield return null; if (Mission.I.Player) yield return Battle(); else yield return Walk(); if (Mission.I && Mission.I.Lost) { yield return new WaitForSecondsRealtime(4); Shot("failed"); yield return new WaitForSecondsRealtime(1); Finish(4); yield break; }
-            while (Mission.I) { Time.timeScale = Mathf.Max(Time.timeScale, 1); yield return null; } while (Game.Busy) yield return null; yield return Talk(); yield return new WaitForSecondsRealtime(3); Shot("result"); yield return new WaitForSecondsRealtime(1);
-            var s = Settings.Save; Log($"저장: 미션 {s.mission} 지점 '{s.checkpoint}' 05 {s.Cleared("05")} {s.Best("05"):0}초 06 {s.Cleared("06")} {s.Best("06"):0}초 07 {s.Cleared("07")} {s.Best("07"):0}초"); var next = FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None).FirstOrDefault(b => b.GetComponentInChildren<UnityEngine.UI.Text>()?.text.StartsWith("다음 미션") == true);
+            while (Mission.I) { Time.timeScale = Mathf.Max(Time.timeScale, 1); if (Mission.I.Talking) yield return FieldTalk(Mission.I); /* 이긴 뒤의 대화 */ yield return null; } while (Game.Busy) yield return null; yield return Talk(); yield return new WaitForSecondsRealtime(3); Shot("result"); yield return new WaitForSecondsRealtime(1);
+            var s = Settings.Save; Log($"저장: 미션 {s.mission} 지점 '{s.checkpoint}' 05 {s.Cleared("05")} {s.Best("05"):0}초 06 {s.Cleared("06")} {s.Best("06"):0}초 07 {s.Cleared("07")} {s.Best("07"):0}초 08 {s.Cleared("08")} {s.Best("08"):0}초"); var next = FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None).FirstOrDefault(b => b.GetComponentInChildren<UnityEngine.UI.Text>()?.text.StartsWith("다음 미션") == true);
             if (args.Contains("-chain") && next) { Log("누름: " + next.GetComponentInChildren<UnityEngine.UI.Text>().text); next.onClick.Invoke(); yield return null; yield return Talk(); goto Again; } // 결과 화면의 버튼으로 다음 미션까지 이어서 한다
             Menus.Title(); yield return new WaitForSecondsRealtime(0.6f); Shot("title_after"); yield return new WaitForSecondsRealtime(0.4f); Finish(errors > 0 ? 5 : 0);
         }
@@ -87,12 +87,12 @@ namespace Ceasefire
         IEnumerator Talk()
         {
             int seen = DialogueView.LinesShown, n = 0; float idle = 0; bool wasStage = HangarStage.I;
-            while (HangarStage.I && !Menus.Open && !(Game.Busy && n > 0)) { if (DialogueView.LinesShown != seen) { seen = DialogueView.LinesShown; n++; idle = 0; yield return new WaitForSecondsRealtime(0.15f); GameInput.BotNext = true; yield return new WaitForSecondsRealtime(0.3f); if (n % 3 == 1) { Shot("talk" + seen); yield return new WaitForSecondsRealtime(0.3f); } GameInput.BotNext = true; } idle += Time.unscaledDeltaTime; if (idle > 1.2f) { if (GameObject.Find("Wiring")) Shot("wiring"); GameInput.BotNext = true; idle = 0.3f; } yield return null; }
+            while (HangarStage.I && !Menus.Open && !(Game.Busy && n > 0)) { if (DialogueView.LinesShown != seen) { seen = DialogueView.LinesShown; n++; idle = 0; yield return new WaitForSecondsRealtime(0.15f); GameInput.BotNext = true; yield return new WaitForSecondsRealtime(0.3f); if (n % 3 == 1 || GameObject.Find("ChoiceCanvas")) { Shot("talk" + seen); yield return new WaitForSecondsRealtime(0.3f); } GameInput.BotNext = true; } idle += Time.unscaledDeltaTime; if (idle > 1.2f) { if (GameObject.Find("Wiring")) Shot("wiring"); if (GameObject.Find("ChoiceCanvas")) { Shot("choice"); yield return null; } GameInput.BotNext = true; idle = 0.3f; } yield return null; }
         }
         IEnumerator Battle()
         {
             var m = Mission.I; var p = m.Player; var me = p.Mech; var cam = CameraRig.I; string held = ""; float heldAt = Time.time, heldReal = Time.realtimeSinceStartup; float t0 = Time.time, strafeAt = 0, dashAt = 0, stats = 0, minHP = 1; int strafe = 1; string stage = m.StageName; nextShot = Time.time + 2; var path = new PathFollower(); int frames = 0; var times = new List<float>(); int spikes = 0, said = 0, foesWere = 0, swept = 0; float real = Time.realtimeSinceStartup, worst = 0; string Guard() => string.Join(" ", Ward.All.Select(w => $"{w.Label} {w.Ratio:0.00}"));
-            int kills = 0; me.OnBreak += (z, d) => Log($"내 부위 파손 {z} ({Time.time - t0:0}초)"); me.OnHurt += (d, z, a) => { minHP = Mathf.Min(minHP, me.HP / me.MaxHP); taken += a; var e = d.From ? d.From.GetComponent<EnemyPilot>() : null; string by = (e ? e.Spec.Id : "?") + (d.Melee ? " 칼" : !e ? "" : e.Spec.Id == "R22" ? d.Heavy ? " 포탄·폭발" : " 미사일" : e.Spec.Id == "R24" ? " 빔" : " 총"); hurtBy.TryGetValue(by, out var was); hurtBy[by] = was + a; };
+            int kills = 0; me.OnBreak += (z, d) => Log($"내 부위 파손 {z} ({Time.time - t0:0}초)"); me.OnHurt += (d, z, a) => { minHP = Mathf.Min(minHP, me.HP / me.MaxHP); taken += a; var e = d.From ? d.From.GetComponent<EnemyPilot>() : null; string by = (e ? e.Spec.Id : d.From ? d.From.Label : "?") + (d.Melee ? " 칼" : !e ? "" : e.Spec.Id == "R22" ? d.Heavy ? " 포탄·폭발" : " 미사일" : e.Spec.Id == "R24" ? " 빔" : " 총"); hurtBy.TryGetValue(by, out var was); hurtBy[by] = was + a; };
             var wardBy = new Dictionary<string, float>(); foreach (var w in Ward.All) w.OnTake += (d, a) => { var e = d.From ? d.From.GetComponent<EnemyPilot>() : null; string by = $"{w.Label}←{(e ? e.Spec.Id : d.From ? d.From.name : "?")}"; wardBy.TryGetValue(by, out var was); wardBy[by] = was + a; };
             while (Mission.I == m && !m.Over)
             {
@@ -111,6 +111,17 @@ namespace Ceasefire
                     float wob = (1 - skill) * 5f, wt = Time.time * 0.9f; look += Quaternion.LookRotation(look - cam.transform.position) * new Vector3(Mathf.PerlinNoise(wt, 1) - 0.5f, (Mathf.PerlinNoise(1, wt) - 0.5f) * 0.7f, 0) * (wob * d * 0.035f);
                     float off = Vector3.Angle(cam.transform.forward, look - cam.transform.position); onTarget = clear && off < 2.2f ? onTarget + Time.deltaTime : 0; warned = p.LockWarning ? warned + Time.deltaTime : 0; s.Fire = onTarget > (1 - skill) * 0.6f && me.Heat.CanFire && Time.frameCount % 3 == 0; s.Saber = clear && d < 7 && p.SaberReady >= 1 && me.Heat.CanFire; s.Pod = clear && d < 24 && p.PodReady >= 1 && off < 5 && me.Heat.Ratio < 0.6f; s.Focus = p.Control && cam.AimAt && AllyPilot.I.FocusReady >= 1;
                     s.Boost = go.sqrMagnitude > 0.1f && p.EN > 45 && Mathf.PerlinNoise(Time.time * 0.4f, 5) < 0.35f + skill * 0.4f; if (warned > (1 - skill) * 2 && Time.time > dashAt) { s.Dash = true; dashAt = Time.time + 1.1f; } s.Vent = me.Heat.Ratio > 0.84f && !me.Heat.Venting && d > 11; s.Coolant = me.Heat.Overheated && p.CoolantReady >= 1;
+                }
+                else if (m.Stand is Vector3 stand)
+                {
+                    if (Arg("-stand") is string away) { var xz = away.Split(','); stand = new Vector3(float.Parse(xz[0]), 0, float.Parse(xz[1])); } // 다른 곳에 서 있으면 어떻게 되는지 본다
+                    go = path.Direction(me.transform.position, stand, out var l3) * (l3 > 1.6f ? 1 : 0); s.Boost = go.sqrMagnitude > 0.1f && l3 > 14 && p.EN > 40;
+                    if (m.Mark is Vector3 mark)
+                    {
+                        float d = Vector3.Distance(mark, me.transform.position), wt = Time.time * 0.9f; look = mark; look += Quaternion.LookRotation(look - cam.transform.position) * new Vector3(Mathf.PerlinNoise(wt, 1) - 0.5f, (Mathf.PerlinNoise(1, wt) - 0.5f) * 0.7f, 0) * ((1 - skill) * 5 * d * 0.012f); float off = Vector3.Angle(cam.transform.forward, look - cam.transform.position); onTarget = off < 1 ? onTarget + Time.deltaTime : 0;
+                        if (Time.time > strafeAt) { strafeAt = Time.time + UnityEngine.Random.Range(1.2f, 2.4f); strafe = -strafe; } if (l3 < 7) go = Vector3.Cross(Vector3.up, new Vector3(mark.x - me.transform.position.x, 0, mark.z - me.transform.position.z).normalized) * strafe * 0.9f; s.Fire = onTarget > (1 - skill) * 0.9f && (p.B1 || me.Heat.CanFire && me.Heat.Ratio < 0.7f) && Time.frameCount % 3 == 0; warned = p.LockWarning ? warned + Time.deltaTime : 0; if (warned > (1 - skill) * 2.5f && Time.time > dashAt) { s.Dash = true; dashAt = Time.time + 2.2f; }
+                    }
+                    else look = me.transform.position + new Vector3(m.StageName == "Last" ? 0.6f : 1, 0, m.StageName == "Last" ? 0.4f : 0) * 50 + Vector3.up * 3; if (!p.B1) s.Vent = me.Heat.Ratio > 0.65f && !me.Heat.Venting;
                 }
                 else { s.Vent = me.Heat.Ratio > 0.4f && !me.Heat.Venting; s.Boost = go.sqrMagnitude > 0.1f && p.EN > 40 && Vector3.Distance(me.transform.position, m.Errand ?? me.transform.position) > 12; }
                 if (m.CanUse) s.Saber = true; if (go.sqrMagnitude > 0.1f && path.Stuck > 0.8f) { go = Quaternion.Euler(0, 75 * strafe, 0) * go; s.Jump = me.Grounded && Time.frameCount % 20 == 0; } // 끼면 옆으로 틀어 뛴다
@@ -139,7 +150,7 @@ namespace Ceasefire
         IEnumerator FieldTalk(Mission m)
         {
             int seen = DialogueView.LinesShown, n = 0; float idle = 0; Time.timeScale = Mathf.Min(Time.timeScale, 1);
-            while (Mission.I == m && m.Talking)
+            while (m && Mission.I == m && m.Talking)
             {
                 if (DialogueView.LinesShown != seen) { seen = DialogueView.LinesShown; idle = 0; yield return new WaitForSecondsRealtime(0.15f); GameInput.BotNext = true; yield return new WaitForSecondsRealtime(0.25f); if (n++ % 2 == 0) { Shot("field" + seen); yield return null; } GameInput.BotNext = true; }
                 bool record = GameObject.Find("Record"); idle += Time.unscaledDeltaTime; if (idle > (record ? 3 : 1.5f)) { if (record) Shot("record"); GameInput.BotNext = true; idle = record ? 2.6f : 0.4f; } yield return null;

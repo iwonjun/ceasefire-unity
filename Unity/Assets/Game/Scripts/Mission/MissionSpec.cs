@@ -4,16 +4,19 @@ namespace Ceasefire
     public sealed class MissionSpec
     {
         public string Number, Scene, Start, Ending; /// <summary>싸움이 없는 미션. 결과와 멈춤 화면에 전투 항목을 넣지 않는다</summary>
-        public bool Quiet; public (string Id, string Name)[] Points;
+        public bool Quiet; /// <summary>B1과 B2 가운데 골라 탄다</summary>
+        public bool Rides; public (string Id, string Name)[] Points;
         public static readonly MissionSpec[] All =
         {
             new MissionSpec { Number = "05", Scene = "Camp07", Start = "wave1", Points = new[] { ("wave2", "2차 교전") }, Ending = "다음 — 06. 내일 아침, C-7" },
             new MissionSpec { Number = "06", Scene = "City_M06", Start = "start", Points = new[] { ("plaza", "시계탑 광장"), ("west", "서쪽 교차로") }, Ending = "다음 — 07. 10월의 밤" },
             new MissionSpec { Number = "07", Scene = "City_M07", Start = "start", Quiet = true, Points = new[] { ("station", "변전소") }, Ending = "다음 — 08. 파수" },
+            new MissionSpec { Number = "08", Scene = "Factory_M08", Start = "start", Rides = true, Points = new[] { ("pasu", "불이 켜진 뒤") }, Ending = "다음 — 09. 냉각탑" },
         };
         public string Name => $"{Number} 「{Story.Of(Number).Title}」";
         public string Place => Story.Of(Number).Place.Split('·')[0].Trim();
-        public static MissionSpec Now => Of(Game.Mission);
+        public static MissionSpec Now => Of(Game.Mission); /// <summary>이번 미션에서 카야가 B1을 탄다</summary>
+        public static bool OnB1 => Now.Rides && Settings.Save.ride == "B1";
         public static MissionSpec Of(string number) { foreach (var m in All) if (m.Number == number) return m; return All[0]; }
         public static MissionSpec After(string number) { for (int i = 0; i + 1 < All.Length; i++) if (All[i].Number == number) return All[i + 1]; return null; }
         /// <summary>체크포인트의 이름. 처음이거나 모르는 곳이면 null</summary>
