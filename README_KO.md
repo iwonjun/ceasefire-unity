@@ -21,6 +21,24 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 | 대사 넘기기 / 장면 넘기기 | Space / Ctrl 길게 | A / Y 길게 |
 | 일시 정지 | Esc | Start |
 
+## GitHub에서 받기
+
+저장소 `iwonjun/ceasefire-unity`는 비공개다. 이야기와 설정은 `Docs/이야기`에 있고 `README.md`부터 읽는다.
+
+100MB가 넘는 파일은 Git에 올릴 수 없어, Unity가 읽는 생성물(메시, 텍스처, 프리팹)은 Release의 `Unity_Generated.zip`에 따로 있다. 저장소를 받은 뒤 한 번 실행한다. Unity 6000.3.5f2와 로그인한 GitHub CLI(`gh`)가 필요하다.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
+```
+
+| 곳 | 들어 있는 것 |
+| --- | --- |
+| Git | 코드, 장면, 대본, 수치, C++·Python 생성기, Blender 기체와 무기, 소리, 인물 그림, 문서 |
+| Release | `Unity_Generated.zip`(생성물), `Ceasefire_Windows.zip`(실행 파일) |
+| 올리지 않는 것 | `Art/Generated`의 Field, Mission05, Surfaces. `Tools/MapBuilder/build.sh`로 다시 만든다 |
+
+생성물을 다시 만들면 `Unity/Assets/Game/Generated` 폴더를 압축해 새 Release에 올리고, `Tools/generated_release.txt`의 태그와 SHA-256을 바꾼다. 바꾸지 않으면 새로 받는 사람에게 옛 생성물이 간다.
+
 ## 폴더
 
 | 위치 | 내용 |
