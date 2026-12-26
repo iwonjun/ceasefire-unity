@@ -29,13 +29,25 @@ namespace Ceasefire
         public void Kick(float up) => kick += up;
         /// <summary>쏠수록 총구가 들린다. 마우스를 내려 누르거나 쏘기를 멈추면 돌아온다</summary>
         public void Climb(float up, float side) { climb = Mathf.Min(climb + up, 5); sway += side; climbAt = Time.time + 0.22f; }
+        // ---------------------------------------------------------------- 처형 장면. 정한 자리에서 찍고, 끝나면 어깨 뒤로 부드럽게 돌아온다
+        bool film; float back = 1; Vector3 filmAt, filmTo, lastAt; Quaternion lastLook; float filmFov, tilt, lastFov; public bool Filming => film;
+        public void Film(Vector3 from, Vector3 to, float fov, bool cut) { if (!film) Veil(false); film = true; filmAt = from; filmTo = to; filmFov = fov; }
+        public void Release() { if (!film) return; film = false; back = 0; lastAt = transform.position; lastLook = transform.rotation; lastFov = Cam.fieldOfView; dip = push = dipSpeed = pushSpeed = 0; if (Target) focus = Target.transform.position + Vector3.up * Focus; }
+        /// <summary>끝난 뒤 그쪽을 보게 한다</summary>
+        public void Face(Vector3 way) { Yaw = Quaternion.LookRotation(way).eulerAngles.y; Pitch = -4; }
+        /// <summary>칼을 휘두르는 쪽으로 화면이 기운다</summary>
+        public void Tilt(float degrees) => tilt += degrees * Settings.Shake;
+        void Cinema(float dt)
+        {
+            trauma = Mathf.MoveTowards(trauma, 0, 1.35f * dt); var look = Quaternion.LookRotation(filmTo - filmAt); float s = trauma * trauma * Settings.Shake, t = Time.unscaledTime * 15; transform.SetPositionAndRotation(filmAt + look * new Vector3(Mathf.PerlinNoise(t, 0) - 0.5f, Mathf.PerlinNoise(0, t) - 0.5f, 0) * (s * 0.7f), look * Quaternion.Euler((Mathf.PerlinNoise(t, 9) - 0.5f) * 2.6f * s, 0, (Mathf.PerlinNoise(9, t) - 0.5f) * 4 * s)); Cam.fieldOfView = filmFov; AimAt = null; AimPoint = filmTo;
+        }
         public void DashKick() => dashKick = Balance.DashFov * 0.55f;
         public void Snap() { if (Target) { focus = Target.transform.position + Vector3.up * Focus; distance = -Offset.z; Place(0); } }
 
         void LateUpdate()
         {
             if (!Target) return;
-            float dt = Time.deltaTime;
+            float dt = Time.deltaTime; if (film) { Cinema(dt); return; }
             if (dt > 0)
             {
                 var input = GameInput.Now; float slow = Cam.fieldOfView / Fov;
@@ -45,7 +57,7 @@ namespace Ceasefire
                 // 카메라가 한 박자 늦게 따라가서, 기체가 붙을 때는 앞서 나가고 멈출 때는 다가온다
                 var to = Target.transform.position + Vector3.up * Focus; focus = Vector3.Lerp(focus, to, 1 - Mathf.Exp(-7.5f * dt));
                 var turn = Quaternion.Euler(0, Yaw, 0); var lag = Quaternion.Inverse(turn) * (focus - to); lag = new Vector3(Mathf.Clamp(lag.x, -1.3f, 1.3f), Mathf.Clamp(lag.y, -1.1f, 1.1f), Mathf.Clamp(lag.z, -2.6f, 1.8f)); focus = to + turn * lag;
-                Spring(ref dip, ref dipSpeed, 11, dt); Spring(ref push, ref pushSpeed, 12, dt); trauma = Mathf.MoveTowards(trauma, 0, 1.35f * dt);
+                tilt = Mathf.Lerp(tilt, 0, 1 - Mathf.Exp(-7 * dt)); Spring(ref dip, ref dipSpeed, 11, dt); Spring(ref push, ref pushSpeed, 12, dt); trauma = Mathf.MoveTowards(trauma, 0, 1.35f * dt);
             }
             Place(dt);
         }
@@ -98,7 +110,8 @@ namespace Ceasefire
                 float t = Time.time * 15; transform.position += look * new Vector3(Mathf.PerlinNoise(t, 0) - 0.5f, Mathf.PerlinNoise(0, t) - 0.5f, 0) * (shake * 1.1f);
                 transform.rotation = look * Quaternion.Euler((Mathf.PerlinNoise(t, 9) - 0.5f) * 3.4f * shake, 0, (Mathf.PerlinNoise(9, t) - 0.5f) * 4.5f * shake);
             }
-            float to = Target.Boosting ? BoostFov : Fov; if (sights > 0) to = Mathf.Lerp(to, 2 * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(Fov / 2 * Mathf.Deg2Rad) / Zoom), sights); fov = Mathf.Lerp(fov, to, 1 - Mathf.Exp(-(sights > 0 || fov < Fov - 1 ? 16 : 3.2f) * Mathf.Max(dt, 0.0001f))); Cam.fieldOfView = fov + dashKick;
+            float to = Target.Boosting ? BoostFov : Fov; if (sights > 0) to = Mathf.Lerp(to, 2 * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(Fov / 2 * Mathf.Deg2Rad) / Zoom), sights); fov = Mathf.Lerp(fov, to, 1 - Mathf.Exp(-(sights > 0 || fov < Fov - 1 ? 16 : 3.2f) * Mathf.Max(dt, 0.0001f))); Cam.fieldOfView = fov + dashKick; if (Mathf.Abs(tilt) > 0.01f) transform.rotation *= Quaternion.Euler(0, 0, tilt);
+            if (back < 1) { back = Mathf.Min(1, back + dt / 0.38f); float b = Mathf.SmoothStep(0, 1, back); transform.SetPositionAndRotation(Vector3.Lerp(lastAt, transform.position, b), Quaternion.Slerp(lastLook, transform.rotation, b)); Cam.fieldOfView = Mathf.Lerp(lastFov, Cam.fieldOfView, b); }
 
             // 조준점: 카메라에서 기체 앞쪽부터 찾는다
             float skip = distance + 1.5f; var from = transform.position + look * Vector3.forward * skip; AimAt = null;

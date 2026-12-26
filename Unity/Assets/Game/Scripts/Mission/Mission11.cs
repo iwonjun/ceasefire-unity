@@ -39,7 +39,7 @@ namespace Ceasefire
         }
         IEnumerator Hold_()
         {
-            now = Stage.Hold; Sound.Music("music_battle", 0.55f); hud.Big("양쪽에서 온다", "서쪽은 확인반, 동쪽은 소각대", 3); Radio.Say("waveA", 3, 15); yield return Wave("A", 2); enemySeen = true; Radio.Say("waveB", 2, 25); yield return new WaitForSeconds(2); yield return Wave("B", 2); float from = Time.time;
+            now = Stage.Hold; Sound.Music("music_battle", 0.55f); hud.Big("양쪽에서 온다", "서쪽은 확인반, 동쪽은 소각대", 3); Radio.Say("waveA", 3, 15); yield return Wave("A", 2); enemySeen = true; Radio.Say("waveB", 2, 25); yield return new WaitForSeconds(2); yield return Wave("B", 2); Horde(foes, 2, marks.All("waveB").ToArray()); float from = Time.time;
             while (Alive)
             {
                 var left = Left(foes); hud.Goal("셋을 지킨다", $"남은 적 {left.Count}"); if (left.Any(a => left.Any(b => Mech.Foes(a.Mech, b.Mech) && Vector3.Distance(a.transform.position, b.transform.position) < 34))) Radio.Say("cross", 1, 12); float t = Time.time - from; if (left.Count <= 1 && t > 14 && !Radio.Busy || t > 80) break; yield return null;

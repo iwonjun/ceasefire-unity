@@ -64,6 +64,7 @@ namespace Ceasefire
                 }
                 case Duel.Open:
                     wish = -to * 0.25f; Glow(Mech.Rig["ShoulderL"].position + Vector3.up * 0.5f, 1.6f); glow.color = new Color(1, 0.62f, 0.2f); Fx.Steam(Mech.Rig["ShoulderL"].position + Vector3.up * 0.3f, Vector3.up, Time.deltaTime * 40);
+                    if (cutsTaken >= 4 && t > 0.7f && !Mech.Stunned && target && distance < 8) { cutsTaken = 0; var go = (-to + side * (UnityEngine.Random.value < 0.5f ? 0.6f : -0.6f)).normalized; if (!Physics.Raycast(Mech.Center, go, 8, Layers.WorldMask) && Mech.Roll(go, Balance.Of("Dodge.EnemySpeed") * 1.15f, 0.7f, 0)) { glow.intensity = 0; Mech.Shut = S9("Guard"); Go(Duel.Circle); duelRest = Time.time + 0.75f; Sound.At("vent_close", Mech.Center, 0.8f); break; } }
                     if (t > S9("OpenTime")) { glow.intensity = 0; Mech.Shut = S9("Guard"); Go(Duel.Circle); duelRest = Time.time + S9("Rest") * difficulty.EnemyRest; Sound.At("vent_close", Mech.Center, 0.8f); } break;
             }
             Mech.Wish = Vector3.ClampMagnitude(wish, 1); Mech.WantBoost = boost;

@@ -94,10 +94,20 @@ namespace Ceasefire
         protected virtual void OnAimed(EnemyPilot e) => Radio.Say(e.Spec.Kind == "R24" ? "beam" : "cannon", 3, 3, false, Fill("side", Side(e.transform.position)));
         void Opened(EnemyPilot e) { if (Fighting) OnOpened(e); }
         protected virtual void OnOpened(EnemyPilot e) { }
-        void Told(EnemyPilot e, string id) { if (Fighting) Radio.Say(id, 3, 2.5f); }
+        int staggers; void Told(EnemyPilot e, string id) { if (Fighting) Radio.Say(id, 3, 2.5f); }
         protected struct Foe { public string Id; public Vector3 At, Post; public Quaternion Look; public bool Hunts, Stay; public Foe(string id, MapMarkers.Spot s, Vector3? post = null, bool hunts = false, bool stay = false) { Id = id; At = s.At; Look = s.Look; Post = post ?? s.At; Hunts = hunts; Stay = stay; } }
         /// <summary>적을 조금씩 틈을 두고 내보낸다</summary>
         protected IEnumerator Send(List<EnemyPilot> into, params Foe[] who) { foreach (var w in who) { if (!Alive) yield break; var e = EnemyPilot.Spawn(w.Id, w.At + Vector3.up * 0.2f, w.Look, w.Post, w.Hunts, w.Stay); Watch(e); into.Add(e); Sent(e); yield return new WaitForSeconds(0.35f); } }
+        /// <summary>먼저 온 적의 뒤를 따라 후속기가 온다. 같은 길에서 조금 뒤에 나온다</summary>
+        protected void Horde(List<EnemyPilot> into, int count, params MapMarkers.Spot[] from) { count += Settings.Difficulty.Extra; if (count > 0 && from.Length > 0) StartCoroutine(Follow(into, count, from)); }
+        IEnumerator Follow(List<EnemyPilot> into, int count, MapMarkers.Spot[] from)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                yield return new WaitForSeconds(i == 0 ? 0.5f : 1.1f); if (!Alive || Over) yield break; if (i == 1) hud.Hint("뒤따라오는 기체가 더 있다", 4); var s = from[i % from.Length]; var at = s.At; for (int k = 0; k < 8 && EnemyPilot.All.Any(o => Flat(o.transform.position - at) < 3.6f); k++) { var side = s.Look * Quaternion.Euler(0, k * 45, 0) * Vector3.forward * 5; if (UnityEngine.AI.NavMesh.SamplePosition(s.At + side, out var on, 2.5f, UnityEngine.AI.NavMesh.AllAreas) && Mathf.Abs(on.position.y - s.At.y) < 2) at = on.position; }
+                var e = EnemyPilot.Spawn("R21S", at + Vector3.up * 0.2f, s.Look, me ? me.transform.position : s.At, i % 3 == 2); Watch(e); into?.Add(e); Sent(e);
+            }
+        }
         protected virtual void Sent(EnemyPilot e) { }
         protected static List<EnemyPilot> Left(List<EnemyPilot> of) => of.Where(e => e && !e.Mech.Stopped).ToList();
         /// <summary>여기까지 한 것을 저장한다. 지켜야 하는 것의 상태는 bus에 남긴다</summary>
@@ -112,6 +122,7 @@ namespace Ceasefire
         {
             e.Mech.OnStop += d => { if (d.From && EnemyPilot.All.All(x => x.Mech.Stopped)) { finishedByMe = d.From == me; heatAtDown = lastHeat; } };
             e.Mech.OnHurt += (d, z, a) => { if (d.From != me) return; bool open = e.Open; hud.Hit(false, open); if (open) { weak++; Radio.Say("beamHit", 1, 2.5f); } };
+            e.Mech.OnStagger += () => { if (staggers++ < 2 && !e.Mech.Stopped) hud.Hint($"무릎을 꿇었다 — 다가가서 {GameInput.Key("saber")} {(e.Mech.Gentle ? "무장 해제" : "처형")}", 4); };
             e.Mech.OnBreak += (z, d) =>
             {
                 if (d.From == me) hud.Hit(true); if (z == Zone.Legs) { legs++; if (d.From == me) Radio.Say("kneel", 1, 4); } else if ((z == Zone.ArmL || z == Zone.ArmR) && d.From == me && Radio.Said("kneel")) Radio.Say("arm", 1, 3);
@@ -128,6 +139,7 @@ namespace Ceasefire
             heat.OnOverheat += () => { overheats++; if (!Fighting) return; Radio.Say("vent", 2, 5); hud.Hint($"과열 — {GameInput.Key("vent")} 방열판을 열거나 {GameInput.Key("coolant")} 냉각 탱크를 쓴다", 4); };
             Player.OnReload += () => reloads++; Player.OnEmpty += () => { if (Fighting) Radio.Say("empty", 1, 3); };
             heat.OnVentEnd += () => { if (Fighting && heat.Value < 5) Radio.Say("vented", 1, 6, false, Fill("last", lastHeat.ToString())); };
+            Player.OnRoll += perfect => { if (!perfect) return; if (Player.Evades == 1) hud.Hint($"잠깐 동안 공격이 세진다 — {GameInput.Key("saber")} 되받아친다", 4); };
             Player.OnDash += () => { if (enemySeen) Radio.Say("fast", 1, 2); };
             Player.OnFocus += m => { if (!ally) return; if (m && ally.Order(m)) { Radio.Say("focus", 1, 2); Sound.Ui("radio", 0.6f); hud.Focus(); } else if (m && ally.FocusReady < 1 && !ally.FocusOn) { if (!Radio.Busy) Radio.Say("focusWait", 0, 1); Sound.Ui("ui_move"); } };
             me.OnHurt += (d, z, a) => { hud.HurtFrom(d.From ? d.From.transform.position : d.Point); if (Radio.Said("hot")) Radio.Say("graze", 1, 3); if (me.HP < me.MaxHP * 0.32f && !Lost) Radio.Say("lowHP", 2, 3); };

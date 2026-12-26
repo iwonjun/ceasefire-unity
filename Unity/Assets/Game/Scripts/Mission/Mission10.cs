@@ -19,7 +19,7 @@ namespace Ceasefire
         Stage now; Truck truck; Transform shutter, gate; Vector3 ammo; float open = Half; readonly List<EnemyPilot> foes = new List<EnemyPilot>();
         public override string StageName => now.ToString(); protected override bool Fighting => now == Stage.Ally || now == Stage.Inspect || now == Stage.Chase; protected override string MechTip => "냉각 탱크는 한 번뿐입니다. 열이 80%를 넘으면 벽 뒤에서 방열판을 여십시오. 붉은 선이 보이면 옆으로 대시하십시오.";
         Vector3 Edge => new Vector3(GateX + open, 0, 133.2f);
-        public override Vector3? Errand => now == Stage.Gate ? (me.transform.position.z < 131.5f || me.transform.position.x > Edge.x + 1 ? new Vector3(Edge.x - 2.8f, 0, 139) : Edge + Vector3.right * 6) : now == Stage.Prep ? new Vector3(3, 0, 2) : Beside;
+        public override Vector3? Errand => now == Stage.Gate ? (me.transform.position.z < 131.5f || me.transform.position.x > Edge.x + 1 ? new Vector3(Edge.x - 2.8f, 0, 139) : Mathf.Abs(me.transform.position.z - Edge.z) > 2 ? Edge + new Vector3(-2, 0, -3) : Edge + Vector3.right * 6) : now == Stage.Prep ? new Vector3(3, 0, 2) : Beside;
         Vector3 Beside { get { var p = truck.Track.Point(Mathf.Min(truck.At + 14, truck.Track.Length)); var d = truck.Track.Point(Mathf.Min(truck.At + 16, truck.Track.Length)) - p; d.y = 0; d = d.sqrMagnitude > 0.01f ? d.normalized : Vector3.forward; return p + new Vector3(d.z, 0, -d.x) * 5.5f; } }
         public override bool Urgent => now == Stage.Gate; public override string Note => $"트럭 {truck.At:0}/{truck.Stop:0} {truck.transform.position:0} 정문 {open:0.0}{(truck.InWay ? " 막힘 " + truck.InWay.Label : "")}";
 

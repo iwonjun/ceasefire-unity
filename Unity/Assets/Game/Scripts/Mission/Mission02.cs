@@ -54,7 +54,7 @@ namespace Ceasefire
         {
             bool second = wave == "wave2"; now = second ? Stage.Wave2 : Stage.Wave1; ally.Active = true; Sound.Music("music_battle", 0.6f); hud.Big(second ? "창고 앞 골목" : "북쪽 철길", second ? "기다리고 있었다" : "수송차로 온다", 2.8f); Radio.Say(wave, 4, 20); enemySeen = true; foes.Clear(); var from = marks.All(wave); var hold = marks.All("hold");
             if (!second) yield return Send(foes, new Foe("R21", from[0], new Vector3(-4, 0, -8), true), new Foe("R21", from[1], new Vector3(8, 0, -9)), new Foe("R21", from[2], new Vector3(20, 0, -9), true), new Foe("R22", from[3], new Vector3(-22, 0, -20))); else yield return Send(foes, new Foe("R21", from[0], new Vector3(44, 0, 46), true), new Foe("R22", from[1], hold[2].At), new Foe("R21", from[2], new Vector3(60, 0, 46), true), new Foe("R22", from[3], new Vector3(84, 0, 56)));
-            float t0 = Time.time; bool fifth = !second; while (Alive)
+            Horde(foes, second ? 3 : 2, from[0], from[2]); float t0 = Time.time; bool fifth = !second; while (Alive)
             {
                 var left = Left(foes); if (!fifth && left.Count <= 2) { fifth = true; yield return Send(foes, new Foe("R21", from[4], new Vector3(42, 0, 34), true)); left = Left(foes); } hud.Goal("수송차를 지킨다", $"남은 적 {left.Count + (fifth ? 0 : 1)}"); if (left.Count == 0) break; if (second && !shoved && Time.time > t0 + 14 && !Radio.Busy && !me.Kneeling && !trucks[1].Destroyed) { var gun = left.FirstOrDefault(e => e.Spec.Kind == "R22" && !e.Mech.Broken(Zone.ArmR)); if (gun) yield return Shield(gun); }
                 yield return null;

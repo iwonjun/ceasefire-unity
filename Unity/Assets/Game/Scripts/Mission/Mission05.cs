@@ -31,7 +31,7 @@ namespace Ceasefire
         IEnumerator Prep()
         {
             now = Stage.Prep; hud.Big($"{Story.Now.Number}  {Story.Now.Title}", Story.Now.Place, 3.6f); hud.Goal("발전기 앞으로 이동", "북문까지 직선 80미터"); Radio.Say("prep"); var front = generator.transform.position + Vector3.forward * 8; hud.Point(front, "방어선");
-            string[] tips = { $"{GameInput.Key("move")} 이동 · {GameInput.Key("dash")} 누르면 대시, 누르고 있으면 부스트", $"{GameInput.Key("fire")} 빔 라이플 — 쏠 때마다 열이 오른다. 70%를 넘기면 더 세다", $"{GameInput.Key("aim")} 누르고 있으면 정조준 — 탄이 모인다. 휠로 배율을 바꾼다. 머리가 약하다", $"부스트로 들이받으면 적이 잠깐 멈추고 공격이 끊긴다", $"{GameInput.Key("vent")} 방열판 열기 — 빨리 식지만 그동안 약해진다", $"{GameInput.Key("saber")} 세이버 · {GameInput.Key("pod")} 유도 바주카 · {GameInput.Key("focus")} 세아에게 집중 공격" };
+            string[] tips = { $"{GameInput.Key("move")} 이동 · {GameInput.Key("dash")} 부스트 · {GameInput.Key("roll")} 구르기", $"{GameInput.Key("fire")} 빔 라이플 — 쏠 때마다 열이 오른다. 70%를 넘기면 더 세다", $"{GameInput.Key("aim")} 누르고 있으면 정조준 — 탄이 모인다. 휠로 배율을 바꾼다. 머리가 약하다", $"부스트로 들이받으면 적이 잠깐 멈추고 공격이 끊긴다", $"{GameInput.Key("vent")} 방열판 열기 — 빨리 식지만 그동안 약해진다", $"{GameInput.Key("saber")} 세이버 · {GameInput.Key("pod")} 유도 바주카 · {GameInput.Key("focus")} 세아에게 집중 공격" };
             float until = Time.time + 34; int tip = 0; float nextTip = Time.time + 1.5f; while (Time.time < until) { if (tip < tips.Length && Time.time > nextTip) { hud.Hint(tips[tip++], 6.4f); nextTip = Time.time + 7; } if (Flat(me.transform.position - front) < 13 && Time.time > began + 14 && !Radio.Busy) break; yield return null; }
             hud.Point(null, "");
         }
@@ -40,7 +40,7 @@ namespace Ceasefire
             now = wave == "wave1" ? Stage.Wave1 : Stage.Wave2; Radio.Say(wave, 2); Sound.Music("music_battle", 0.62f); hud.Big(wave == "wave1" ? "1차 교전" : "2차 교전", "발전기를 지키고 적을 모두 멈추십시오", 2.8f); ally.Active = true;
             if (wave == "wave2") yield return new WaitForSeconds(4); var from = marks.All(wave); var hold = marks.All("hold"); int rifles = 0;
             for (int i = 0; i < who.Length; i++) { var p = from[i]; var post = who[i] == "R22" ? hold[wave == "wave1" ? 2 : 3 + i % 2].At : hold[i % 3].At; Watch(EnemyPilot.Spawn(who[i], p.At + Vector3.up * 0.2f, p.Look, post, who[i] == "R21" && rifles++ == 0)); yield return new WaitForSeconds(0.35f); }
-            bool told = false;
+            Horde(null, wave == "wave1" ? 2 : 3, from[0], from[1]); bool told = false;
             while (Alive)
             {
                 var left = EnemyPilot.All.Where(e => !e.Mech.Stopped).ToList(); hud.Goal("적을 모두 멈춘다", $"남은 적 {left.Count}"); if (left.Count == 0) break;

@@ -52,6 +52,12 @@ namespace Ceasefire.Tests
             var p = Put("R21"); var rig = p.GetComponent<MechRig>(); var blade = Gear(rig, "Blade"); if (how == "걷기") p.Velocity = p.transform.forward * 6.2f; if (how == "부스트") { p.Velocity = p.transform.forward * 24; p.Boosting = true; } if (how == "뒷걸음") p.Velocity = p.transform.forward * -5; p.Shuffle = how == "제자리 돌기"; p.Kneeling = how == "무릎"; if (how == "착지") { p.Airborne = true; p.Velocity = Vector3.down * 22; } Run(p, 1.5f); if (how == "착지") { p.Airborne = false; p.Velocity = Vector3.zero; } p.Skidding = how == "미끄러짐";
             var vs = blade.GetComponent<MeshFilter>().sharedMesh.vertices.Where((_, i) => i % 7 == 0).ToArray(); float low = 9; for (int i = 0; i < 90; i++) { p.Step(1 / 60f); low = Mathf.Min(low, vs.Min(v => blade.TransformPoint(v).y)); } Assert.Greater(low, 0.05f, how); Debug.Log($"[CF] 칼끝 {how} {low:0.00}m");
         }
+        [Test] public void 큰_동작이_모두_움직이고_끝나면_제자리로_돌아온다([ValueSource(nameof(Moves))] string name)
+        {
+            var p = Put(name.StartsWith("V_") || name == "Leap" || name == "Tackle" ? "R21" : "RX02"); var rig = p.GetComponent<MechRig>(); Run(p, 1); var hand = rig["ElbowR"].position; var leg = rig["HipL"].rotation; float moved = 0; p.Play(name); Assert.AreEqual(name, p.Playing); for (int i = 0; i < 60 * 5; i++) { p.Step(1 / 60f); moved = Mathf.Max(moved, Vector3.Distance(hand, rig["ElbowR"].position) + Quaternion.Angle(leg, rig["HipL"].rotation) / 60); Assert.IsFalse(float.IsNaN(rig["ElbowR"].position.x)); }
+            Assert.Greater(moved, 0.25f, "눈에 띄게 움직여야 한다"); if (Move.Of(name).Hold) return; /* 쓰러진 채로 남는 동작 */ p.Cut(0.1f); Run(p, 2); Assert.Less(Vector3.Distance(hand, rig["ElbowR"].position), 0.6f, "끝나면 선 자세로 돌아온다");
+        }
+        static System.Collections.Generic.IEnumerable<string> Moves => Move.Names;
         [Test] public void 빔_날은_벨_때만_켜진다()
         {
             var p = Put("RX02"); var rig = p.GetComponent<MechRig>(); Run(p, 1); Assert.IsFalse(rig.SaberBlade.activeSelf); p.Slash(); Run(p, MechPose.SwingHit); Assert.IsTrue(rig.SaberBlade.activeSelf); Assert.AreEqual(2, rig.SaberBlade.GetComponent<MeshFilter>().sharedMesh.subMeshCount); Run(p, 2); Assert.IsFalse(rig.SaberBlade.activeSelf);

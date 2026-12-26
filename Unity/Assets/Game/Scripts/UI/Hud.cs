@@ -14,7 +14,7 @@ namespace Ceasefire
         static readonly Color Bright = new Color(0.84f, 0.88f, 0.92f); // 낮의 도시처럼 밝은 맵에서도 읽히는 작은 글씨
         Image goalBack, callBack, heat, heatLine, en, hp, dash, hurtShade, repairShade; Text heatText, hpText, enText, goal, goalSub, ammo, hint, big, bigSub, warn, call, radioName, radioText, focusText; RectTransform radioBox, warnArrow; RawImage radioFace; Text radioMark; Image radioTint; CanvasGroup radioGroup, bigGroup, hintGroup;
         readonly Dictionary<Zone, Image> parts = new Dictionary<Zone, Image>(); readonly List<(Text name, Text key, Image bar, System.Func<float> ready, System.Func<bool> lost)> weapons = new List<(Text, Text, Image, System.Func<float>, System.Func<bool>)>();
-        sealed class Mark { public RectTransform Box; public Image Frame, Hp; public Text Name; public Image[] Pips; public RectTransform Arrow; public Image Tri; public Vector2 At; public float Far, Lift; } readonly List<Mark> marks = new List<Mark>(); readonly List<(Image i, float until, Vector3 from)> hits = new List<(Image, float, Vector3)>();
+        sealed class Mark { public RectTransform Box; public Image Frame, Hp, Poise; public Text Name; public Image[] Pips; public RectTransform Arrow; public Image Tri; public Vector2 At; public float Far, Lift; } readonly List<Mark> marks = new List<Mark>(); readonly List<(Image i, float until, Vector3 from)> hits = new List<(Image, float, Vector3)>();
         Image[] ticks, shades = new Image[4]; Text sightText; float struckUntil, struckAt; int struck; Image[] hitMarks; float hitUntil; bool hitBreak; float bigUntil, hintUntil; PlayerPilot player; RectTransform cross; public bool Hidden;
 
         bool plain, b1; RectTransform war;
@@ -115,7 +115,28 @@ namespace Ceasefire
             var alarms = Alarms.I; call.text = alarms ? alarms.Caption : ""; call.color = alarms && alarms.Grave ? Ui.Red : Ui.Amber; callBack.enabled = call.text != ""; callBack.rectTransform.sizeDelta = new Vector2(call.preferredWidth + 36, 36); // 기체가 읽어 주는 경보를 글로도 보여 준다
             hurtShade.color = new Color(0.65f, 0.04f, 0.03f, Mathf.Clamp01(1 - (t - m.LastHurt) * 2.4f) * 0.16f + (m.HP < m.MaxHP * 0.25f ? 0.05f + 0.03f * Mathf.Sin(t * 5) : 0)); repairShade.color = new Color(0.2f, 0.9f, 0.7f, Mathf.MoveTowards(repairShade.color.a, player.InRepair ? 0.16f : 0, Time.deltaTime));
             for (int i = hits.Count - 1; i >= 0; i--) { var x = hits[i]; if (t > x.until) { Destroy(x.i.transform.parent.gameObject); hits.RemoveAt(i); continue; } x.i.transform.parent.localRotation = Quaternion.Euler(0, 0, -Bearing(x.from)); x.i.color = Ui.Alpha(Ui.Red, (x.until - t) / 0.9f); }
-            Words(); Marks(); Way(); Locked();
+            Words(); Marks(); Way(); Locked(); Prompt();
+        }
+        // ---------------------------------------------------------------- 처형 안내, 완벽 회피, 연속 베기, 처형 장면
+        RectTransform promptBox; Text promptKey, promptText, cheer, cheerSub, combo; CanvasGroup cheerGroup, warGroup; Image[] bars; float cheerUntil, cheerAt, comboAt, filmK; bool film; int comboWas, chain; float chainUntil;
+        /// <summary>처형 장면 동안 조준점과 표시를 감추고 위아래를 어둡게 한다</summary>
+        public void Film(bool on) => film = on;
+        /// <summary>잘했을 때 가운데 위에 잠깐 크게 띄운다</summary>
+        public void Cheer(string text, string sub = "") { Dress(); cheer.text = text; cheerSub.text = sub; cheerAt = Time.unscaledTime; cheerUntil = cheerAt + 1.2f; }
+        void Dress()
+        {
+            if (promptBox) return; var C = new Vector2(0.5f, 0.5f); warGroup = war.gameObject.AddComponent<CanvasGroup>(); promptBox = Ui.Box(canvas.transform, "Finish", C, Vector2.zero, new Vector2(230, 48)); Ui.Image(promptBox, new Color(0.03f, 0.02f, 0.03f, 0.86f)); Ui.Panel(promptBox, "Edge", new Vector2(0.5f, 0), Vector2.zero, new Vector2(230, 3), Ui.Red); promptKey = Ui.Label(promptBox, "", 28, Ui.Amber, new Vector2(0, 0.5f), new Vector2(16, 0), new Vector2(70, 40), TextAnchor.MiddleCenter, true); promptText = Ui.Label(promptBox, "", 26, Ui.Text, new Vector2(1, 0.5f), new Vector2(-16, 0), new Vector2(130, 40), TextAnchor.MiddleCenter, true);
+            var box = Ui.Box(canvas.transform, "Cheer", C, new Vector2(0, 118), new Vector2(700, 90)); cheerGroup = box.gameObject.AddComponent<CanvasGroup>(); cheer = Ui.Label(box, "", 44, new Color(0.7f, 0.95f, 1), C, new Vector2(0, 12), new Vector2(700, 60), TextAnchor.MiddleCenter, true); cheerSub = Ui.Label(box, "", 21, Bright, C, new Vector2(0, -26), new Vector2(700, 30), TextAnchor.MiddleCenter); cheerGroup.alpha = 0;
+            combo = Ui.Label(war, "", 34, Ui.Amber, C, new Vector2(262, 62), new Vector2(200, 50), TextAnchor.MiddleLeft, true); bars = new[] { Ui.Panel(canvas.transform, "Bar", new Vector2(0.5f, 1), Vector2.zero, new Vector2(4000, 0), Color.black), Ui.Panel(canvas.transform, "Bar", new Vector2(0.5f, 0), Vector2.zero, new Vector2(4000, 0), Color.black) }; foreach (var b in bars) b.transform.SetAsFirstSibling();
+        }
+        /// <summary>칼이 닿은 수를 이어 센다</summary>
+        public void Chain() { chain = Time.time < chainUntil ? chain + 1 : 1; chainUntil = Time.time + 2; comboAt = Time.unscaledTime; }
+        void Prompt()
+        {
+            Dress(); filmK = Mathf.MoveTowards(filmK, film ? 1 : 0, Time.unscaledDeltaTime * 6); warGroup.alpha = 1 - filmK; foreach (var b in bars) b.rectTransform.sizeDelta = new Vector2(4000, 92 * filmK); if (film) { foreach (var k in marks) { k.Box.gameObject.SetActive(false); k.Arrow.gameObject.SetActive(false); } if (lockBox) lockBox.gameObject.SetActive(false); if (wayBox) wayBox.gameObject.SetActive(false); }
+            var on = Finisher.Target; var v = on ? CameraRig.I.Cam.WorldToViewportPoint(on.Center) : default; bool show = on && v.z > 0; promptBox.gameObject.SetActive(show); if (show) { promptBox.anchoredPosition = new Vector2((v.x - 0.5f) * area.rect.width, (v.y - 0.5f) * area.rect.height); promptBox.localScale = Vector3.one * (1 + 0.05f * Mathf.Sin(Time.unscaledTime * 9)); promptKey.text = GameInput.Key("saber"); promptText.text = on.Gentle ? "무장 해제" : "처형"; }
+            float left = cheerUntil - Time.unscaledTime; cheerGroup.alpha = film ? 0 : Mathf.Clamp01(left / 0.4f); if (film) bigGroup.alpha = hintGroup.alpha = 0; cheerGroup.transform.localScale = Vector3.one * Mathf.Lerp(1.35f, 1, (Time.unscaledTime - cheerAt) / 0.12f);
+            combo.text = Time.time < chainUntil && chain > 1 ? $"{chain} 연타" : ""; combo.transform.localScale = Vector3.one * Mathf.Lerp(1.4f, 1, (Time.unscaledTime - comboAt) / 0.12f); if (player.Countering) foreach (var t in ticks) t.color = new Color(0.6f, 0.95f, 1); else foreach (var t in ticks) t.color = new Color(1, 1, 1, 0.85f);
         }
         RectTransform lockBox; Mech lockOn; float lockAt;
         // 바주카가 쫓아갈 곳을 네 귀퉁이로 감싼다. 새로 잡으면 밖에서 조여 든다
@@ -148,7 +169,7 @@ namespace Ceasefire
             {
                 if (n == marks.Count) marks.Add(NewMark()); var k = marks[n++]; var v = cam.WorldToViewportPoint(mech.Center + Vector3.up * 3.2f); bool seen = v.z > 0 && v.x > 0.02f && v.x < 0.98f && v.y > 0.04f && v.y < 0.97f; k.Box.gameObject.SetActive(seen); k.Arrow.gameObject.SetActive(!seen); var c = Settings.Enemy;
                 if (!seen) { float b = Bearing(mech.transform.position); k.Arrow.localRotation = Quaternion.Euler(0, 0, -b); k.Tri.color = Ui.Alpha(c, 0.8f); continue; }
-                var size = area.rect.size; k.At = new Vector2((v.x - 0.5f) * size.x, (v.y - 0.5f) * size.y); float d = k.Far = Vector3.Distance(mech.transform.position, player.transform.position); onScreen.Add(k); k.Name.text = CameraRig.I.AimAt && CameraRig.I.AimAt.Owner == mech ? $"{title}  {d:0}m" : $"{d:0}m"; k.Name.color = AllyPilot.I && AllyPilot.I.FocusOn == mech ? Ui.Teal : Ui.Text; k.Hp.fillAmount = life; k.Hp.color = c; if (mech.VentWeak > 0 && mech.Heat.Venting) { k.Name.text = $"방열 중  {d:0}m"; k.Name.color = Ui.Amber; } if (mech.Stunned) { k.Name.text = $"스턴  {d:0}m"; k.Name.color = Ui.Amber; }
+                var size = area.rect.size; k.At = new Vector2((v.x - 0.5f) * size.x, (v.y - 0.5f) * size.y); float d = k.Far = Vector3.Distance(mech.transform.position, player.transform.position); onScreen.Add(k); k.Name.text = CameraRig.I.AimAt && CameraRig.I.AimAt.Owner == mech ? $"{title}  {d:0}m" : $"{d:0}m"; k.Name.color = AllyPilot.I && AllyPilot.I.FocusOn == mech ? Ui.Teal : Ui.Text; k.Hp.fillAmount = life; k.Hp.color = c; if (mech.VentWeak > 0 && mech.Heat.Venting) { k.Name.text = $"방열 중  {d:0}m"; k.Name.color = Ui.Amber; } k.Poise.transform.parent.gameObject.SetActive(mech.PoiseMax > 0); k.Poise.fillAmount = mech.Stunned ? 1 : mech.PoiseMax > 0 ? mech.Poise / mech.PoiseMax : 0; k.Poise.color = mech.Stunned && Mathf.Repeat(Time.time * 5, 1) < 0.5f ? Color.white : Ui.Amber; if (mech.Stunned || mech.Down) { k.Name.text = $"{(mech.Down ? "넘어짐" : "무방비")}  {d:0}m"; k.Name.color = Ui.Amber; }
                 Zone[] z = { Zone.Head, Zone.ArmL, Zone.ArmR, Zone.Legs }; for (int i = 0; i < 4; i++) k.Pips[i].color = mech.Broken(z[i]) ? new Color(0.25f, 0.25f, 0.28f, 0.9f) : Color.Lerp(Ui.Red, Color.white, mech.PartRatio(z[i]));
             }
             // 겹치면 먼 적의 표시를 위로 쌓는다
@@ -168,8 +189,8 @@ namespace Ceasefire
         }
         Mark NewMark()
         {
-            var C = new Vector2(0.5f, 0.5f); var m = new Mark { Box = Ui.Box(canvas.transform, "Enemy", C, Vector2.zero, new Vector2(180, 40)) }; m.Box.SetAsFirstSibling(); m.Name = Ui.Label(m.Box, "", 17, Ui.Text, new Vector2(0.5f, 1), new Vector2(0, 8), new Vector2(260, 22), TextAnchor.MiddleCenter); m.Hp = Ui.Bar(m.Box, new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(120, 7), Ui.Red);
-            m.Pips = new Image[4]; string[] name = { "머리", "왼팔", "오른팔", "다리" }; for (int i = 0; i < 4; i++) m.Pips[i] = Ui.Panel(m.Box, name[i], new Vector2(0.5f, 1), new Vector2(-45 + i * 30, -27), new Vector2(26, 4), Color.white);
+            var C = new Vector2(0.5f, 0.5f); var m = new Mark { Box = Ui.Box(canvas.transform, "Enemy", C, Vector2.zero, new Vector2(180, 40)) }; m.Box.SetAsFirstSibling(); m.Name = Ui.Label(m.Box, "", 17, Ui.Text, new Vector2(0.5f, 1), new Vector2(0, 8), new Vector2(260, 22), TextAnchor.MiddleCenter); m.Hp = Ui.Bar(m.Box, new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(120, 7), Ui.Red); m.Poise = Ui.Bar(m.Box, new Vector2(0.5f, 1), new Vector2(0, -25), new Vector2(120, 4), Ui.Amber);
+            m.Pips = new Image[4]; string[] name = { "머리", "왼팔", "오른팔", "다리" }; for (int i = 0; i < 4; i++) m.Pips[i] = Ui.Panel(m.Box, name[i], new Vector2(0.5f, 1), new Vector2(-45 + i * 30, -32), new Vector2(26, 4), Color.white);
             m.Arrow = Ui.Box(canvas.transform, "Arrow", C, Vector2.zero, new Vector2(560, 560)); m.Tri = Ui.Panel(m.Arrow, "T", new Vector2(0.5f, 1), Vector2.zero, new Vector2(12, 22), Ui.Red); return m;
         }
     }

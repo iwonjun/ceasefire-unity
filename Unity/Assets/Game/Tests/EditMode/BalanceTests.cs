@@ -35,6 +35,19 @@ namespace Ceasefire.Tests
             var w = Balance.Weapons["BeamRifle"]; Assert.Less((w.Spread + Balance.Gun("Walk") + Balance.Gun("BloomMax")) * Balance.Gun("Sights"), 0.35f, "정조준이면 60미터에서 몸통을 벗어나지 않아야 한다"); Assert.Greater(w.BoostSpread, w.Spread + Balance.Gun("Walk")); Assert.Greater(Balance.Gun("ZoomFar"), Balance.Gun("Zoom")); Assert.Less(Balance.Gun("SightsMove"), 1);
             Assert.Greater(Balance.Ram("Again"), Balance.Ram("Stun"), "멈춘 적을 계속 묶어 둘 수 없어야 한다"); Assert.Less(Balance.Ram("Boss"), 1); Assert.Greater(Balance.Ram("Weak"), 1); Assert.Less(Balance.Ram("Damage"), Balance.Weapons["BeamSaber"].Damage, "들이받기는 멈추게 하는 것이고, 끝내는 것은 칼과 총이다");
         }
+        [Test] public void 구르기는_굴러서_피하되_끝에는_빈틈이_있다()
+        {
+            Assert.Less(Balance.Of("Dodge.Safe"), Balance.Of("Dodge.Time"), "일어날 때는 맞는다"); Assert.Greater(Balance.Of("Dodge.Safe"), 0.25f); Assert.Greater(100 / Balance.Of("Dodge.Cost"), 4, "잇달아 네 번은 구를 수 있다"); Assert.Greater(Balance.Of("Dodge.Speed") * Balance.Of("Dodge.Time"), 6.8f, "발 구르기 원에서 한 번에 벗어난다"); Assert.Less(Balance.Of("Dodge.EnemySpeed"), Balance.Of("Dodge.Speed"));
+            Assert.Greater(Balance.Of("Dodge.Counter"), 1); Assert.Greater(Balance.Of("Dodge.Refund"), Balance.Of("Dodge.Cost"), "완벽 회피는 남는 장사여야 한다");
+        }
+        [Test] public void 연속_베기_한_벌이면_돌격기가_무릎을_꿇는다()
+        {
+            float sum = 0; for (int i = 0; i < 4; i++) sum += Balance.Of($"Combo.Shake[{i}]"); Assert.Greater(sum, Balance.Of("Poise.R21")); Assert.Less(sum, Balance.Of("Poise.R22"), "중화기 기체는 한 벌로 무너지지 않는다"); Assert.Greater(Balance.Of("Combo.Power[3]"), Balance.Of("Combo.Power[0]"));
+        }
+        [Test] public void 적은_떼로_오고_플레이어는_버틸_수_있다()
+        {
+            var ds = Balance.Difficulties; for (int i = 1; i < ds.Count; i++) { Assert.Greater(ds[i].Attackers, ds[i - 1].Attackers); Assert.Greater(ds[i].Extra, ds[i - 1].Extra); } Assert.AreEqual("R21", Balance.Enemies["R21S"].Kind); Assert.Less(Balance.Enemies["R21S"]["HP"], Balance.Enemies["R21"]["HP"] * 0.75f);
+        }
         [Test] public void 기체가_무겁게_움직인다()
         {
             Assert.Greater(Balance.Walk / Balance.Weight.WalkAccel, 0.35f, "걷기가 바로 최고 속도에 닿으면 가벼워 보인다"); Assert.Greater(Balance.Walk / Balance.Weight.WalkBrake, 0.3f); Assert.Greater(Balance.Boost / Balance.Weight.BoostBrake, 1, "부스트를 놓으면 미끄러져야 한다"); Assert.Less(Balance.Weight.TurnSpeed, 300); Assert.Less(Balance.Weight.EnemyTurnSpeed, Balance.Weight.TurnSpeed);

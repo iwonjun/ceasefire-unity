@@ -48,7 +48,7 @@ namespace Ceasefire
         }
         public static void Light(Vector3 at, Color color, float power, float range, float life)
         {
-            var f = I; if (f.flashes.Count > 10) return;
+            var f = I; if (f.flashes.Count > 10) return; if (Finisher.On) power = Mathf.Min(power * 0.3f, 90); // 처형 장면은 카메라가 가까워 화면이 하얗게 날아간다
             var l = f.spareLights.Count > 0 ? f.spareLights.Pop() : new GameObject("Flash").AddComponent<Light>();
             l.transform.SetParent(f.transform); l.gameObject.SetActive(true); l.type = LightType.Point; l.shadows = LightShadows.None; l.transform.position = at; l.color = color; l.range = range; l.intensity = power;
             f.flashes.Add(new Flash { L = l, Life = life, Power = power });
@@ -74,9 +74,31 @@ namespace Ceasefire
         public static void Impact(Vector3 at, Vector3 normal, Style s)
         {
             var c = Of(s); bool small = s == Style.Bullet;
-            Emit(I.sparks, small ? 3 : 18, at, normal, small ? 12 : 20, 0.9f, Color.Lerp(c, Color.white, 0.35f) * 2.2f);
-            if (small) return;
-            Emit(I.smoke, 3, at, normal, 2.5f, 0.6f, new Color(0.42f, 0.44f, 0.48f, 0.35f), 0.7f); Light(at, c, 130, 12, 0.16f);
+            if (!small) Star(at, c, 1.5f); Emit(I.sparks, small ? 7 : 34, at, normal, small ? 15 : 25, 0.9f, Color.Lerp(c, Color.white, 0.35f) * 2.2f);
+            Emit(I.chips, small ? 1 : 6, at, normal + Vector3.up * 0.4f, 9, 0.9f, new Color(0.42f, 0.44f, 0.48f)); if (small) { Light(at, c, 34, 6, 0.06f); return; }
+            Emit(I.fire, 3, at, normal, 4, 0.8f, c * 1.5f, 0.55f); Emit(I.smoke, 3, at, normal, 2.5f, 0.6f, new Color(0.42f, 0.44f, 0.48f, 0.35f), 0.7f); Light(at, c, 130, 12, 0.16f);
+        }
+        /// <summary>맞은 자리에서 한순간 갈라지는 빛줄기</summary>
+        static void Star(Vector3 at, Color c, float size) { for (int i = 0; i < 3; i++) { var d = Random.onUnitSphere * size * Random.Range(0.5f, 1); Trace(at - d, at + d, Color.Lerp(c, Color.white, 0.5f) * 2.4f, 0.13f, 0.09f); } }
+        /// <summary>칼이 지나간 자리: 긴 섬광과 쏟아지는 불똥</summary>
+        public static void Cleave(Vector3 at, Vector3 along, float size)
+        {
+            var d = (along + Vector3.up * Random.Range(-0.5f, 0.5f)).normalized * 2.4f * size; Trace(at - d, at + d, Color.white * 2.6f, 0.34f * size, 0.13f); Emit(I.sparks, (int)(34 * size), at, along * 0.6f + Vector3.up * 0.3f, 27, 0.9f, new Color(2.4f, 1.6f, 0.9f)); Emit(I.chips, (int)(9 * size), at, Vector3.up, 11, 1.1f, new Color(0.45f, 0.47f, 0.5f)); Emit(I.fire, 5, at, Vector3.up * 0.4f, 5, 1, new Color(2, 1.1f, 0.6f), 0.8f * size); Light(at, new Color(1, 0.75f, 0.5f), 260 * size, 18, 0.14f); CameraRig.Shake(at, 0.22f * size, 40);
+        }
+        /// <summary>구르며 스쳐 피했을 때 몸 둘레로 퍼지는 고리</summary>
+        public static void Evade(Vector3 at) { for (int i = 0; i < 28; i++) { var d = Quaternion.Euler(0, i * 360f / 28, 0) * Vector3.forward; Emit(I.sparks, 1, at + d * 1.4f, d, 17, 0.05f, new Color(0.7f, 1.7f, 2.4f), 0.9f); } Light(at, new Color(0.5f, 0.85f, 1), 260, 16, 0.3f); }
+
+        sealed class Swish { public LineRenderer R; public float Age, Life, Width; public Color Color; public Vector3[] At; } readonly List<Swish> swishes = new List<Swish>(); readonly Stack<LineRenderer> spareSwish = new Stack<LineRenderer>(); static readonly AnimationCurve Moon = new AnimationCurve(new Keyframe(0, 0), new Keyframe(0.55f, 0.75f), new Keyframe(0.86f, 1), new Keyframe(1, 0));
+        /// <summary>칼이 그리는 초승달. right, left, down, round</summary>
+        public static void Sweep(Mech m, string kind, float radius, Color c)
+        {
+            if (kind == "") return; var f = I; var r = f.spareSwish.Count > 0 ? f.spareSwish.Pop() : null; if (!r) { r = new GameObject("Swish").AddComponent<LineRenderer>(); r.transform.SetParent(f.transform); r.sharedMaterial = GameAssets.Mat("FxBeam"); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.alignment = LineAlignment.TransformZ; r.textureMode = LineTextureMode.Stretch; }
+            float from = kind == "left" ? 100 : kind == "round" ? -170 : kind == "down" ? -115 : -100, to = kind == "left" ? -90 : kind == "round" ? 170 : kind == "down" ? 40 : 90; var plane = m.transform.rotation * Quaternion.Euler(0, 0, kind == "right" ? -16 : kind == "left" ? 12 : kind == "down" ? -84 : 0); var mid = m.transform.position + Vector3.up * 2.7f + m.transform.forward * 0.4f; r.transform.SetPositionAndRotation(mid, plane * Quaternion.Euler(90, 0, 0));
+            var at = new Vector3[22]; for (int i = 0; i < at.Length; i++) at[i] = mid + plane * Quaternion.Euler(0, Mathf.Lerp(from, to, i / (at.Length - 1f)), 0) * Vector3.forward * (radius * 0.78f); r.gameObject.SetActive(true); r.widthCurve = Moon; r.positionCount = 2; f.swishes.Add(new Swish { R = r, At = at, Life = 0.24f, Width = 1.7f, Color = c }); f.Swing(f.swishes[f.swishes.Count - 1]);
+        }
+        void Swing(Swish s)
+        {
+            float k = s.Age / s.Life; int n = Mathf.Clamp(Mathf.CeilToInt(s.At.Length * Mathf.Min(1, k / 0.35f + 0.3f)), 2, s.At.Length); s.R.positionCount = n; for (int i = 0; i < n; i++) s.R.SetPosition(i, s.At[i]); float fade = 1 - Mathf.Clamp01((k - 0.3f) / 0.7f); s.R.widthMultiplier = s.Width * (0.45f + 0.55f * fade); var c = s.Color * fade; c.a = fade; var tail = c * 0.25f; tail.a = 0; s.R.startColor = tail; s.R.endColor = c;
         }
         public static void Explosion(Vector3 at, float size)
         {
@@ -137,6 +159,7 @@ namespace Ceasefire
                 if (k <= 0) { l.R.gameObject.SetActive(false); spare.Push(l.R); lines.RemoveAt(i); continue; }
                 l.R.startWidth = l.R.endWidth = l.Width * (0.35f + 0.65f * k); var c = l.Color * k; c.a = k; l.R.startColor = l.R.endColor = c;
             }
+            for (int i = swishes.Count - 1; i >= 0; i--) { var s = swishes[i]; s.Age += dt; if (s.Age >= s.Life) { s.R.gameObject.SetActive(false); spareSwish.Push(s.R); swishes.RemoveAt(i); } else Swing(s); }
             for (int i = flashes.Count - 1; i >= 0; i--)
             {
                 var f = flashes[i]; f.Age += dt; float k = 1 - f.Age / f.Life;

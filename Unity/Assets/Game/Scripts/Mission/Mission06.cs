@@ -74,7 +74,7 @@ namespace Ceasefire
         {
             now = stage; front.Go = back.Go = false; Radio.Say(radio, 2, 20); Sound.Music("music_battle", 0.62f); hud.Big(title, "버스를 지키고 적을 모두 멈추십시오", 2.8f); ally.Active = true; var mine = new List<EnemyPilot>();
             foreach (var w in who) { var e = EnemyPilot.Spawn(w.Id, w.From.At + Vector3.up * 0.2f, w.From.Look, w.Post, w.Hunts, w.Stay); Watch(e); mine.Add(e); yield return new WaitForSeconds(0.35f); }
-            bool told = stage == Stage.Wave1; while (Alive)
+            { var on = who.Where(w => !w.Stay && w.Id == "R21").Select(w => w.From).ToArray(); Horde(mine, 2, on); } bool told = stage == Stage.Wave1; while (Alive)
             {
                 var left = mine.Where(e => !e.Mech.Stopped).ToList(); hud.Goal("버스를 지킨다", $"남은 적 {left.Count}"); if (left.Count == 0) break; if (left.Any(e => Vector3.Distance(e.transform.position, me.transform.position) < 75)) enemySeen = true; if (!told && left.Count == 1 && !Radio.Busy) { told = true; LastOne(left[0]); } yield return null;
             }

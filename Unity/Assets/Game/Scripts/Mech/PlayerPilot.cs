@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Ceasefire
 {
     /// <summary>카야가 모는 기체. B2는 빔을 쓰고 열을 식힌다. B1은 실탄을 쓰고 탄창을 간다. 움직이는 법은 같다.</summary>
-    public sealed class PlayerPilot : MonoBehaviour
+    public sealed partial class PlayerPilot : MonoBehaviour
     {
         public static PlayerPilot I { get; private set; }
         public Mech Mech { get; private set; }
@@ -47,7 +47,7 @@ namespace Ceasefire
             I = this; Mech = GetComponent<Mech>(); B1 = !Mech.Rig.IsB2; if (B1) Knife(); rifle = Balance.Weapons[B1 ? "Marksman" : "BeamRifle"]; Rounds = rifle.Mag; saber = Balance.Weapons[B1 ? "Blade" : "BeamSaber"]; pod = Balance.Weapons["Bazooka"]; coolant = Balance.Weapons["Coolant"];
             Mech.Setup("RX-02", false, Balance.PlayerHP, Balance.PlayerParts); Mech.Armor = Balance.Armor; Mech.WalkSpeed = Balance.Walk; Mech.BoostSpeed = Balance.Boost; Mech.TurnRate = Balance.Weight.TurnSpeed; Mech.TurnTime = Balance.Weight.TurnTime; EN = Balance.EnMax;
             if (B1) { Mech.Setup("B1", false, Balance.B1HP, Balance.PlayerParts); Mech.Armor = 1; Mech.WalkSpeed = Balance.B1Walk; Mech.BoostSpeed = Balance.B1Boost; }
-            Mech.TakenScale = Settings.Difficulty.Taken;
+            Mech.TakenScale = Settings.Difficulty.Taken; Mech.OnEvade += Evade; gameObject.AddComponent<Finisher>();
             Mech.Pose.OnStep = () => { Sound.At("step_" + UnityEngine.Random.Range(1, 4), transform.position, 0.95f); CameraRig.I?.Dip(0.075f); CameraRig.Bump(0.09f); Fx.Step(Mech.Rig, 1); };
             Mech.Pose.OnLand = k => { Sound.At("land", transform.position, 0.65f + k * 0.5f); CameraRig.I?.Dip(0.25f + k * 0.6f); CameraRig.Bump(0.28f + k * 0.5f); Fx.Slam(transform.position, 0.8f + 1.2f * k); };
             Mech.OnBurst += d => { CameraRig.I?.DashKick(); CameraRig.I?.Push(-0.7f); CameraRig.Bump(0.34f); }; Mech.OnBoost += () => { Sound.At("boost_start", Mech.Center, 0.75f); CameraRig.I?.Push(-0.35f); CameraRig.Bump(0.16f); foreach (var f in feet) Fx.Ignite(f.position, -Mech.Wish); };
@@ -76,13 +76,13 @@ namespace Ceasefire
         void Update()
         {
             float dt = Time.deltaTime; if (dt <= 0) return;
-            var cam = CameraRig.I; var heat = Mech.Heat; var s = Control && !Mech.Stopped ? GameInput.Now : default;
+            var cam = CameraRig.I; var heat = Mech.Heat; bool play = Finisher.On; var s = Control && !Mech.Stopped && !play ? GameInput.Now : default; if (Mech.Down) { bool up = s.Roll; s = new GameInput.State { Move = s.Move, Roll = up }; } // 넘어져 있는 동안은 구르기로만 일어난다
             float yaw = cam ? cam.Yaw : 0; var basis = Quaternion.Euler(0, yaw, 0);
-            Mech.Wish = basis * new Vector3(s.Move.x, 0, s.Move.y); if (cam) { Mech.AimPoint = cam.enabled ? cam.AimPoint : Mech.Center + transform.forward * 30; Mech.Facing = basis * Vector3.forward; }
+            Mech.Wish = basis * new Vector3(s.Move.x, 0, s.Move.y); if (cam) { Mech.AimPoint = cam.enabled ? cam.AimPoint : Mech.Center + transform.forward * 30; if (!play) Mech.Facing = basis * Vector3.forward; }
 
             // EN: 부스트, 호버, 점프, 대시가 함께 쓴다
             // 정조준: 부스트를 멈추고 천천히 걸으며 겨눈다. 대시와 방열은 조준을 푼다
-            bool sight = s.Aim && CanFire && !Mech.Stopped && !Mech.Broken(Zone.ArmR) && Mech.DashLeft <= 0 && !Mech.Heat.Venting && cam && cam.enabled; Sights = Mathf.MoveTowards(Sights, sight ? 1 : 0, dt / Balance.Gun("SightsTime")); Mech.MoveScale = Mathf.Lerp(1, Balance.Gun("SightsMove"), Sights); Mech.TurnRate = Mathf.Lerp(Balance.Weight.TurnSpeed, Balance.Gun("SightsTurn"), Sights); bloom = Mathf.MoveTowards(bloom, 0, Balance.Gun("Settle") * dt); if (sight && Sights < 0.1f) Sound.Ui("ui_move", 0.5f);
+            Roll(s, basis); bool sight = s.Aim && CanFire && !Mech.Rolling && !Mech.Down && !Cutting && !Mech.Stopped && !Mech.Broken(Zone.ArmR) && Mech.DashLeft <= 0 && !Mech.Heat.Venting && cam && cam.enabled; Sights = Mathf.MoveTowards(Sights, sight ? 1 : 0, dt / Balance.Gun("SightsTime")); Mech.MoveScale = Mathf.Lerp(1, Balance.Gun("SightsMove"), Sights); Mech.TurnRate = Mathf.Lerp(Balance.Weight.TurnSpeed, Balance.Gun("SightsTurn"), Sights); bloom = Mathf.MoveTowards(bloom, 0, Balance.Gun("Settle") * dt); if (sight && Sights < 0.1f) Sound.Ui("ui_move", 0.5f);
             bool boost = s.Boost && !sight && s.Move.sqrMagnitude > 0.05f && !Drained, hover = s.Hover && !Mech.Grounded && !Drained && Mech.Velocity.y < Balance.HoverRise;
             float drain = (boost ? Balance.EnBoost : 0) + (hover ? Balance.EnHover : 0);
             if (s.Dash && !Drained && EN >= Balance.DashCost && Time.time > dashAt)
@@ -96,7 +96,7 @@ namespace Ceasefire
             if (Drained && EN >= Balance.EnReuse) Drained = false;
 
             // 무기
-            bool armed = CanFire && !Mech.Stopped; if (armed) Charge();
+            bool armed = CanFire && !Mech.Stopped && !play && !Mech.Down; if (armed && !Mech.Rolling && !Cutting) Charge(); Melee(s, CanFire && !Mech.Stopped && !play); if (Mech.Rolling || Cutting) armed = false; // 구르거나 베는 동안은 쏘지 않는다
             holdFire = s.Fire ? holdFire + dt : 0;
             if (Reloading && Time.time >= reloadAt) { reloadAt = 0; Rounds = rifle.Mag; Sound.At("vent_close", Mech.Center, 0.6f, 1.3f); }
             if (B1 && armed && (s.Vent || Rounds == 0)) Reload();
@@ -104,7 +104,6 @@ namespace Ceasefire
             if (s.Fire && armed && heat.Venting && holdFire < dt * 1.5f) heat.Vent(false); // 쏘려고 누르면 방열판을 닫는다
             bool turned = Mech.TurnLeft <= Balance.Weight.FireAngle; if (s.Fire && !turned) lateFire = Time.time + 0.5f; // 몸이 덜 돌았으면 돌 때까지 기다렸다가 쏜다
             if ((s.Fire || Time.time < lateFire) && turned && armed && heat.CanFire && Time.time >= rifleAt && !Mech.Broken(Zone.ArmR)) { if (!B1) { lateFire = 0; FireRifle(); } else if (Rounds > 0 && !Reloading) { lateFire = 0; FireMarksman(); } }
-            if (s.Saber && armed && heat.CanFire && Time.time >= saberAt && !Mech.Broken(Zone.ArmL)) StartSlash();
             if (slashAt >= 0 && !slashed && Time.time >= slashAt) { slashed = true; Shots.Slash(Mech, saber.Range, saber.Arc, saber.Damage * (B1 ? 1 : Balance.BeamPower * slashPower)); }
             Lock(cam, armed); if (s.Pod && !B1 && armed && heat.CanFire && Time.time >= podAt) FirePod();
             if (s.Coolant && !B1 && armed && Tanks == 0) OnNoTank?.Invoke(); else if (s.Coolant && !B1 && armed && Time.time >= coolAt && heat.Value > 5) { if (Tanks > 0) Tanks--; coolAt = Time.time + coolant.Cooldown; heat.Cool(coolant.Cooling); Sound.At("coolant", Mech.Center, 0.9f); for (int i = 0; i < 14; i++) Fx.Steam(Mech.Center + Vector3.up, UnityEngine.Random.onUnitSphere, 1); }
@@ -140,14 +139,14 @@ namespace Ceasefire
         void Ram(Mech m, Vector3 dir, bool gentle)
         {
             ramAt = Time.time + Balance.Ram("Cooldown"); Rams++; Spend(Balance.Ram("Cost")); var at = Vector3.Lerp(Mech.Center, m.Center, 0.5f);
-            if (gentle) { m.Shove(dir * Balance.Weight.HitMelee); HitStop.Do(Balance.Weight.StopSaber); } else m.Hurt(Zone.Core, new Damage { Amount = Balance.Ram("Damage"), From = Mech, Point = at, Dir = dir, Heavy = true, Melee = true });
+            if (gentle) { m.Shove(dir * Balance.Weight.HitMelee); HitStop.Do(Balance.Weight.StopSaber); } else m.Hurt(Zone.Core, new Damage { Amount = Balance.Ram("Damage"), From = Mech, Point = at, Dir = dir, Heavy = true, Melee = true, Shake = 1 }); Mech.Pose.Play("Shoulder");
             bool held = m.Stun(Balance.Ram("Stun"), !gentle); if (held) Stuns++; Mech.Rebound(-dir * Balance.Ram("Rebound")); Mech.Pose.Impulse("BodyP", 0.3f); Mech.Pose.Impulse("Land", 0.6f);
             Fx.Ram(at, dir); Sound.At("ram_hit", at, 1); CameraRig.I?.Push(1.3f); CameraRig.I?.Dip(0.25f); CameraRig.Bump(0.5f); OnRam?.Invoke(m, held);
         }
         /// <summary>내가 준 피해가 들어갔다. 맞은 곳에 따라 소리와 표시가 다르다</summary>
         public void Struck(Mech m, Zone zone, Damage d)
         {
-            bool down = m.Stopped, head = zone == Zone.Head && !d.Melee; Sound.Ui(down ? "hit_down" : head ? "hit_head" : "hit_tick", down ? 0.9f : head ? 0.8f : 0.6f); Hud.I?.Struck(down, head);
+            bool down = m.Stopped, head = zone == Zone.Head && !d.Melee; Sound.Ui(down ? "hit_down" : head ? "hit_head" : "hit_tick", down ? 0.9f : head ? 0.8f : 0.6f); Hud.I?.Struck(down, head); if (d.Melee) Hud.I?.Chain(); if (d.Melee || d.Heavy) Sound.At(d.Melee ? "ram_hit" : "beam_hit", d.Point, d.Melee ? 0.55f : 0.5f, d.Melee ? 1.25f : 0.8f); if (!d.Melee) { CameraRig.Bump(d.Heavy ? 0.16f : 0.06f); CameraRig.I?.Push(d.Heavy ? 0.2f : 0.08f); }
         }
         float dashAt, slashPower = 1, lateFire;
         void Spend(float en) { EN = Mathf.Max(0, EN - en); idleEn = 0; if (EN <= 0.01f) Drained = true; }

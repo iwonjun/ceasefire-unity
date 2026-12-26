@@ -34,6 +34,7 @@ namespace Ceasefire
             Transform part = zone == Zone.ArmL ? this["ElbowL"] : zone == Zone.ArmR ? this["ElbowR"] : zone == Zone.Head ? this["HeadLight"] : null;
             if (part == null) return;
             if (zone == Zone.Head) { part.gameObject.SetActive(false); return; }
+            HitFlash.Clear(this); // 번쩍인 채로 떼면 그 색이 남는다
             // 팔꿈치 아래를 떼어 바닥에 떨어뜨린다. 끝난 뒤 회수하는 부품이라 사라지지 않는다
             var copy = Instantiate(part.gameObject, part.position, part.rotation, debrisRoot);
             foreach (var c in copy.GetComponentsInChildren<Collider>()) Destroy(c);

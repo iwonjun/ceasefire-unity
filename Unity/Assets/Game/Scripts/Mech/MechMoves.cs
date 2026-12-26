@@ -1,0 +1,247 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Ceasefire
+{
+    /// <summary>
+    /// 큰 동작의 시간표: 구르기, 연속 베기, 처형, 휘청임, 넘어짐. MechPose가 걷기 자세 위에 겹쳐 놓는다.
+    /// 각은 도. 몸은 Pitch(앞으로 숙임 +), Yaw(오른쪽 +), Roll(오른쪽으로 기움 +), 팔은 Fore(앞으로 듦 +), Side(바깥 +), Turn(오른쪽 +), 팔꿈치와 무릎은 굽힘이 +.
+    /// 칼은 팔뚝과 직각으로 앞을 보므로 Wrist -90이면 팔과 한 줄이 된다. 길이는 미터.
+    /// </summary>
+    public sealed class Move
+    {
+        public struct Arm { public float Fore, Side, Turn, Elbow, Wrist; public Arm(float fore, float side = 8, float turn = 0, float elbow = 15, float wrist = -30) { Fore = fore; Side = side; Turn = turn; Elbow = elbow; Wrist = wrist; } }
+        public sealed class Key
+        {
+            public float T, Pitch, Yaw, Roll, X, Up, Z, Tumble, Tuck, Free; public Arm L = new Arm(8), R = new Arm(8); public float HipL = 12, KneeL = 22, HipR = -8, KneeR = 22, Head;
+            /// <summary>이 자세까지 가는 빠르기. 0은 부드럽게, +는 처음에 확, -는 끝에 확</summary>
+            public float Ease;
+        }
+        public string Name; public float Length, Speed = 1; public Key[] Keys;
+        /// <summary>빔 날을 켜는 때와 빛 자국이 남는 때</summary>
+        public float BladeOn = -1, BladeOff = -1, TrailOn, TrailOff;
+        /// <summary>오른팔은 겨누던 대로 둔다</summary>
+        public bool KeepGun; /// <summary>마지막 자세로 남는다(쓰러진 기체)</summary>
+        public bool Hold;
+
+        static readonly Dictionary<string, Move> all = new Dictionary<string, Move>();
+        public static Move Of(string name) => all.TryGetValue(name, out var m) ? m : null; public static IEnumerable<string> Names => all.Keys;
+        static Move Add(string name, float length, params Key[] keys) { var m = new Move { Name = name, Length = length, Keys = keys }; all[name] = m; return m; }
+        Move Blade(float on, float off, float trailOn, float trailOff) { BladeOn = on; BladeOff = off; TrailOn = trailOn; TrailOff = trailOff; return this; }
+
+        static Move()
+        {
+            Arm rest = new Arm(10), fold = new Arm(38, 6, -10, 95, 0), foldL = new Arm(38, 6, 10, 95, -20), gun = new Arm(20, 18, 0, 40, 0);
+            // ---------------------------------------------------------------- 구르기. Tumble은 가는 쪽으로 넘어간 각
+            Add("Roll", 0.8f,
+                new Key { T = 0, L = foldL, R = fold },
+                new Key { T = 0.1f, Pitch = 26, Tuck = 0.45f, HipL = 70, KneeL = 95, HipR = 55, KneeR = 100, L = foldL, R = fold, Head = 20, Ease = 1 },
+                new Key { T = 0.3f, Tumble = 170, Tuck = 1, HipL = 112, KneeL = 135, HipR = 104, KneeR = 135, L = foldL, R = fold, Head = 40 },
+                new Key { T = 0.5f, Tumble = 330, Tuck = 0.95f, HipL = 105, KneeL = 125, HipR = 78, KneeR = 118, L = foldL, R = fold, Head = 30 },
+                new Key { T = 0.6f, Tumble = 360, Pitch = 18, HipL = 74, KneeL = 92, HipR = -8, KneeR = 78, L = new Arm(30, 26, 0, 40), R = new Arm(25, 30, 0, 50), Ease = 1 },
+                new Key { T = 0.8f, Tumble = 360, Pitch = 4, HipL = 24, KneeL = 38, HipR = -10, KneeR = 34, L = rest, R = gun });
+            // ---------------------------------------------------------------- 연속 베기. 왼손의 칼
+            Add("Slash1", 0.78f,
+                new Key { T = 0, L = rest },
+                new Key { T = 0.18f, Yaw = -42, Pitch = 4, Roll = -6, L = new Arm(96, 0, -78, 48, -40), R = fold, HipL = -14, KneeL = 34, HipR = 30, KneeR = 40, Ease = 1 },
+                new Key { T = 0.3f, Yaw = 48, Pitch = 18, Roll = 8, L = new Arm(72, 0, 62, 4, -84), R = new Arm(-20, 34, 0, 60, 0), HipL = 46, KneeL = 48, HipR = -30, KneeR = 30, Ease = 2 },
+                new Key { T = 0.46f, Yaw = 56, Pitch = 20, Roll = 9, L = new Arm(62, 0, 78, 14, -80), R = new Arm(-24, 36, 0, 60, 0), HipL = 48, KneeL = 52, HipR = -30, KneeR = 32 },
+                new Key { T = 0.78f, L = rest }).Blade(0.02f, 0.62f, 0.14f, 0.42f);
+            Add("Slash2", 0.76f,
+                new Key { T = 0, Yaw = 40, L = new Arm(66, 0, 70, 20, -70), HipL = 30, KneeL = 40, HipR = -20 },
+                new Key { T = 0.15f, Yaw = 58, Pitch = 8, Roll = 4, L = new Arm(84, 0, 92, 62, -50), R = fold, HipL = 34, KneeL = 46, HipR = -18, KneeR = 36, Ease = 1 },
+                new Key { T = 0.27f, Yaw = -46, Pitch = 10, Roll = -10, L = new Arm(92, 0, -66, 4, -86), R = new Arm(10, 48, 0, 60, 0), HipL = -26, KneeL = 30, HipR = 46, KneeR = 48, Ease = 2 },
+                new Key { T = 0.44f, Yaw = -56, Pitch = 9, Roll = -12, L = new Arm(100, 0, -84, 10, -84), R = new Arm(6, 52, 0, 60, 0), HipL = -28, KneeL = 32, HipR = 48, KneeR = 52 },
+                new Key { T = 0.76f, L = rest }).Blade(0, 0.6f, 0.12f, 0.4f);
+            Add("Slash3", 1.12f,
+                new Key { T = 0, Yaw = -30, L = new Arm(96, 0, -50, 30, -70) },
+                new Key { T = 0.3f, Yaw = -10, Pitch = -20, Up = 0.7f, Free = 1, L = new Arm(178, 0, 10, 62, -30), R = new Arm(150, 10, -20, 70, 0), HipL = 58, KneeL = 88, HipR = -6, KneeR = 60, Head = -12, Ease = 1 },
+                new Key { T = 0.42f, Yaw = 6, Pitch = 46, L = new Arm(44, 0, 18, 2, -76), R = new Arm(30, 20, -10, 60, 0), HipL = 82, KneeL = 88, HipR = -22, KneeR = 62, Head = -20, Ease = 2 },
+                new Key { T = 0.66f, Yaw = 6, Pitch = 48, L = new Arm(40, 0, 20, 4, -72), R = new Arm(26, 24, -10, 60, 0), HipL = 84, KneeL = 92, HipR = -22, KneeR = 64, Head = -20 },
+                new Key { T = 1.12f, L = rest }).Blade(0, 0.9f, 0.24f, 0.56f);
+            Add("DashSlash", 0.95f,
+                new Key { T = 0, Pitch = 16, L = rest },
+                new Key { T = 0.16f, Yaw = 64, Pitch = 30, L = new Arm(58, 0, 96, 50, -60), R = new Arm(-30, 20, 0, 40, 0), HipL = 60, KneeL = 78, HipR = -34, KneeR = 44, Ease = 1 },
+                new Key { T = 0.29f, Yaw = -58, Pitch = 26, Roll = -14, L = new Arm(84, 0, -74, 0, -90), R = new Arm(-10, 60, 0, 40, 0), HipL = -34, KneeL = 40, HipR = 70, KneeR = 80, Ease = 2 },
+                new Key { T = 0.6f, Yaw = -64, Pitch = 24, Roll = -14, L = new Arm(90, 0, -92, 6, -88), R = new Arm(-12, 62, 0, 40, 0), HipL = -36, KneeL = 44, HipR = 72, KneeR = 84 },
+                new Key { T = 0.95f, L = rest }).Blade(0, 0.75f, 0.12f, 0.5f);
+            Add("Spin", 1.2f,
+                new Key { T = 0, Yaw = -36, L = new Arm(96, 0, -70, 48, -40), HipR = 28, KneeR = 40 },
+                new Key { T = 0.3f, Yaw = -74, Pitch = 16, L = new Arm(76, 0, -96, 40, -60), R = fold, HipL = 40, KneeL = 78, HipR = 40, KneeR = 78, Head = -10, Ease = 1 },
+                new Key { T = 0.44f, Yaw = 90, Pitch = 12, L = new Arm(86, 0, -60, 0, -90), R = new Arm(70, 40, 40, 30, 0), HipL = 40, KneeL = 66, HipR = 10, KneeR = 60, Ease = -1 },
+                new Key { T = 0.58f, Yaw = 270, Pitch = 10, L = new Arm(86, 0, -60, 0, -90), R = new Arm(70, 40, 40, 30, 0), HipL = 14, KneeL = 60, HipR = 40, KneeR = 66 },
+                new Key { T = 0.74f, Yaw = 396, Pitch = 22, Roll = 6, L = new Arm(76, 0, -30, 6, -86), R = new Arm(-10, 50, 0, 50, 0), HipL = 62, KneeL = 80, HipR = -24, KneeR = 56, Ease = 1 },
+                new Key { T = 1.2f, Yaw = 360, L = rest }).Blade(0, 1, 0.3f, 0.8f);
+            Add("PlungeHold", 9,
+                new Key { T = 0, L = rest },
+                new Key { T = 0.16f, Pitch = -14, Free = 1, L = new Arm(176, 0, 10, 60, -40), R = new Arm(140, 10, -20, 80, 0), HipL = 70, KneeL = 100, HipR = 20, KneeR = 90, Ease = 1 },
+                new Key { T = 9, Pitch = -14, Free = 1, L = new Arm(176, 0, 10, 60, -40), R = new Arm(140, 10, -20, 80, 0), HipL = 70, KneeL = 100, HipR = 20, KneeR = 90 }).Blade(0, 9, 0, 9);
+            Add("Plunge", 1.05f,
+                new Key { T = 0, Pitch = -6, L = new Arm(160, 0, 10, 40, -50), R = new Arm(120, 10, -20, 80, 0), HipL = 60, KneeL = 90, HipR = 10, KneeR = 80 },
+                new Key { T = 0.07f, Pitch = 50, L = new Arm(36, 0, 16, 0, -72), R = new Arm(24, 24, -10, 50, 0), HipL = 100, KneeL = 112, HipR = -10, KneeR = 92, Head = -24, Ease = 1 },
+                new Key { T = 0.42f, Pitch = 50, L = new Arm(34, 0, 18, 2, -70), R = new Arm(22, 26, -10, 50, 0), HipL = 100, KneeL = 114, HipR = -10, KneeR = 94, Head = -24 },
+                new Key { T = 1.05f, L = rest }).Blade(0, 0.85f, 0, 0.2f);
+            Add("Shoulder", 0.75f,
+                new Key { T = 0 },
+                new Key { T = 0.08f, Yaw = -52, Pitch = 30, L = fold, R = fold, HipL = 56, KneeL = 66, HipR = -40, KneeR = 34, Ease = 1 },
+                new Key { T = 0.3f, Yaw = -46, Pitch = 24, L = fold, R = fold, HipL = 50, KneeL = 62, HipR = -34, KneeR = 34 },
+                new Key { T = 0.75f });
+            // ---------------------------------------------------------------- 맞는 쪽
+            Add("HitFront", 0.62f,
+                new Key { T = 0 },
+                new Key { T = 0.09f, Pitch = -26, Z = -0.3f, L = new Arm(48, 46, 0, 40), R = new Arm(40, 50, 0, 40, 0), HipL = 26, KneeL = 30, HipR = -34, KneeR = 26, Head = -26, Ease = 2 },
+                new Key { T = 0.28f, Pitch = -14, Z = -0.4f, L = new Arm(26, 34, 0, 40), R = new Arm(24, 36, 0, 40, 0), HipL = 18, KneeL = 46, HipR = -30, KneeR = 44, Head = 10 },
+                new Key { T = 0.62f });
+            Add("HitLeft", 0.66f, // 왼쪽에서 맞아 오른쪽으로 꺾인다
+                new Key { T = 0 },
+                new Key { T = 0.09f, Yaw = 44, Roll = 22, Pitch = 8, X = 0.3f, L = new Arm(30, 60, 20, 30), R = new Arm(-20, 40, 0, 50, 0), HipL = 34, KneeL = 50, HipR = -20, KneeR = 40, Head = 10, Ease = 2 },
+                new Key { T = 0.32f, Yaw = 32, Roll = 14, Pitch = 14, X = 0.3f, L = new Arm(24, 40, 10, 40), R = new Arm(-10, 34, 0, 50, 0), HipL = 34, KneeL = 60, HipR = -16, KneeR = 50 },
+                new Key { T = 0.66f });
+            Add("HitRight", 0.66f,
+                new Key { T = 0 },
+                new Key { T = 0.09f, Yaw = -44, Roll = -22, Pitch = 8, X = -0.3f, L = new Arm(-20, 40, 0, 50), R = new Arm(30, 60, -20, 30, 0), HipL = -20, KneeL = 40, HipR = 34, KneeR = 50, Head = 10, Ease = 2 },
+                new Key { T = 0.32f, Yaw = -32, Roll = -14, Pitch = 14, X = -0.3f, L = new Arm(-10, 34, 0, 50), R = new Arm(24, 40, -10, 40, 0), HipL = -16, KneeL = 50, HipR = 34, KneeR = 60 },
+                new Key { T = 0.66f });
+            Add("HitDown", 0.8f, // 위에서 맞아 찌그러진다
+                new Key { T = 0 },
+                new Key { T = 0.08f, Pitch = 44, L = new Arm(40, 40, 0, 30), R = new Arm(40, 40, 0, 30, 0), HipL = 76, KneeL = 96, HipR = 40, KneeR = 96, Head = 34, Ease = 2 },
+                new Key { T = 0.4f, Pitch = 36, L = new Arm(34, 34, 0, 40), R = new Arm(34, 34, 0, 40, 0), HipL = 72, KneeL = 94, HipR = 36, KneeR = 92, Head = 24 },
+                new Key { T = 0.8f });
+            Key lying(float t, float ease = 0) => new Key { T = t, Pitch = -86, Free = 1, Up = -99, Z = -0.4f, L = new Arm(-6, 58, 0, 6, -84), R = new Arm(-6, 50, 0, 6, 0), HipL = 24, KneeL = 38, HipR = 6, KneeR = 16, Head = 18, Ease = ease };
+            Add("Fall", 2.35f, // 뒤로 날아가 눕고, 굴러 일어난다
+                new Key { T = 0 },
+                new Key { T = 0.16f, Pitch = -40, Free = 1, Up = 0.5f, Z = -0.4f, L = new Arm(80, 50, 0, 20), R = new Arm(76, 54, 0, 20, 0), HipL = 60, KneeL = 30, HipR = 40, KneeR = 30, Head = 20, Ease = 1 },
+                lying(0.44f, -1), lying(1.25f),
+                new Key { T = 1.65f, Pitch = 30, Yaw = 30, HipL = 96, KneeL = 118, HipR = -4, KneeR = 100, L = new Arm(60, 10, 0, 20), R = new Arm(30, 30, 0, 40, 0) },
+                new Key { T = 2.35f });
+            Add("Dead", 1.2f,
+                new Key { T = 0 },
+                new Key { T = 0.18f, Pitch = -38, Free = 1, Up = 0.4f, Z = -0.4f, L = new Arm(80, 50, 0, 20), R = new Arm(76, 54, 0, 20, 0), HipL = 50, KneeL = 30, HipR = 34, KneeR = 30, Head = 20, Ease = 1 },
+                lying(0.5f, -1), lying(1.2f)).Hold = true;
+            // ---------------------------------------------------------------- 적의 새 공격
+            Add("Leap", 9,
+                new Key { T = 0 },
+                new Key { T = 0.4f, Pitch = 30, HipL = 78, KneeL = 100, HipR = 60, KneeR = 100, L = new Arm(-30, 20, 0, 30), R = new Arm(-30, 24, 0, 30, 0), Ease = 1 },
+                new Key { T = 0.6f, Pitch = -18, Free = 1, L = new Arm(176, 0, 10, 60, -40), R = new Arm(60, 40, 0, 60, 0), HipL = 80, KneeL = 110, HipR = 20, KneeR = 90, Ease = 1 },
+                new Key { T = 9, Pitch = -18, Free = 1, L = new Arm(176, 0, 10, 60, -40), R = new Arm(60, 40, 0, 60, 0), HipL = 80, KneeL = 110, HipR = 20, KneeR = 90 });
+            Add("Tackle", 9,
+                new Key { T = 0 },
+                new Key { T = 0.35f, Yaw = -60, Pitch = 34, L = fold, R = fold, HipL = 70, KneeL = 88, HipR = -30, KneeR = 60, Ease = 1 },
+                new Key { T = 9, Yaw = -60, Pitch = 34, L = fold, R = fold, HipL = 70, KneeL = 88, HipR = -30, KneeR = 60 });
+            Add("Stomp", 1.5f, // 0.62초에 찍는다
+                new Key { T = 0 },
+                new Key { T = 0.5f, Pitch = -14, Roll = -9, HipR = 100, KneeR = 96, HipL = 0, KneeL = 10, L = new Arm(20, 40, 0, 40), R = new Arm(20, 44, 0, 40, 0) },
+                new Key { T = 0.62f, Pitch = 24, HipR = 58, KneeR = 58, HipL = -26, KneeL = 40, L = new Arm(-10, 40, 0, 40), R = new Arm(-10, 44, 0, 40, 0), Ease = 2 },
+                new Key { T = 0.95f, Pitch = 22, HipR = 58, KneeR = 62, HipL = -26, KneeL = 44, L = new Arm(-10, 40, 0, 40), R = new Arm(-10, 44, 0, 40, 0) },
+                new Key { T = 1.5f });
+            Add("Kick", 1.05f, // 0.42초에 찬다
+                new Key { T = 0 },
+                new Key { T = 0.3f, Pitch = -6, HipR = 96, KneeR = 108, HipL = 0, KneeL = 14, L = new Arm(20, 40), R = new Arm(10, 40, 0, 50, 0) },
+                new Key { T = 0.42f, Pitch = -30, HipR = 104, KneeR = 6, HipL = -20, KneeL = 14, L = new Arm(-10, 50), R = new Arm(-20, 50, 0, 50, 0), Ease = 2 },
+                new Key { T = 0.6f, Pitch = -26, HipR = 98, KneeR = 14, HipL = -18, KneeL = 16, L = new Arm(-10, 50), R = new Arm(-20, 50, 0, 50, 0) },
+                new Key { T = 1.05f });
+            // ---------------------------------------------------------------- 처형. 앞의 X는 하는 쪽, V는 당하는 쪽
+            Key stab(float t, float ease = 0) => new Key { T = t, Yaw = 26, Pitch = 16, L = new Arm(86, 0, -14, 0, -90), R = new Arm(-20, 30, 0, 60, 0), HipL = 58, KneeL = 62, HipR = -34, KneeR = 26, Ease = ease };
+            Add("X_Pierce", 2.5f, // 찌르고, 밀고, 들어 올리고, 발로 차 뽑는다
+                new Key { T = 0 },
+                new Key { T = 0.3f, Yaw = -44, Pitch = 12, L = new Arm(40, 0, -30, 118, -80), R = fold, HipL = 20, KneeL = 56, HipR = 20, KneeR = 60, Ease = 1 },
+                stab(0.42f, 2), stab(0.85f),
+                new Key { T = 1.15f, Yaw = 10, Pitch = -12, L = new Arm(122, 0, -6, 6, -88), R = new Arm(-20, 34, 0, 60, 0), HipL = 30, KneeL = 30, HipR = -18, KneeR = 16 },
+                new Key { T = 1.42f, Yaw = 8, Pitch = -12, L = new Arm(124, 0, -6, 6, -88), R = new Arm(-20, 34, 0, 60, 0), HipL = 26, KneeL = 26, HipR = -14, KneeR = 14 },
+                new Key { T = 1.56f, Yaw = -10, Pitch = -4, L = new Arm(88, 0, -10, 30, -86), R = new Arm(10, 40, 0, 60, 0), HipL = -4, KneeL = 12, HipR = 98, KneeR = 100, Ease = 1 },
+                new Key { T = 1.68f, Yaw = -20, Pitch = -26, L = new Arm(60, 10, -50, 40, -80), R = new Arm(-10, 50, 0, 60, 0), HipL = -14, KneeL = 14, HipR = 98, KneeR = 6, Ease = 2 },
+                new Key { T = 2.05f, Yaw = -14, Pitch = 10, L = new Arm(24, 40, -30, 6, -76), R = new Arm(10, 24, 0, 40, 0), HipL = 10, KneeL = 30, HipR = 30, KneeR = 40 },
+                new Key { T = 2.5f, L = rest }).Blade(0, 2.3f, 0.3f, 1.95f);
+            Key skewered(float t, float up, float pitch) => new Key { T = t, Pitch = pitch, Up = up, Free = up > 0.05f ? 1 : 0, L = new Arm(52, 20, 0, 40), R = new Arm(46, 24, 0, 40, 0), HipL = 20, KneeL = 40, HipR = 6, KneeR = 40, Head = 24 };
+            Add("V_Pierce", 3.4f,
+                new Key { T = 0, Pitch = 10, HipL = 40, KneeL = 70, HipR = 10, KneeR = 70 }, new Key { T = 0.4f, Pitch = 8, HipL = 40, KneeL = 66, HipR = 10, KneeR = 66 },
+                new Key { T = 0.48f, Pitch = 34, Z = -0.5f, L = new Arm(76, 20, 0, 20), R = new Arm(70, 24, 0, 20, 0), HipL = 40, KneeL = 60, HipR = -10, KneeR = 50, Head = 34, Ease = 2 },
+                skewered(0.85f, 0, 24), skewered(1.15f, 1.1f, 12), skewered(1.6f, 1.1f, 16),
+                new Key { T = 1.76f, Pitch = -46, Free = 1, Up = 0.7f, L = new Arm(90, 40, 0, 20), R = new Arm(90, 44, 0, 20, 0), HipL = 60, KneeL = 20, HipR = 50, KneeR = 30, Ease = 2 },
+                lying(2.05f, -1), lying(3.4f));
+            Add("X_Cross", 2.7f, // 엇갈려 두 번 베고, 돌며 스쳐 지나가 등을 돌리고 멈춘다
+                new Key { T = 0 },
+                new Key { T = 0.22f, Yaw = -46, Pitch = 6, L = new Arm(130, 0, -70, 50, -40), R = fold, HipL = -10, KneeL = 34, HipR = 36, KneeR = 44, Ease = 1 },
+                new Key { T = 0.34f, Yaw = 50, Pitch = 24, L = new Arm(46, 0, 64, 4, -84), R = new Arm(-20, 34, 0, 60, 0), HipL = 50, KneeL = 54, HipR = -30, KneeR = 30, Ease = 2 },
+                new Key { T = 0.56f, Yaw = 60, Pitch = 14, L = new Arm(120, 0, 84, 50, -50), R = fold, HipL = 40, KneeL = 50, HipR = -24, KneeR = 34 },
+                new Key { T = 0.68f, Yaw = -50, Pitch = 20, L = new Arm(52, 0, -66, 4, -86), R = new Arm(0, 50, 0, 60, 0), HipL = -28, KneeL = 32, HipR = 52, KneeR = 54, Ease = 2 },
+                new Key { T = 0.98f, Yaw = -70, Pitch = 30, L = new Arm(70, 0, -96, 30, -76), R = fold, HipL = 60, KneeL = 92, HipR = 30, KneeR = 88, Ease = 1 },
+                new Key { T = 1.14f, Yaw = 66, Pitch = 34, L = new Arm(80, 0, 72, 0, -90), R = new Arm(-20, 60, 0, 40, 0), HipL = 86, KneeL = 92, HipR = -36, KneeR = 50, Ease = 2 },
+                new Key { T = 1.95f, Yaw = 60, Pitch = 32, L = new Arm(64, 0, 86, 4, -88), R = new Arm(-24, 60, 0, 40, 0), HipL = 90, KneeL = 100, HipR = -34, KneeR = 58, Head = 14 },
+                new Key { T = 2.25f, Yaw = 10, Pitch = 6, L = new Arm(20, 36, -20, 4, -70), R = gun, HipL = 30, KneeL = 44, HipR = -14, KneeR = 34 },
+                new Key { T = 2.7f, L = rest }).Blade(0, 2.35f, 0.16f, 1.3f);
+            Add("V_Cross", 3.4f,
+                new Key { T = 0, Pitch = 10, HipL = 40, KneeL = 70, HipR = 10, KneeR = 70 }, new Key { T = 0.3f, Pitch = 6, HipL = 36, KneeL = 60, HipR = 10, KneeR = 60 },
+                new Key { T = 0.4f, Yaw = 40, Roll = 18, Pitch = -6, L = new Arm(30, 60), R = new Arm(-20, 50, 0, 50, 0), HipL = 26, KneeL = 40, HipR = -20, KneeR = 36, Ease = 2 },
+                new Key { T = 0.64f, Yaw = 22, Roll = 10, L = new Arm(30, 46), R = new Arm(0, 40, 0, 50, 0), HipL = 26, KneeL = 50, HipR = -12, KneeR = 46 },
+                new Key { T = 0.74f, Yaw = -42, Roll = -18, Pitch = -10, L = new Arm(-10, 50), R = new Arm(30, 60, 0, 40, 0), HipL = -20, KneeL = 40, HipR = 28, KneeR = 44, Ease = 2 },
+                new Key { T = 1.1f, Yaw = -20, Pitch = 6, L = new Arm(16, 30), R = new Arm(20, 34, 0, 40, 0), HipL = 0, KneeL = 50, HipR = 20, KneeR = 54 },
+                new Key { T = 1.2f, Yaw = 24, Pitch = -20, L = new Arm(60, 50), R = new Arm(56, 54, 0, 30, 0), HipL = 20, KneeL = 30, HipR = -20, KneeR = 30, Head = -30, Ease = 2 },
+                new Key { T = 1.9f, Yaw = 10, Pitch = 14, L = new Arm(24, 20), R = new Arm(24, 20, 0, 30, 0), HipL = 30, KneeL = 60, HipR = 4, KneeR = 60, Head = 24 },
+                new Key { T = 2.1f, Pitch = -40, Free = 1, Up = 0.4f, L = new Arm(90, 50), R = new Arm(90, 54, 0, 20, 0), HipL = 50, KneeL = 30, HipR = 40, KneeR = 30, Ease = 2 },
+                lying(2.4f, -1), lying(3.4f));
+            Key point(float t, float ease = 0) => new Key { T = t, Yaw = 18, Pitch = 12, L = new Arm(88, 0, 4, 20, 10), R = new Arm(44, 2, -14, 38, 0), HipL = 48, KneeL = 56, HipR = -28, KneeR = 28, Ease = ease };
+            Key kicked(float t) => new Key { T = t, Yaw = 6, Pitch = -4, L = new Arm(84, 0, 4, 34, 10), R = new Arm(24, 4, -12, 82, 0), HipL = 44, KneeL = 56, HipR = -26, KneeR = 32, Ease = 2 };
+            Add("X_Gun", 2.4f, // 왼손으로 움켜쥐고 총구를 가슴에 댄 채 세 발
+                new Key { T = 0 },
+                new Key { T = 0.18f, Yaw = -30, Pitch = 6, L = new Arm(40, 10, -20, 90, 0), R = new Arm(-10, 20, 0, 70, 0), HipL = 20, KneeL = 44, HipR = 14, KneeR = 44, Ease = 1 },
+                point(0.32f, 2), point(0.68f), kicked(0.74f), point(0.92f), kicked(0.98f), point(1.32f),
+                new Key { T = 1.4f, Yaw = 14, Pitch = -22, L = new Arm(60, 40, -10, 20, 0), R = new Arm(70, 10, -10, 60, 0), HipL = 36, KneeL = 30, HipR = -30, KneeR = 30, Ease = 2 },
+                new Key { T = 1.75f, Yaw = 10, Pitch = -6, L = new Arm(20, 34, 0, 30), R = new Arm(50, 10, 0, 50, 0), HipL = 26, KneeL = 38, HipR = -18, KneeR = 34 },
+                new Key { T = 2.4f, L = rest, R = gun });
+            Key held(float t) => new Key { T = t, Pitch = 12, L = new Arm(40, 26, 0, 50), R = new Arm(36, 30, 0, 50, 0), HipL = 30, KneeL = 60, HipR = 0, KneeR = 58, Head = 12 };
+            Key jolt(float t) => new Key { T = t, Pitch = -24, Z = -0.35f, L = new Arm(70, 50, 0, 20), R = new Arm(66, 54, 0, 20, 0), HipL = 30, KneeL = 50, HipR = -6, KneeR = 46, Head = -24, Ease = 2 };
+            Add("V_Gun", 3.4f,
+                held(0), held(0.28f), new Key { T = 0.36f, Pitch = -12, L = new Arm(50, 40), R = new Arm(46, 40, 0, 40, 0), HipL = 26, KneeL = 56, HipR = 0, KneeR = 54, Ease = 2 }, held(0.68f), jolt(0.76f), held(0.92f), jolt(1.0f), held(1.32f),
+                new Key { T = 1.44f, Pitch = -50, Free = 1, Up = 0.9f, L = new Arm(100, 50, 0, 10), R = new Arm(96, 54, 0, 10, 0), HipL = 70, KneeL = 20, HipR = 56, KneeR = 30, Ease = 2 },
+                lying(1.85f, -1), lying(3.4f));
+            Add("X_Drop", 2.6f, // 뛰어올라 어깨 위로 내려찍는다. 몸이 오르내리는 것은 Finisher가 맡는다
+                new Key { T = 0 },
+                new Key { T = 0.3f, Pitch = 30, HipL = 84, KneeL = 108, HipR = 70, KneeR = 108, L = new Arm(-30, 14, 0, 40, -60), R = new Arm(-30, 24, 0, 40, 0), Ease = 1 },
+                new Key { T = 0.48f, Pitch = -10, Free = 1, L = new Arm(150, 0, 0, 40, -60), R = new Arm(60, 40, 0, 50, 0), HipL = 20, KneeL = 30, HipR = -20, KneeR = 40, Ease = 1 },
+                new Key { T = 0.85f, Pitch = -24, Free = 1, L = new Arm(182, 0, 8, 70, -40), R = new Arm(150, 10, -10, 80, 0), HipL = 84, KneeL = 110, HipR = 60, KneeR = 110 },
+                new Key { T = 1.0f, Pitch = 44, L = new Arm(48, 0, 12, 0, -84), R = new Arm(30, 24, -10, 60, 0), HipL = 92, KneeL = 100, HipR = -8, KneeR = 84, Head = -20, Ease = 2 },
+                new Key { T = 1.6f, Pitch = 46, L = new Arm(44, 0, 14, 4, -80), R = new Arm(26, 26, -10, 60, 0), HipL = 94, KneeL = 104, HipR = -8, KneeR = 88, Head = -20 },
+                new Key { T = 2.0f, Yaw = -30, Pitch = 0, L = new Arm(70, 30, -60, 6, -80), R = gun, HipL = 20, KneeL = 34, HipR = 0, KneeR = 30, Ease = 1 },
+                new Key { T = 2.6f, L = rest }).Blade(0.2f, 2.3f, 0.5f, 2);
+            Add("V_Drop", 3.4f,
+                held(0), new Key { T = 0.95f, Pitch = -18, HipL = 34, KneeL = 60, HipR = 0, KneeR = 58, Head = -40, L = new Arm(30, 40), R = new Arm(60, 30, 0, 60, 0) },
+                new Key { T = 1.03f, Pitch = 60, L = new Arm(60, 30), R = new Arm(60, 30, 0, 20, 0), HipL = 104, KneeL = 128, HipR = 60, KneeR = 126, Head = 40, Ease = 2 },
+                new Key { T = 1.85f, Pitch = 56, L = new Arm(50, 24), R = new Arm(50, 24, 0, 30, 0), HipL = 100, KneeL = 126, HipR = 58, KneeR = 124, Head = 40 },
+                new Key { T = 3.4f, Pitch = 60, L = new Arm(50, 24), R = new Arm(50, 24, 0, 30, 0), HipL = 100, KneeL = 128, HipR = 58, KneeR = 126, Head = 44 });
+            Add("X_Back", 2.5f, // 등 뒤에서 어깨를 잡고 꿰뚫어 옆으로 던진다
+                new Key { T = 0 },
+                new Key { T = 0.26f, Yaw = -40, Pitch = 10, L = new Arm(30, 0, -20, 118, -84), R = new Arm(96, 6, 0, 20, 0), HipL = 16, KneeL = 50, HipR = 34, KneeR = 50, Ease = 1 },
+                new Key { T = 0.38f, Yaw = 34, Pitch = 18, L = new Arm(80, 0, -20, 0, -90), R = new Arm(80, 6, -10, 60, 0), HipL = 60, KneeL = 62, HipR = -34, KneeR = 26, Ease = 2 },
+                new Key { T = 0.95f, Yaw = 30, Pitch = 10, L = new Arm(92, 0, -20, 0, -90), R = new Arm(84, 6, -10, 60, 0), HipL = 56, KneeL = 60, HipR = -30, KneeR = 28 },
+                new Key { T = 1.2f, Yaw = 60, Pitch = 20, L = new Arm(86, 0, 0, 10, -90), R = new Arm(50, 20, 0, 60, 0), HipL = 60, KneeL = 72, HipR = -20, KneeR = 40 },
+                new Key { T = 1.36f, Yaw = -70, Pitch = 14, Roll = -10, L = new Arm(80, 0, -90, 0, -90), R = new Arm(0, 50, 0, 50, 0), HipL = -30, KneeL = 36, HipR = 60, KneeR = 64, Ease = 2 },
+                new Key { T = 1.8f, Yaw = -70, Pitch = 12, Roll = -10, L = new Arm(74, 0, -96, 4, -88), R = new Arm(0, 50, 0, 50, 0), HipL = -30, KneeL = 40, HipR = 60, KneeR = 68 },
+                new Key { T = 2.5f, L = rest }).Blade(0, 2.2f, 0.26f, 1.6f);
+            Add("V_Back", 3.4f,
+                held(0), held(0.34f), new Key { T = 0.42f, Pitch = -34, Z = 0.4f, L = new Arm(70, 60, 0, 20), R = new Arm(66, 64, 0, 20, 0), HipL = 10, KneeL = 30, HipR = -20, KneeR = 40, Head = -40, Ease = 2 },
+                new Key { T = 0.95f, Pitch = -26, L = new Arm(40, 50), R = new Arm(40, 54, 0, 30, 0), HipL = 10, KneeL = 44, HipR = -14, KneeR = 48, Head = -20 },
+                new Key { T = 1.3f, Pitch = -20, Yaw = 30, L = new Arm(50, 50), R = new Arm(46, 54, 0, 30, 0), HipL = 20, KneeL = 50, HipR = -10, KneeR = 50 },
+                new Key { T = 1.44f, Pitch = 20, Yaw = -60, Roll = -40, Free = 1, Up = 0.3f, L = new Arm(80, 60), R = new Arm(80, 60, 0, 20, 0), HipL = 40, KneeL = 40, HipR = 20, KneeR = 40, Ease = 2 },
+                new Key { T = 1.7f, Pitch = 84, Yaw = -60, Free = 1, Up = -99, L = new Arm(150, 30, 0, 20), R = new Arm(140, 34, 0, 20, 0), HipL = 0, KneeL = 20, HipR = -8, KneeR = 26, Ease = -1 },
+                new Key { T = 3.4f, Pitch = 84, Yaw = -60, Free = 1, Up = -99, L = new Arm(150, 30, 0, 20), R = new Arm(140, 34, 0, 20, 0), HipL = 0, KneeL = 20, HipR = -8, KneeR = 26 });
+            Add("X_Disarm", 1.9f, // 조종사를 살린다: 총 든 팔만 잘라 낸다
+                new Key { T = 0 },
+                new Key { T = 0.28f, Yaw = -40, Pitch = 0, L = new Arm(168, 0, -40, 50, -40), R = fold, HipL = 10, KneeL = 40, HipR = 30, KneeR = 44, Ease = 1 },
+                new Key { T = 0.4f, Yaw = 20, Pitch = 34, L = new Arm(40, 0, -10, 2, -80), R = new Arm(-20, 34, 0, 60, 0), HipL = 66, KneeL = 74, HipR = -26, KneeR = 44, Ease = 2 },
+                new Key { T = 0.85f, Yaw = 20, Pitch = 32, L = new Arm(36, 0, -8, 4, -78), R = new Arm(-20, 34, 0, 60, 0), HipL = 66, KneeL = 76, HipR = -26, KneeR = 46 },
+                new Key { T = 1.9f, L = rest }).Blade(0, 1.4f, 0.2f, 0.7f);
+            Add("V_Disarm", 1.9f, held(0), held(0.36f),
+                new Key { T = 0.46f, Yaw = -30, Roll = 16, Pitch = 20, L = new Arm(40, 30), R = new Arm(10, 40, 0, 20, 0), HipL = 60, KneeL = 80, HipR = 20, KneeR = 76, Ease = 2 }, held(1.1f), held(1.9f));
+            foreach (var n in new[] { "V_Pierce", "V_Cross", "V_Gun", "V_Drop", "V_Back" }) all[n].Hold = true;
+        }
+
+        /// <summary>t초의 자세. 앞뒤 두 자세와 그 사이의 정도</summary>
+        public void At(float t, out Key a, out Key b, out float k)
+        {
+            int i = 0; while (i < Keys.Length - 2 && Keys[i + 1].T <= t) i++; a = Keys[i]; b = Keys[Mathf.Min(i + 1, Keys.Length - 1)]; float u = Mathf.Clamp01((t - a.T) / Mathf.Max(0.001f, b.T - a.T));
+            k = b.Ease > 0 ? 1 - Mathf.Pow(1 - u, 1 + b.Ease * 0.9f) : b.Ease < 0 ? Mathf.Pow(u, 1 - b.Ease) : u * u * (3 - 2 * u);
+        }
+    }
+}

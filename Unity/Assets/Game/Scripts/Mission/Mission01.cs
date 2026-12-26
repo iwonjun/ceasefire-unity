@@ -42,7 +42,7 @@ namespace Ceasefire
         {
             Player.CanFire = false; hud.Big("01  첫 출근", Story.Now.Place, 3.6f); yield return new WaitForSeconds(1.2f);
             Task(Stage.Move, "노란 표시까지 걷는다", "", marks.One("move").At, "여기까지", "move"); while (!Near(4.5f)) { hud.Hint($"{GameInput.Key("move")} 걷기 · {GameInput.Key("look")} 둘러보기", 0.4f); yield return null; }
-            Task(Stage.Boost, "흰 선까지 부스트로 간다", "파란 막대가 전기다", marks.One("boost").At, "흰 선", "boost"); while (!Near(6)) { hud.Hint($"{GameInput.Key("dash")} 누르고 있으면 부스트, 짧게 누르면 대시", 0.4f); yield return null; }
+            Task(Stage.Boost, "흰 선까지 부스트로 간다", "파란 막대가 전기다", marks.One("boost").At, "흰 선", "boost"); while (!Near(6)) { hud.Hint($"{GameInput.Key("dash")} 누르고 있으면 부스트 · {GameInput.Key("roll")} 구르기", 0.4f); yield return null; }
             Player.CanFire = true; foreach (var b in Boards) b.gameObject.SetActive(true); int shots = 0, loads = 0; Player.OnShot += (p, k) => shots++; Player.OnReload += () => loads++; Task(Stage.Target, "표적 셋을 쏜다", "", marks.One("boost").At + new Vector3(0, 0, 4), null, "target"); hud.Point(null, "");
             while (Next) { int left = Boards.Count(b => !b.Destroyed); hud.Goal("표적 셋을 쏜다", $"남은 표적 {left}"); if (left < 3) Radio.Say("hit", 2, 20); hud.Hint($"{GameInput.Key("fire")} 저격총 · {GameInput.Key("aim")} 누르고 있으면 정조준", 0.4f); yield return null; }
             hud.Goal("탄창을 간다", $"{GameInput.Key("vent")}"); Radio.Say("reload", 2, 30); while (loads == 0) { hud.Hint($"{GameInput.Key("vent")} 장전 — 탄창은 열 발이다", 0.4f); yield return null; }
@@ -53,8 +53,8 @@ namespace Ceasefire
 
         IEnumerator Raid()
         {
-            now = Stage.Fight; foreach (var b in Boards) b.enabled = false; Player.CanFire = true; gate.enabled = true; hud.Wards.Clear(); hud.Wards.Add(gate); ally.Active = true; enemySeen = true; Sound.Music("music_battle", 0.55f); hud.Big("훈련 끝", "정비고 앞을 지킨다", 3); Radio.Say("wave1", 3, 20); hud.Hint($"{GameInput.Key("focus")} 겨눈 적의 다리를 세아가 친다 · {GameInput.Key("dash")} 부스트로 들이받으면 적이 잠깐 멈춘다", 8); hud.Point(Yard + Vector3.up * 2, "정비고 앞");
-            var from = marks.All("wave1"); var hold = marks.All("hold"); yield return Send(foes, new Foe("R21", from[0], hold[0].At), new Foe("R21", from[1], hold[1].At, true)); foreach (var e in foes) e.Mech.OnBreak += (z, d) => Radio.Say("part", 2, 8); float t0 = Time.time, whole = foes.Sum(e => e.Mech.MaxHP);
+            now = Stage.Fight; foreach (var b in Boards) b.enabled = false; Player.CanFire = true; gate.enabled = true; hud.Wards.Clear(); hud.Wards.Add(gate); ally.Active = true; enemySeen = true; Sound.Music("music_battle", 0.55f); hud.Big("훈련 끝", "정비고 앞을 지킨다", 3); Radio.Say("wave1", 3, 20); hud.Hint($"{GameInput.Key("focus")} 겨눈 적의 다리를 세아가 친다 · {GameInput.Key("roll")} 구르기 · {GameInput.Key("saber")} 이어 베고, 무릎 꿇은 적은 처형한다", 9); hud.Point(Yard + Vector3.up * 2, "정비고 앞");
+            var from = marks.All("wave1"); var hold = marks.All("hold"); yield return Send(foes, new Foe("R21", from[0], hold[0].At), new Foe("R21", from[1], hold[1].At, true)); Horde(foes, 2, from[0], from[1]); foreach (var e in foes) e.Mech.OnBreak += (z, d) => Radio.Say("part", 2, 8); float t0 = Time.time, whole = foes.Sum(e => e.Mech.MaxHP);
             while (Alive)
             {
                 var left = Left(foes); hud.Goal("적을 정비고에서 떼어 놓는다", $"R-21 {left.Count}"); if (left.Count == 0) break; if (Flat(me.transform.position - Yard) < 14) hud.Point(null, ""); float hp = left.Sum(e => e.Mech.HP) / whole;
@@ -63,7 +63,7 @@ namespace Ceasefire
                 if (spy && !spy.Active) { var d = new Vector3(0, 0, -8) - spy.transform.position; spy.Mech.Facing = d; spy.Mech.AimPoint = spy.Mech.Center + d.normalized * 30; spy.Mech.Pose.Aiming = false; if (Time.time > seen + 4) spy.Active = true; }
                 if (looked && Time.time > seen + 6 && (hp < 0.48f || Time.time > t0 + 100)) break; yield return null;
             }
-            if (!Alive) yield break; int gone = 0; var end = marks.All("wave1"); foreach (var e in Left(foes)) { e.Active = true; e.Mech.Heal(0, 200); e.Leave = end[gone++].At + Vector3.forward * 6; } yield return Finish(gone > 0 ? "leave" : "leave2", "물러났다", "정비고를 지켰다");
+            if (!Alive) yield break; int gone = 0; var end = marks.All("wave1"); foreach (var e in Left(foes)) { e.Active = true; e.Mech.Heal(0, 200); e.Leave = end[gone++ % end.Count].At + Vector3.forward * 6; } yield return Finish(gone > 0 ? "leave" : "leave2", "물러났다", "정비고를 지켰다");
         }
     }
 }

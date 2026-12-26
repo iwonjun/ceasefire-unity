@@ -102,11 +102,12 @@ The **모두 다시 만들기** (Rebuild everything) menu item needs generator o
 | Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
 | Move / look | WASD / mouse | Left / right stick |
-| Dash (tap), boost (hold); ramming an enemy stuns it | Shift | B, L3 |
+| Dash (tap), boost (hold); ramming an enemy stuns it | Shift | L3, hold B |
+| Roll (roll as a hit lands for a perfect dodge) | Ctrl, C | B |
 | Jump (tap), hover (hold) | Space | A |
 | Beam rifle | Left click | RT |
 | Aim down sights (hold) / zoom | Right click / wheel | LT / D-pad left, right |
-| Beam saber | F | X |
+| Beam saber (press again to chain cuts); execute a kneeling enemy | F | X |
 | Guided bazooka | Q | RB |
 | Coolant tank | E | LB |
 | Heat vents | R | Y |

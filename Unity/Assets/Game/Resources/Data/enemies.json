@@ -3,6 +3,9 @@
  "R21": { "Name": "R-21 돌격기", "HP": 620, "Walk": 27, "Boost": 62, "Keep": 24, "React": 0.45, "Error": 1.0,
    "Parts": { "Head": 0.22, "ArmL": 0.3, "ArmR": 0.3, "Legs": 0.4 },
    "ShotTell": 0.55, "ShotDamage": 0.62, "ShotRest": 1.7, "BladeTell": 0.5, "BladeDamage": 105, "BladeRest": 4.4 },
+ "R21S": { "_주석": "먼저 온 기체의 뒤를 따라오는 후속기. 내구가 낮고 균형이 쉽게 무너진다", "Kind": "R21", "Body": "R21", "Weak": 1, "Name": "R-21 후속기", "HP": 330, "Walk": 28, "Boost": 64, "Keep": 20, "React": 0.45, "Error": 1.2,
+   "Parts": { "Head": 0.3, "ArmL": 0.4, "ArmR": 0.4, "Legs": 0.5 },
+   "ShotTell": 0.7, "ShotDamage": 0.4, "ShotRest": 2.6, "BladeTell": 0.6, "BladeDamage": 70, "BladeRest": 4 },
  "R22": { "Name": "R-22 중화기 기체", "HP": 900, "Walk": 20, "Boost": 44, "Keep": 105, "React": 0.6, "Error": 1.0,
    "Parts": { "Head": 0.2, "ArmL": 0.3, "ArmR": 0.3, "Legs": 0.42 },
    "CannonTell": 1.15, "CannonDamage": 130, "CannonRest": 4.6, "MissileTell": 0.8, "MissileDamage": 25, "MissileRest": 7.5 },
@@ -10,7 +13,7 @@
    "Parts": { "Head": 0.2, "ArmL": 0.32, "ArmR": 0.42, "Legs": 0.42 },
    "BeamTell": 1.35, "BeamDamage": 165, "BeamRest": 4.4, "VentTime": 3.0, "VentWeak": 1.9, "Guard": 0.85 },
  "R9": { "_주석": "빌마의 R-9. 거리는 미터. Guard와 Open은 겹판이 닫혔을 때와 열렸을 때 받는 피해 배율",
-   "Name": "R-9 추격기", "HP": 2500, "Walk": 30, "Boost": 60, "Keep": 24, "React": 0.4, "Error": 1.0,
+   "Name": "R-9 추격기", "HP": 4400, "Walk": 30, "Boost": 60, "Keep": 24, "React": 0.4, "Error": 1.0,
    "Parts": { "Head": 9, "ArmL": 9, "ArmR": 9, "Legs": 9 }, "Guard": 0.5, "Open": 1.65, "OpenTime": 2.0, "Rest": 0.9,
    "DashTell": 0.95, "DashReach": 18, "DashTime": 0.42, "DashDamage": 125, "SpinTell": 0.85, "SpinTime": 1.35, "SpinRadius": 6.6, "SpinDamage": 70, "ScatterTell": 0.8, "ScatterCount": 13, "ScatterWide": 15, "ScatterDamage": 17 },
  "B1_05": { "_주석": "이웃 05소대의 B1. 팔이나 다리 하나가 부서지면 싸움을 그만둔다. Core는 난이도마다 조종석이 견디는 피해", "Kind": "Gun", "Own": 1, "Spare": 1, "Yield": 1, "Core": [520, 360, 230],
@@ -56,7 +59,7 @@
  "Bus": { "HP": 1500 },
  "Ally": { "Damage": 34, "Interval": 2.6, "FocusInterval": 1.15, "FocusTime": 9, "FocusCooldown": 16, "Range": 420 },
  "Difficulty": {
-   "Story":  { "Name": "이야기", "Taken": 0.45, "EnemyHP": 0.85, "EnemyRest": 1.45, "Generator": 0.45, "Attackers": 1 },
-   "Normal": { "Name": "보통",   "Taken": 0.78, "EnemyHP": 1.0,  "EnemyRest": 1.1,  "Generator": 1.0, "Attackers": 2 },
-   "Hard":   { "Name": "어려움", "Taken": 1.3,  "EnemyHP": 1.15, "EnemyRest": 0.78, "Generator": 1.35, "Attackers": 3 } }
+   "Story":  { "Name": "이야기", "Taken": 0.36, "EnemyHP": 0.85, "EnemyRest": 1.35, "Generator": 0.32, "Attackers": 2, "Extra": -1 },
+   "Normal": { "Name": "보통",   "Taken": 0.62, "EnemyHP": 1.08,  "EnemyRest": 0.95,  "Generator": 0.6, "Attackers": 3, "Extra": 0 },
+   "Hard":   { "Name": "어려움", "Taken": 1.1,  "EnemyHP": 1.2, "EnemyRest": 0.72, "Generator": 0.95, "Attackers": 4, "Extra": 1 } }
 }

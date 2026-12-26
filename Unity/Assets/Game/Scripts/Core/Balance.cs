@@ -23,7 +23,7 @@ namespace Ceasefire
         public JObject Raw;
         public float this[string key] => (float)Raw[key]; public float Or(string key, float other = 0) => Raw[key] != null ? (float)Raw[key] : other;
     }
-    public sealed class DifficultySpec { public string Id, Name; public int Attackers; public float Taken, EnemyHP, EnemyRest, Generator; }
+    public sealed class DifficultySpec { public string Id, Name; public int Attackers, /* 뒤따라오는 후속기를 이만큼 더하거나 뺀다 */ Extra; public float Taken, EnemyHP, EnemyRest, Generator; }
 
     /// <summary>수치 파일을 읽어 미터 단위로 바꿔 둔 표. 게임 코드에는 숫자를 직접 쓰지 않는다.</summary>
     public static class Balance
@@ -44,6 +44,8 @@ namespace Ceasefire
             public static float Gravity, JumpWind, HoverAccel, LandRest, DashWind, DashRest, HitHeavy, HitMelee, Recoil, StopShot, StopSaber, StopBreak, StopKill, StopHurt;
         }
         /// <summary>정조준과 탄 퍼짐, 돌진 충돌(weight.json의 Gun과 Ram)</summary>
+        /// <summary>weight.json의 값. 이름은 "Dodge.Speed", 차례가 있는 값은 "Combo.Power[0]"처럼 쓴다</summary>
+        public static float Of(string path) { if (!cached.TryGetValue(path, out var v)) cached[path] = v = (float)whole.SelectToken(path, true); return v; } static readonly Dictionary<string, float> cached = new Dictionary<string, float>(); static JObject whole;
         static JObject gun, ram; public static float Gun(string key) => (float)gun[key]; public static float Ram(string key) => (float)ram[key];
         public static readonly Dictionary<string, WeaponSpec> Weapons = new Dictionary<string, WeaponSpec>();
         public static readonly Dictionary<string, EnemySpec> Enemies = new Dictionary<string, EnemySpec>();
@@ -67,7 +69,7 @@ namespace Ceasefire
             var e = JObject.Parse(Resources.Load<TextAsset>("Data/enemies").text);
             float N(string path) => (float)b.SelectToken(path, true);
             var weight = JObject.Parse(Resources.Load<TextAsset>("Data/weight").text); float G(string path) => (float)weight.SelectToken(path, true);
-            gun = (JObject)weight["Gun"]; ram = (JObject)weight["Ram"];
+            whole = weight; gun = (JObject)weight["Gun"]; ram = (JObject)weight["Ram"];
             PlayerHP = N("Mech.MaxHP") * N("B2.HP"); Armor = N("B2.ArmorR08");
             Walk = N("Mech.WalkSpeed") * N("B2.Walk") * U * G("Speed.Walk"); Boost = N("Mech.BoostSpeed") * N("B2.Boost") * U * G("Speed.Boost"); Jump = Mathf.Sqrt(2 * G("Air.Gravity") * G("Air.JumpHeight"));
             B1HP = N("Mech.MaxHP"); B1Walk = N("Mech.WalkSpeed") * U * G("Speed.Walk"); B1Boost = N("Mech.BoostSpeed") * U * G("Speed.Boost");
@@ -108,7 +110,7 @@ namespace Ceasefire
                 };
             }
             foreach (var p in ((JObject)e["Difficulty"]).Properties())
-                Difficulties.Add(new DifficultySpec { Id = p.Name, Name = (string)p.Value["Name"], Taken = (float)p.Value["Taken"], EnemyHP = (float)p.Value["EnemyHP"], EnemyRest = (float)p.Value["EnemyRest"], Generator = (float)p.Value["Generator"], Attackers = (int)p.Value["Attackers"] });
+                Difficulties.Add(new DifficultySpec { Id = p.Name, Name = (string)p.Value["Name"], Taken = (float)p.Value["Taken"], EnemyHP = (float)p.Value["EnemyHP"], EnemyRest = (float)p.Value["EnemyRest"], Generator = (float)p.Value["Generator"], Attackers = (int)p.Value["Attackers"], Extra = (int)p.Value["Extra"] });
             PlayerParts = e["Player"]["Parts"].ToObject<Dictionary<string, float>>();
             FieldRegenLimit = (float)e["Player"]["FieldRegenLimit"]; RepairRate = (float)e["Player"]["RepairRate"]; PartRepairRate = (float)e["Player"]["PartRepairRate"];
             GeneratorHP = (float)e["Generator"]["HP"]; BusHP = (float)e["Bus"]["HP"]; TruckHP = (float)e["Truck"]["HP"]; Relay = (JObject)e["Relay"]; Early = (JObject)e["Early"]; R7 = (JObject)e["R7"];

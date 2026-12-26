@@ -9,5 +9,14 @@
   "_총": "정조준과 탄 퍼짐. 각도는 도. Sights는 정조준일 때 퍼짐에 곱하는 배율, Bloom은 쏠 때마다 벌어지는 각, Climb은 총구가 들리는 각, Head는 카야가 머리를 쏘았을 때의 피해 배율",
   "Gun": { "Walk": 0.4, "Bloom": 0.3, "BloomMax": 1.2, "Settle": 2.4, "Sights": 0.16, "SightsAir": 0.4, "SightsTime": 0.16, "SightsMove": 0.6, "SightsTurn": 285, "Zoom": 1.7, "ZoomFar": 3.2, "Near": 4.2, "Climb": 0.45, "Sway": 0.22, "Head": 1.6 },
   "_돌진": "부스트나 대시로 적을 들이받기. 길이는 미터. Stun은 적이 멈추는 시간, Again은 그 적이 다시 멈출 수 있게 되기까지, Boss는 R-9에 곱하는 배율, Weak는 멈춘 적이 받는 피해 배율",
-  "Ram": { "Reach": 3.3, "Angle": 50, "Speed": 0.62, "Damage": 55, "Cost": 12, "Stun": 1.8, "Again": 4.5, "Boss": 0.45, "Weak": 1.35, "Cooldown": 0.9, "Rebound": 7 }
+  "Ram": { "Reach": 3.3, "Angle": 50, "Speed": 0.62, "Damage": 55, "Cost": 12, "Stun": 1.8, "Again": 4.5, "Boss": 0.45, "Weak": 1.35, "Cooldown": 0.9, "Rebound": 7 },
+  "_구르기": "Speed는 미터/초, Safe는 맞지 않는 시간, Slow와 SlowTime은 스쳐 피했을 때 느려지는 정도와 길이, Counter는 그 뒤 되받아치는 힘과 시간",
+  "Dodge": { "Speed": 15.5, "Time": 0.6, "Safe": 0.44, "Cost": 16, "Cooldown": 0.12, "Near": 2.8, "Slow": 0.3, "SlowTime": 0.55, "Refund": 34, "Counter": 1.4, "CounterTime": 3, "EnemySpeed": 12 },
+  "_연속베기": "Power는 칼의 피해에 곱하는 배율(1타, 2타, 돌려 베기, 내려찍기). Shake는 균형을 무너뜨리는 정도",
+  "Combo": { "Power": [0.72, 0.78, 0.55, 1.45], "Shake": [30, 32, 24, 70], "Heat": 9, "Window": 0.5, "Rest": 0.45, "DashPower": 1.15, "PlungePower": 1.5, "PlungeRadius": 5.6, "Kick": 60, "Reach": 13 },
+  "_균형": "맞을 때마다 쌓이고, 다 차면 무릎을 꿇는다. 그때 처형할 수 있다. 이름은 적의 종류",
+  "Poise": { "R21": 100, "R22": 175, "R24": 125, "Gun": 130, "Sniper": 95, "R9": 330, "Light": 9, "Heavy": 17, "Melee": 30, "Blast": 55, "Fade": 14, "Hold": 2.4, "Groggy": 3.2, "Down": 1.9 },
+  "_처형": "Reach는 다가설 수 있는 거리(미터), Low는 휘청이지 않아도 처형할 수 있는 남은 내구, Heal은 되찾는 내구의 비율",
+  "Finish": { "Reach": 7.5, "Low": 0.22, "Heal": 0.26, "Cool": 60, "Part": 80 },
+  "Feel": { "Flash": 0.07, "StopLight": 0.02, "StopCut": 0.075, "StopLast": 0.13, "StopFinish": 0.16, "KillSlow": 0.35, "KillTime": 0.28, "LastSlow": 0.22, "LastTime": 0.9 }
 }
