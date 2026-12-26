@@ -105,7 +105,7 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 | 점프(누르기), 호버(유지) | Space | A |
 | 빔 라이플 | 왼쪽 클릭 | RT |
 | 정조준(누르고 있기) / 배율 | 오른쪽 클릭 / 휠 | LT / 십자키 좌우 |
-| 빔 세이버(이어 누르면 연속 베기, 약해진 적은 저절로 처형) | F | X |
+| 빔 세이버(이어 누르기: 연속 베기, 유지: 모아 베기, 약해진 적은 저절로 처형) | F | X |
 | 유도 바주카 | Q | RB |
 | 냉각 탱크 | E | LB |
 | 방열판 | R | Y |

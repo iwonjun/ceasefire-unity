@@ -49,6 +49,7 @@ namespace Ceasefire
         public static void Light(Vector3 at, Color color, float power, float range, float life)
         {
             var f = I; if (f.flashes.Count > 10) return; if (Finisher.On) power = Mathf.Min(power * 0.6f, 300); // 여러 번 겹쳐 터져 화면이 하얗게 날아간다
+            var cam = Camera.main; if (cam) power *= Mathf.Lerp(0.3f, 1, Mathf.InverseLerp(3, 11, Vector3.Distance(cam.transform.position, at))); // 카메라가 벽에 밀려 바짝 붙었을 때
             var l = f.spareLights.Count > 0 ? f.spareLights.Pop() : new GameObject("Flash").AddComponent<Light>();
             l.transform.SetParent(f.transform); l.gameObject.SetActive(true); l.type = LightType.Point; l.shadows = LightShadows.None; l.transform.position = at; l.color = color; l.range = range; l.intensity = power;
             f.flashes.Add(new Flash { L = l, Life = life, Power = power });
@@ -94,7 +95,7 @@ namespace Ceasefire
         {
             if (kind == "") return; var f = I; var r = f.spareSwish.Count > 0 ? f.spareSwish.Pop() : null; if (!r) { r = new GameObject("Swish").AddComponent<LineRenderer>(); r.transform.SetParent(f.transform); r.sharedMaterial = GameAssets.Mat("FxBeam"); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.alignment = LineAlignment.TransformZ; r.textureMode = LineTextureMode.Stretch; }
             float from = kind == "left" ? 100 : kind == "round" ? -170 : kind == "down" ? -115 : -100, to = kind == "left" ? -90 : kind == "round" ? 170 : kind == "down" ? 40 : 90; var plane = m.transform.rotation * Quaternion.Euler(0, 0, kind == "right" ? -16 : kind == "left" ? 12 : kind == "down" ? -84 : 0); var mid = m.transform.position + Vector3.up * 2.7f + m.transform.forward * 0.4f; r.transform.SetPositionAndRotation(mid, plane * Quaternion.Euler(90, 0, 0));
-            var at = new Vector3[22]; for (int i = 0; i < at.Length; i++) at[i] = mid + plane * Quaternion.Euler(0, Mathf.Lerp(from, to, i / (at.Length - 1f)), 0) * Vector3.forward * (radius * 0.78f); r.gameObject.SetActive(true); r.widthCurve = Moon; r.positionCount = 2; f.swishes.Add(new Swish { R = r, At = at, Life = 0.24f, Width = 1.7f, Color = c }); f.Swing(f.swishes[f.swishes.Count - 1]);
+            var at = new Vector3[22]; for (int i = 0; i < at.Length; i++) at[i] = kind == "thrust" ? mid + m.transform.forward * Mathf.Lerp(0.6f, radius + 1, i / (at.Length - 1f)) : mid + plane * Quaternion.Euler(0, Mathf.Lerp(from, to, i / (at.Length - 1f)), 0) * Vector3.forward * (radius * 0.78f); r.gameObject.SetActive(true); r.widthCurve = Moon; r.positionCount = 2; f.swishes.Add(new Swish { R = r, At = at, Life = 0.24f, Width = kind == "thrust" ? 0.8f : 1.7f, Color = c }); f.Swing(f.swishes[f.swishes.Count - 1]);
         }
         void Swing(Swish s)
         {

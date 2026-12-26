@@ -107,7 +107,7 @@ The **모두 다시 만들기** (Rebuild everything) menu item needs generator o
 | Jump (tap), hover (hold) | Space | A |
 | Beam rifle | Left click | RT |
 | Aim down sights (hold) / zoom | Right click / wheel | LT / D-pad left, right |
-| Beam saber (press again to chain cuts); weakened enemies are executed automatically | F | X |
+| Beam saber (press again to chain cuts, hold for a charged cut); weakened enemies are executed automatically | F | X |
 | Guided bazooka | Q | RB |
 | Coolant tank | E | LB |
 | Heat vents | R | Y |

@@ -66,13 +66,31 @@ namespace Ceasefire
                 new Key { T = 0.29f, Yaw = -58, Pitch = 26, Roll = -14, L = new Arm(84, 0, -74, 0, -90), R = new Arm(-10, 60, 0, 40, 0), HipL = -34, KneeL = 40, HipR = 70, KneeR = 80, Ease = 2 },
                 new Key { T = 0.6f, Yaw = -64, Pitch = 24, Roll = -14, L = new Arm(90, 0, -92, 6, -88), R = new Arm(-12, 62, 0, 40, 0), HipL = -36, KneeL = 44, HipR = 72, KneeR = 84 },
                 new Key { T = 0.95f, L = rest }).Blade(0, 0.75f, 0.12f, 0.5f);
-            Add("Spin", 1.2f,
-                new Key { T = 0, Yaw = -36, L = new Arm(96, 0, -70, 48, -40), HipR = 28, KneeR = 40 },
-                new Key { T = 0.3f, Yaw = -74, Pitch = 16, L = new Arm(76, 0, -96, 40, -60), R = fold, HipL = 40, KneeL = 78, HipR = 40, KneeR = 78, Head = -10, Ease = 1 },
-                new Key { T = 0.44f, Yaw = 90, Pitch = 12, L = new Arm(86, 0, -60, 0, -90), R = new Arm(70, 40, 40, 30, 0), HipL = 40, KneeL = 66, HipR = 10, KneeR = 60, Ease = -1 },
-                new Key { T = 0.58f, Yaw = 270, Pitch = 10, L = new Arm(86, 0, -60, 0, -90), R = new Arm(70, 40, 40, 30, 0), HipL = 14, KneeL = 60, HipR = 40, KneeR = 66 },
-                new Key { T = 0.74f, Yaw = 396, Pitch = 22, Roll = 6, L = new Arm(76, 0, -30, 6, -86), R = new Arm(-10, 50, 0, 50, 0), HipL = 62, KneeL = 80, HipR = -24, KneeR = 56, Ease = 1 },
-                new Key { T = 1.2f, Yaw = 360, L = rest }).Blade(0, 1, 0.3f, 0.8f);
+            Arm chamber = new Arm(-38, 10, 30, 122, -84); // 칼끝을 앞으로 둔 채 팔꿈치를 뒤로 뺀다
+            Add("Lance", 1.24f, // 오른쪽 어깨로 들이받고, 뒤로 뺐던 칼을 몸을 풀며 찌른다
+                new Key { T = 0, Yaw = -26, L = new Arm(60, 0, -40, 60, -70) },
+                new Key { T = 0.1f, Yaw = -34, Pitch = 4, L = chamber, R = fold, HipL = 26, KneeL = 56, HipR = 20, KneeR = 58, Ease = 1 },
+                new Key { T = 0.21f, Yaw = -64, Pitch = 30, Roll = 5, L = chamber, R = fold, HipL = -38, KneeL = 30, HipR = 60, KneeR = 66, Head = -12, Ease = 2 },
+                new Key { T = 0.37f, Yaw = -58, Pitch = 18, Roll = 3, L = new Arm(-46, 12, 34, 126, -82), R = fold, HipL = -22, KneeL = 46, HipR = 46, KneeR = 62, Head = -6 },
+                new Key { T = 0.5f, Yaw = 48, Pitch = 24, Roll = -3, L = new Arm(82, 0, -44, 0, -92), R = new Arm(-34, 28, 0, 70, 0), HipL = 66, KneeL = 68, HipR = -40, KneeR = 24, Head = -10, Ease = 2 },
+                new Key { T = 0.72f, Yaw = 52, Pitch = 26, Roll = -3, L = new Arm(84, 0, -48, 2, -92), R = new Arm(-36, 30, 0, 70, 0), HipL = 68, KneeL = 72, HipR = -40, KneeR = 26, Head = -10 },
+                new Key { T = 1.24f, L = rest }).Blade(0, 1.02f, 0.4f, 0.64f);
+            foreach (int q in new[] { 1, -1 }) Add(q > 0 ? "TurnR" : "TurnL", 0.98f, // 낮춘 채 뒤로 돌아서며 벤다. 몸이 도는 것은 Mech가 하고, 여기서는 칼이 몸보다 늦게 따라온다
+                new Key { T = 0, L = rest },
+                new Key { T = 0.13f, Yaw = -52 * q, Pitch = 20, Roll = -5 * q, L = q > 0 ? new Arm(88, 0, -84, 50, -46) : new Arm(78, 0, 92, 62, -50), R = fold, HipL = q > 0 ? 34 : 44, KneeL = 78, HipR = q > 0 ? 44 : 34, KneeR = 78, Head = -10, Ease = 1 },
+                new Key { T = 0.3f, Yaw = 50 * q, Pitch = 22, Roll = 9 * q, L = q > 0 ? new Arm(74, 0, 60, 2, -86) : new Arm(88, 0, -66, 2, -88), R = new Arm(-12, 50, 0, 50, 0), HipL = q > 0 ? 56 : -30, KneeL = q > 0 ? 66 : 38, HipR = q > 0 ? -30 : 56, KneeR = q > 0 ? 38 : 66, Head = -8, Ease = 2 },
+                new Key { T = 0.52f, Yaw = 60 * q, Pitch = 22, Roll = 10 * q, L = q > 0 ? new Arm(64, 0, 78, 10, -82) : new Arm(94, 0, -84, 8, -86), R = new Arm(-14, 52, 0, 50, 0), HipL = q > 0 ? 58 : -30, KneeL = q > 0 ? 70 : 40, HipR = q > 0 ? -30 : 58, KneeR = q > 0 ? 40 : 70, Head = -8 },
+                new Key { T = 0.98f, L = rest }).Blade(0, 0.78f, 0.14f, 0.46f);
+            Arm cocked = new Arm(104, 0, -88, 62, -34); // 첫 베기의 준비 자세를 더 깊게 감는다
+            Add("ChargeHold", 9,
+                new Key { T = 0, Yaw = -42, Pitch = 4, L = new Arm(96, 0, -78, 48, -40), R = fold, HipL = -14, KneeL = 34, HipR = 30, KneeR = 40 },
+                new Key { T = 0.3f, Yaw = -66, Pitch = 14, Roll = -8, L = cocked, R = new Arm(-14, 30, 0, 52, 0), HipL = -20, KneeL = 62, HipR = 50, KneeR = 84, Head = -8, Ease = 1 },
+                new Key { T = 9, Yaw = -70, Pitch = 17, Roll = -9, L = cocked, R = new Arm(-14, 30, 0, 52, 0), HipL = -20, KneeL = 66, HipR = 52, KneeR = 90, Head = -8 }).Blade(0, 9, 0, 0);
+            Add("ChargeCut", 1.24f,
+                new Key { T = 0, Yaw = -70, Pitch = 16, Roll = -9, L = cocked, R = fold, HipL = -20, KneeL = 62, HipR = 50, KneeR = 84 },
+                new Key { T = 0.16f, Yaw = 64, Pitch = 30, Roll = 12, L = new Arm(66, 0, 58, 0, -88), R = new Arm(-34, 44, 0, 50, 0), HipL = 76, KneeL = 80, HipR = -40, KneeR = 28, Head = -14, Ease = 2 },
+                new Key { T = 0.56f, Yaw = 78, Pitch = 33, Roll = 14, L = new Arm(54, 0, 84, 10, -80), R = new Arm(-38, 48, 0, 50, 0), HipL = 80, KneeL = 88, HipR = -40, KneeR = 32, Head = -14 },
+                new Key { T = 1.24f, L = rest }).Blade(0, 0.96f, 0, 0.42f);
             Add("PlungeHold", 9,
                 new Key { T = 0, L = rest },
                 new Key { T = 0.16f, Pitch = -14, Free = 1, L = new Arm(176, 0, 10, 60, -40), R = new Arm(140, 10, -20, 80, 0), HipL = 70, KneeL = 100, HipR = 20, KneeR = 90, Ease = 1 },

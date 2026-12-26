@@ -83,7 +83,7 @@ namespace Ceasefire
             // EN: 부스트, 호버, 점프, 대시가 함께 쓴다
             // 정조준: 부스트를 멈추고 천천히 걸으며 겨눈다. 대시와 방열은 조준을 푼다
             Roll(s, basis); bool sight = s.Aim && CanFire && !Mech.Rolling && !Mech.Down && !Cutting && !Mech.Stopped && !Mech.Broken(Zone.ArmR) && Mech.DashLeft <= 0 && !Mech.Heat.Venting && cam && cam.enabled; Sights = Mathf.MoveTowards(Sights, sight ? 1 : 0, dt / Balance.Gun("SightsTime")); Mech.MoveScale = Mathf.Lerp(1, Balance.Gun("SightsMove"), Sights); Mech.TurnRate = Mathf.Lerp(Balance.Weight.TurnSpeed, Balance.Gun("SightsTurn"), Sights); bloom = Mathf.MoveTowards(bloom, 0, Balance.Gun("Settle") * dt); if (sight && Sights < 0.1f) Sound.Ui("ui_move", 0.5f);
-            bool boost = s.Boost && !sight && s.Move.sqrMagnitude > 0.05f && !Drained, hover = s.Hover && !Mech.Grounded && !Drained && Mech.Velocity.y < Balance.HoverRise;
+            bool boost = s.Boost && !sight && !Charging && s.Move.sqrMagnitude > 0.05f && !Drained, hover = s.Hover && !Mech.Grounded && !Drained && Mech.Velocity.y < Balance.HoverRise;
             float drain = (boost ? Balance.EnBoost : 0) + (hover ? Balance.EnHover : 0);
             if (s.Dash && !Drained && EN >= Balance.DashCost && Time.time > dashAt)
             {

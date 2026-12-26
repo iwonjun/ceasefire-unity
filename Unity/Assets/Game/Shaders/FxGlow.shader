@@ -26,7 +26,7 @@ Shader "Ceasefire/FxGlow"
             {
                 float2 q = i.uv * 2 - 1; float a;
                 if (_Shape < 0.5) { a = saturate(1 - dot(q, q)); a *= a; }
-                else if (_Shape < 1.5) { a = saturate(1 - abs(q.y)); a = a * a * (3 - 2 * a); }
+                else if (_Shape < 1.5) { a = saturate(1 - abs(q.y)); a = a * a * (3 - 2 * a) * saturate(i.eye * 0.45 - 0.5); } // 카메라 코앞을 지나는 빛줄기가 화면을 덮지 않게 한다
                 else if (_Shape < 2.5) { a = saturate(1 - dot(q, q)); a *= smoothstep(0.1, 0.8, Noise(i.uv * 4 + i.c.r * 13) * 0.6 + a * 0.7); }
                 else if (_Shape < 3.5) a = step(max(abs(q.x), abs(q.y)), 0.8);
                 else if (_Shape > 4.5)
