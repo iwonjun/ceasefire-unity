@@ -21,6 +21,8 @@ namespace Ceasefire
             [Serializable] public class Clear { public string number; public float time; }
             public List<Clear> clears = new List<Clear>(); /// <summary>고르기에서 고른 답. "08.manner=joke" 꼴이다</summary>
             public List<string> picks = new List<string>();
+            /// <summary>들은 정비고 이야기와, 그것으로 열린 도색과 부대 마크 가운데 고른 것. 비어 있으면 원래 모습이다</summary>
+            public List<string> heard = new List<string>(); public string paintB1 = "", paintB2 = "", mark = "";
             Clear Of(string number) => clears.Find(c => c.number == number);
             public bool Cleared(string number) => Of(number) != null || (number == "08" ? cleared8 : number == "07" ? cleared7 : number == "06" ? cleared6 : number == "05" && cleared);
             public float Best(string number) => Of(number)?.time ?? (number == "08" ? bestTime8 : number == "07" ? bestTime7 : number == "06" ? bestTime6 : number == "05" ? bestTime : 0);

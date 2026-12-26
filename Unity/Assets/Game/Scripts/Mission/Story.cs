@@ -26,7 +26,7 @@ namespace Ceasefire
         public Person Who(string id) => id != null && people.TryGetValue(id, out var p) ? p : null;
         public IEnumerable<string> People => people.Keys;
         static Line Read(JToken t) => new Line { Who = (string)t["who"], Mood = (string)t["mood"] ?? "calm", Text = (string)t["text"], Act = (string)t["act"], Cam = (string)t["cam"], Do = (string)t["do"], Place = (string)t["place"], Wait = (float?)t["wait"] ?? 0, Pick = (string)t["pick"], Options = t["options"] is JArray o ? o.Select(x => new Option { Id = (string)x["id"], Label = (string)x["label"], Cam = (string)x["cam"], Then = All(x["then"]) }).ToList() : null };
-        static List<Line> All(JToken list) { var r = new List<Line>(); if (list != null) foreach (var t in (JArray)list) r.Add(Read(t)); return r; }
+        public static List<Line> All(JToken list) { var r = new List<Line>(); if (list != null) foreach (var t in (JArray)list) r.Add(Read(t)); return r; }
         public List<Line> Scene(string id) => All(data[id]);
         /// <summary>정비고 대화 없이 앞 미션에서 바로 이어지는지</summary>
         public bool Straight => data["briefing"] == null;

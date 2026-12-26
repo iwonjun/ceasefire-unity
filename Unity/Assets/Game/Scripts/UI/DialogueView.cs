@@ -54,6 +54,8 @@ namespace Ceasefire
         }
         /// <summary>연출이 직접 그림을 바꾼다. 천천히 다가가던 자리는 이어 간다</summary>
         public void Picture(string name) { float since = photoAt; bool cut = photoOf != null; Photo(name); if (cut) { StopAllFresh(); photoAt = since; } }
+        /// <summary>깔아 둔 그림을 걷는다</summary>
+        public void Clear() => Photo(null);
         void StopAllFresh() { if (fresh != null) StopCoroutine(fresh); photo.color = Color.white; } Coroutine fresh;
         IEnumerator Fresh() { for (float t = 0; t < 1; t += Time.unscaledDeltaTime * 1.8f) { photo.color = Color.Lerp(Color.black, Color.white, t); yield return null; } photo.color = Color.white; }
         /// <summary>천천히 다가간다. 멈춘 그림처럼 보이지 않게 한다</summary>

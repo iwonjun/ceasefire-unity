@@ -39,7 +39,7 @@ namespace Ceasefire
         protected void Enter(Vector3 at, Quaternion look, bool fresh)
         {
             Radio = gameObject.AddComponent<Radio>(); hud = Hud.Create(); hud.Radio = Radio; foreach (var w in Ward.All) hud.Wards.Add(w);
-            string ride = MissionSpec.OnB1 ? "B1" : "RX02"; var body = Instantiate(GameAssets.Prefab(ride), at, look); body.name = ride; me = body.AddComponent<Mech>(); Player = body.AddComponent<PlayerPilot>(); if (MissionSpec.Of(Game.Mission).B1) me.Armor /= Balance.EarlyOf("Harm");
+            string ride = MissionSpec.OnB1 ? "B1" : "RX02"; var body = Instantiate(GameAssets.Prefab(ride), at, look); body.name = ride; Paints.Dress(body.GetComponent<MechRig>()); me = body.AddComponent<Mech>(); Player = body.AddComponent<PlayerPilot>(); if (MissionSpec.Of(Game.Mission).B1) me.Armor /= Balance.EarlyOf("Harm");
             if (fresh) { carriedTime = 0; carried = default; } baseTime = carriedTime; maxHeat = carried.MaxHeat; overheats = carried.Overheats; hotShots = carried.Hot; shots = carried.Shots; legs = carried.Legs; weak = carried.Weak; reloads = carried.Reloads;
         }
         /// <summary>싸움이 없는 미션: 목표와 무전만 있는 화면을 놓는다</summary>

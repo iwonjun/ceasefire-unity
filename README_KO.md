@@ -155,6 +155,15 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 
 화면은 `Docs/미션13_화면.jpg`에 있다. `Scripts/Mission/Mission13.cs`가 차례를, `Editor/LateMissions.cs`의 `Rig13`과 `EndMission`이 발전기를 실은 B1(`B1_End`)과 골목의 물건을 맡는다. 다섯 번째 등부터 카야가 콧노래를 부른다(`hum_song_1~4`, `Tools/SoundBuilder`). 화면은 `Snapshot.End`로 찍는다.
 
+### 정비고 이야기, 도색, 마크
+
+제목 화면의 「정비고 이야기」에서 미션 사이의 대화 19편을 듣는다. 앞 미션을 끝내면 하나씩 열리고, 처음 들으면 일러스트 8장, 도색 6종, 부대 마크 5개 중 하나를 받는다. 받은 도색과 마크는 「도색과 마크」에서 고르며 성능은 바뀌지 않는다.
+
+- 글은 `Docs/이야기/대본/정비고_1장~4장.md`에 있다. `Tools/ScriptToData/talks.py`가 `Resources/Data/talks.json`으로 옮긴다. 언제 열리는지, 카메라, 장소 그림, 열리는 것은 그 파일의 `PLAN`에서 고친다.
+- 고르기와 기록은 `Scripts/Mission/Talks.cs`, 화면은 `Menus.cs`의 `Stories`, `Got`, `Gallery`, `Wardrobe`, 재생은 `HangarStage.cs`의 `Tell`이 맡는다. 이야기마다 그때의 정비고(어느 기체가 서 있는지)를 차려 놓는다.
+- 도색은 `Editor/PaintJobs.cs`가 기체의 색 그림을 바꿔 만든다. 마크 그림과 붉은 연필 글씨는 `Tools/PaintBuilder/paint.py`가 그린다. 마크는 어깨 장갑의 굴곡을 따라 만든 `MarkSpot` 메시에 붙는다.
+- `-talks [-only marta1,nina2]`로 켜면 이야기를 자동으로 끝까지 넘기고 도색과 마크를 차례로 입혀 사진을 남긴다.
+
 ## 기체 경보
 
 기체가 비행기의 조종석처럼 위험과 상태를 소리, 음성, 화면 글로 알린다. 5번, 6번, 8번에서 나온다. 싸움이 없는 7번에는 없다. 설정의 「기체 경보」에서 끔, 소리만, 소리와 음성을 고른다.

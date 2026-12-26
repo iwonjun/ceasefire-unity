@@ -39,6 +39,7 @@ namespace Ceasefire
             if (args.Contains("-keys")) { yield return Keys(); yield break; }
             if (args.Contains("-feel")) { yield return Feel(); yield break; }
             if (args.Contains("-alarms")) { yield return AlarmCheck(); yield break; }
+            if (args.Contains("-talks")) { yield return TalkCheck(); yield break; }
             if (args.Contains("-battle")) Game.Battle(Arg("-from") ?? ""); else { HangarStage.I.Play(Game.HangarPart.Briefing); yield return Talk(); }
             Again: while (!Mission.I || !Mission.I.Kaya || Game.Busy) yield return null; if (Mission.I.Player) yield return Battle(); else yield return Walk(); if (Mission.I && Mission.I.Lost) { yield return new WaitForSecondsRealtime(4); Shot("failed"); yield return new WaitForSecondsRealtime(1); Finish(4); yield break; }
             while (Mission.I) { Time.timeScale = Mathf.Max(Time.timeScale, 1); if (Mission.I.Talking) yield return FieldTalk(Mission.I); /* 이긴 뒤의 대화 */ yield return null; } while (Game.Busy) yield return null; yield return Talk(); yield return new WaitForSecondsRealtime(3); Shot("result"); yield return new WaitForSecondsRealtime(1);
@@ -75,6 +76,16 @@ namespace Ceasefire
             float yaw = cam.Yaw; for (int i = 0; i < 10; i++) { InputSystem.QueueStateEvent(Mouse.current, new MouseState { delta = new Vector2(30, 0) }); yield return null; } Check("마우스 시점", Mathf.Abs(cam.Yaw - yaw) > 5, $"{cam.Yaw - yaw:0.0}도"); InputSystem.QueueStateEvent(Mouse.current, new MouseState().WithButton(MouseButton.Left)); yield return new WaitForSecondsRealtime(1.7f); InputSystem.QueueStateEvent(Mouse.current, new MouseState()); Check("왼쪽 클릭 사격", me.Heat.Percent > 40, $"열 {me.Heat.Percent}%");
             yield return Tap(Key.R); Check("R 방열", me.Heat.Venting || me.Heat.Percent < 5); yield return new WaitForSecondsRealtime(1.5f); InputSystem.QueueStateEvent(Mouse.current, new MouseState().WithButton(MouseButton.Right)); yield return new WaitForSecondsRealtime(0.15f); InputSystem.QueueStateEvent(Mouse.current, new MouseState()); Check("오른쪽 클릭 세이버", p.SaberReady < 1); yield return new WaitForSecondsRealtime(0.6f); yield return Tap(Key.Q); Check("Q 포드", p.PodReady < 1); yield return Tap(Key.E); Check("E 냉각", p.CoolantReady < 1);
             yield return Tap(Key.Escape); Check("Esc 일시 정지", Menus.Open && Time.timeScale == 0); Shot("pause"); yield return new WaitForSecondsRealtime(0.4f); yield return Tap(Key.Escape); Check("Esc 계속", !Menus.Open && Time.timeScale == 1); Log($"조작 시험: 실패 {failed}"); Finish(failed > 0 || errors > 0 ? 6 : 0);
+        }
+        // 정비고 이야기 19편을 차례로 듣고, 열린 도색과 마크를 하나씩 입혀 화면을 남긴다
+        IEnumerator TalkCheck()
+        {
+            var s = Settings.Save; Menus.Stories(); yield return new WaitForSecondsRealtime(0.4f); Shot("list_locked"); yield return new WaitForSecondsRealtime(0.3f); foreach (var m in MissionSpec.All) s.Finish(m.Number, 100); Menus.Stories(); yield return new WaitForSecondsRealtime(0.4f); Shot("list_new"); yield return new WaitForSecondsRealtime(0.3f); string only = Arg("-only");
+            foreach (var t in Talks.All) { if (only != null && !only.Split(',').Contains(t.Id)) { Talks.Hear(t); continue; } Menus.Close(); int from = DialogueView.LinesShown; HangarStage.I.Tell(t); yield return Talk(); yield return new WaitForSecondsRealtime(0.9f); Shot("got_" + t.Id); yield return new WaitForSecondsRealtime(0.3f); Log($"이야기 {t.Id} 「{t.Title}」: 줄 {DialogueView.LinesShown - from}/{t.Lines.Count}, 받음 {t.Heard} {t.GiftLine}"); if (!t.Heard || DialogueView.LinesShown - from != t.Lines.Count) errors++; }
+            Menus.Stories(); yield return new WaitForSecondsRealtime(0.4f); Shot("list_done"); yield return new WaitForSecondsRealtime(0.3f);
+            foreach (var x in Paints.For) { if (x.Value == "B2") s.paintB2 = x.Key; else s.paintB1 = x.Key; HangarStage.I.Dress(); HangarStage.I.Look(x.Value == "B2" ? "title" : "b1"); Menus.Wardrobe(); yield return new WaitForSecondsRealtime(0.5f); Shot("paint_" + x.Key); yield return new WaitForSecondsRealtime(0.3f); }
+            foreach (var t in Talks.Gifts("mark")) { s.mark = t.Gift; HangarStage.I.Dress(); HangarStage.I.Look("mark"); Menus.Wardrobe(); yield return new WaitForSecondsRealtime(0.5f); Shot("mark_" + t.Gift); yield return new WaitForSecondsRealtime(0.3f); }
+            Menus.Title(); yield return new WaitForSecondsRealtime(0.5f); Shot("title_dressed"); yield return new WaitForSecondsRealtime(0.4f); Finish(errors > 0 ? 5 : 0);
         }
         // 기체 경보: 상황을 하나씩 일부러 만들고 그 말이 나오는지 본다. 5번은 B2, 8번에 -ride B1을 주면 B1을 본다
         IEnumerator AlarmCheck()

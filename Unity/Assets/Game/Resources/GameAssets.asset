@@ -37,12 +37,12 @@ MonoBehaviour:
     Asset: {fileID: 3594950993953524092, guid: 39b58a16c50196a45a1833b801901fee, type: 3}
   - Name: RX02
     Asset: {fileID: 2937377336400775401, guid: 93b0e078c1abc3c47bfc6683e97a9dee, type: 3}
+  - Name: RX02_0
+    Asset: {fileID: 6188765690228476512, guid: 3e6d8dfb60a8d1849acc66c4ccb39d2f, type: 3}
   - Name: Shell
     Asset: {fileID: 8110489544792256940, guid: 6b27a195167a9c54d85dee792c941a53, type: 3}
   - Name: Walker_Old
     Asset: {fileID: 2579392164456442811, guid: f59193e0902a88744917974a23ef8348, type: 3}
-  - Name: RX02_0
-    Asset: {fileID: 6188765690228476512, guid: 3e6d8dfb60a8d1849acc66c4ccb39d2f, type: 3}
   Clips:
   - Name: beam_fire
     Asset: {fileID: 8300000, guid: f99900f98ea1b9a418811d67b93e42e9, type: 3}

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -23,23 +24,23 @@ namespace Ceasefire
             return page;
         }
         Button Add(string text, float x, float y, Action click, float width = 430) { var b = Ui.Button(page, text, new Vector2(0, 0.5f), new Vector2(x, y), new Vector2(width, 56), click, 26); buttons.Add(b); return b; }
-        void Link()
+        void Link(int first = 0)
         {
             var on = buttons.FindAll(b => b.interactable); for (int i = 0; i < on.Count; i++) { var n = on[i].navigation; n.mode = Navigation.Mode.Explicit; n.selectOnUp = on[(i + on.Count - 1) % on.Count]; n.selectOnDown = on[(i + 1) % on.Count]; on[i].navigation = n; }
-            StartCoroutine(Pick(on.Count > 0 ? on[0] : null));
+            StartCoroutine(Pick(on.Count > first ? on[first] : null));
         }
         static IEnumerator Pick(Button b) { yield return null; if (b) { EventSystem.current.SetSelectedGameObject(null); b.Select(); } }
 
         public static void Title()
         {
-            Game.Mouse(true); var m = I; var p = m.Page(0, true); var s = Settings.Save; var L = new Vector2(0, 0.5f);
+            Game.Mouse(true); if (HangarStage.I) HangarStage.I.Look("title"); var m = I; var p = m.Page(0, true); var s = Settings.Save; var L = new Vector2(0, 0.5f);
             Ui.Label(p, "정전", 128, Ui.Text, L, new Vector2(116, 304), new Vector2(900, 160), TextAnchor.MiddleLeft, true); Ui.Label(p, "CEASEFIRE", 30, Ui.Teal, L, new Vector2(126, 172), new Vector2(900, 40), TextAnchor.MiddleLeft, true); Ui.Label(p, "열두 개의 미션과 결말", 23, Ui.Dim, L, new Vector2(126, 128), new Vector2(900, 36), TextAnchor.MiddleLeft);
             var at = MissionSpec.Of(s.mission); string point = at.Point(s.checkpoint); int last = Array.FindLastIndex(MissionSpec.All, x => s.Cleared(x.Number)); var next = last + 1 < MissionSpec.All.Length ? MissionSpec.All[last + 1] : null; /* 05번부터 하던 옛 저장도 이어진다 */ float y = 38; bool on = true;
             if (point != null) m.Add($"이어서 하기 — {at.Number} {point}", 122, y, () => { Close(); Game.Mission = at.Number; Game.Battle(s.checkpoint, at.Place); }, 560);
             else if (next != null && next != MissionSpec.All[0]) m.Add($"이어서 하기 — {next.Name}", 122, y, () => Begin(next), 560);
             else on = false; if (on) y -= 66;
             m.Add(on ? "처음부터" : "시작", 122, y, () => { s.checkpoint = ""; Settings.SaveProgress(); Begin(MissionSpec.All[0]); }); y -= 66;
-            m.Add("미션 고르기", 122, y, Missions); y -= 66; m.Add("설정", 122, y, () => Options(Title)); y -= 66; m.Add("끝내기", 122, y, Game.Quit); m.Link();
+            m.Add("미션 고르기", 122, y, Missions); y -= 66; if (Talks.All.Exists(t => t.Open)) { m.Add("정비고 이야기" + New(), 122, y, Stories); y -= 66; m.Add("도색과 마크", 122, y, Wardrobe); y -= 66; } m.Add("설정", 122, y, () => Options(Title)); y -= 66; m.Add("끝내기", 122, y, Game.Quit); m.Link();
         }
         /// <summary>정비고 대화부터 시작한다</summary>
         static void Begin(MissionSpec to) { Close(); Game.Mission = to.Number; HangarStage.I.Play(Game.HangarPart.Briefing); }
@@ -54,6 +55,56 @@ namespace Ceasefire
                 m.Add("대화부터", 122 + x, y - drop, () => Begin(spec), 250); if (spec.Rides) { m.Add("B1로 출격", 382 + x, y - drop, () => Go("B1"), 190); m.Add("B2로 출격", 582 + x, y - drop, () => Go("B2"), 190); } else m.Add("바로 출격", 382 + x, y - drop, () => Go(null), 250);
             }
             m.Add("돌아가기", 1002, top - 6.6f * step, Title); m.Link();
+        }
+        static string New() => Talks.Fresh > 0 ? $"  ·  새 이야기 {Talks.Fresh}" : "";
+        /// <summary>정비고 이야기 목록. 장마다 한 줄로 세운다</summary>
+        public static void Stories()
+        {
+            var m = I; var p = m.Page(0, true); var L = new Vector2(0, 0.5f); Ui.Image(Ui.Fill(Ui.Box(p, "Veil", L, Vector2.zero, Vector2.zero)), new Color(0.015f, 0.025f, 0.04f, 0.93f)); Ui.Label(p, "정비고 이야기", 60, Ui.Text, L, new Vector2(120, 400), new Vector2(900, 80), TextAnchor.MiddleLeft, true); Ui.Label(p, $"미션 사이에 사람들이 나눈 이야기. 들은 것 {Talks.All.Count(t => t.Heard)} / {Talks.All.Count}", 22, Ui.Dim, L, new Vector2(124, 340), new Vector2(1200, 32), TextAnchor.MiddleLeft);
+            for (int c = 1; c <= 4; c++)
+            {
+                float x = 122 + (c - 1) * 424, y = 210; Ui.Label(p, new[] { "1장 · 복구소대", "2장 · 노획기", "3장 · C-7의 밤", "4장 · 정전" }[c - 1], 25, Ui.Teal, L, new Vector2(x + 2, 274), new Vector2(400, 36), TextAnchor.MiddleLeft, true);
+                foreach (var t in Talks.All.Where(t => t.Chapter == c))
+                {
+                    var b = m.Add(t.Open ? t.Title : "아직 듣지 못한 이야기", x, y, () => { Close(); HangarStage.I.Tell(t); }, 404); b.interactable = t.Open; var word = b.GetComponentInChildren<Text>(); word.fontSize = 22; if (!t.Open) word.color = Ui.Alpha(Ui.Dim, 0.55f);
+                    Ui.Label(p, !t.Open ? $"{t.After} 「{Story.Of(t.After).Title}」을 끝내면 열린다" : $"{Story.Now.Who(t.Who).Name}  ·  " + (t.Heard ? t.GiftLine : "새 이야기"), 18, t.Fresh ? Ui.Amber : Ui.Dim, L, new Vector2(x + 4, y - 43), new Vector2(410, 28), TextAnchor.MiddleLeft); y -= 104;
+                }
+            }
+            m.Add("일러스트 보기", 122, -400, () => Gallery(0)); m.Add("돌아가기", 572, -400, Title); m.Link();
+        }
+        /// <summary>처음 들은 뒤에 열린 것을 알린다</summary>
+        public static void Got(Talk t)
+        {
+            var m = I; var p = m.Page(t.Kind == "art" ? 1 : 0, t.Kind != "art"); var L = new Vector2(0, 0.5f); if (t.Kind == "art") { Picture(p, t.Gift); var foot = Ui.Panel(p, "Foot", new Vector2(0.5f, 0), Vector2.zero, new Vector2(4000, 460), new Color(0.01f, 0.016f, 0.026f, 0.95f), Ui.Fade); foot.raycastTarget = false; }
+            float y = t.Kind == "art" ? -300 : 150; if (t.Kind == "mark") { Emblem(p, t.Gift, new Vector2(124, 320), 220); }
+            Ui.Label(p, "열렸다", 24, Ui.Amber, L, new Vector2(124, y + 60), new Vector2(700, 36), TextAnchor.MiddleLeft, true); Ui.Label(p, t.GiftLine, 46, Ui.Text, L, new Vector2(120, y + 6), new Vector2(1200, 66), TextAnchor.MiddleLeft, true); if (t.GiftNote != null) Ui.Label(p, t.GiftNote, 24, Ui.Dim, L, new Vector2(124, y - 48), new Vector2(1000, 36), TextAnchor.MiddleLeft); y -= 116;
+            if (t.Kind == "paint") { bool two = Paints.For[t.Gift] == "B2"; m.Add($"{(two ? "B2" : "B1")}에 바로 입히기", 122, y, () => { if (two) Settings.Save.paintB2 = t.Gift; else Settings.Save.paintB1 = t.Gift; Settings.SaveProgress(); HangarStage.I.Dress(); Wardrobe(); }); y -= 66; }
+            if (t.Kind == "mark") { m.Add("바로 붙이기", 122, y, () => { Settings.Save.mark = t.Gift; Settings.SaveProgress(); HangarStage.I.Dress(); Wardrobe(); }); y -= 66; }
+            m.Add("이야기 목록으로", 122, y, Stories, 430); if (t.Kind == "art") m.Add("제목 화면으로", 572, y, Title); else m.Add("제목 화면으로", 122, y - 66, Title); m.Link();
+        }
+        static void Picture(RectTransform p, string name) { var r = Ui.Fill(Ui.Box(p, "Picture", Vector2.zero, Vector2.zero, Vector2.zero)); var i = r.gameObject.AddComponent<RawImage>(); i.texture = Resources.Load<Texture2D>("Stills/" + name); i.raycastTarget = false; var f = r.gameObject.AddComponent<AspectRatioFitter>(); f.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; f.aspectRatio = 16f / 9; }
+        static void Emblem(RectTransform p, string mark, Vector2 at, float size) { var i = Ui.Box(p, "Emblem", new Vector2(0, 0.5f), at, new Vector2(size, size)).gameObject.AddComponent<RawImage>(); i.texture = Paints.Icon(mark); i.raycastTarget = false; }
+        /// <summary>받은 일러스트를 크게 넘겨 본다</summary>
+        static void Gallery(int at)
+        {
+            var m = I; var got = Talks.Gifts("art").Where(t => t.Heard).ToList(); int all = Talks.Gifts("art").Count(); var p = m.Page(got.Count > 0 ? 1 : 0.8f, false); var L = new Vector2(0, 0.5f);
+            if (got.Count == 0) Ui.Label(p, "아직 받은 일러스트가 없다. 정비고 이야기를 들으면 열린다.", 30, Ui.Dim, L, new Vector2(124, 0), new Vector2(1400, 60), TextAnchor.MiddleLeft);
+            else { at = (at + got.Count) % got.Count; var t = got[at]; Picture(p, t.Gift); Ui.Panel(p, "Foot", new Vector2(0.5f, 0), Vector2.zero, new Vector2(4000, 380), new Color(0.01f, 0.016f, 0.026f, 0.95f), Ui.Fade); Ui.Label(p, $"「{t.GiftName}」", 44, Ui.Text, L, new Vector2(116, -326), new Vector2(1200, 64), TextAnchor.MiddleLeft, true); Ui.Label(p, $"{Story.Now.Who(t.Who).Name}  ·  {t.Title}      {at + 1} / {got.Count}  (모두 {all}장)", 22, Ui.Dim, L, new Vector2(124, -374), new Vector2(1300, 32), TextAnchor.MiddleLeft); if (got.Count > 1) { m.Add("다음", 122, -440, () => Gallery(at + 1), 250); m.Add("이전", 392, -440, () => Gallery(at - 1), 250); } }
+            m.Add("돌아가기", got.Count > 1 ? 662 : 122, -440, Stories, 250); m.Link();
+        }
+        static int wardrobeAt;
+        /// <summary>B1과 B2의 도색, 부대 마크를 고른다. 고르면 뒤에 선 기체에 바로 입힌다</summary>
+        public static void Wardrobe()
+        {
+            var m = I; var p = m.Page(0, true); var s = Settings.Save; var L = new Vector2(0, 0.5f); Ui.Label(p, "도색과 마크", 60, Ui.Text, L, new Vector2(120, 330), new Vector2(900, 80), TextAnchor.MiddleLeft, true); Ui.Label(p, "정비고 이야기를 들으면 하나씩 열린다. 성능은 바뀌지 않는다.", 22, Ui.Dim, L, new Vector2(124, 268), new Vector2(1000, 32), TextAnchor.MiddleLeft); int row = 0;
+            string Name(string id, string none) => id == "" ? none : Talks.All.First(t => t.Gift == id).GiftName;
+            void Row(string name, string cam, Func<string> get, Action<string> set, List<string> all, string none)
+            {
+                int at = row; var have = all.Where(Talks.Has).ToList(); float y = 176 - row++ * 112; var b = m.Add(name, 122, y, () => { }, 640); var v = Ui.Label(b.transform, Name(get(), none), 25, Ui.Teal, new Vector2(1, 0.5f), new Vector2(-26, 0), new Vector2(380, 40), TextAnchor.MiddleRight, true, false); Ui.Label(p, $"열린 것 {have.Count} / {all.Count}" + (have.Count == 0 ? "  ·  아직 고를 것이 없다" : "  ·  눌러서 바꾼다"), 18, Ui.Dim, L, new Vector2(128, y - 44), new Vector2(620, 28), TextAnchor.MiddleLeft);
+                b.onClick.AddListener(() => { if (have.Count == 0) return; set(have.IndexOf(get()) + 1 < have.Count ? have[have.IndexOf(get()) + 1] : ""); Settings.SaveProgress(); HangarStage.I.Dress(); HangarStage.I.Look(cam); wardrobeAt = at; Wardrobe(); });
+            }
+            Row("B2 도색", "title", () => Paints.Worn(true), v => s.paintB2 = v, Paints.For.Where(x => x.Value == "B2").Select(x => x.Key).ToList(), "원래 색"); Row("B1 도색", "b1", () => Paints.Worn(false), v => s.paintB1 = v, Paints.For.Where(x => x.Value == "B1").Select(x => x.Key).ToList(), "원래 색"); Row("부대 마크", "mark", () => Paints.Mark, v => s.mark = v, Talks.Gifts("mark").Select(t => t.Gift).ToList(), "없음");
+            if (Paints.Mark != "") Emblem(p, Paints.Mark, new Vector2(800, 176 - 2 * 112), 104); m.Add("정비고 이야기" + New(), 122, 176 - row * 112, Stories); m.Add("돌아가기", 122, 110 - row * 112, () => { wardrobeAt = 0; HangarStage.I.Look("title"); Title(); }); m.Link(wardrobeAt);
         }
         public static string Clock(float t) => $"{(int)t / 60}:{(int)t % 60:00}";
 
@@ -97,7 +148,7 @@ namespace Ceasefire
             for (int i = 0; i < rows.Count; i++) { Ui.Label(p, rows[i].Item1, 26, Ui.Dim, L, new Vector2(124, 246 - i * 44), new Vector2(380, 36), TextAnchor.MiddleLeft); Ui.Label(p, rows[i].Item2, 26, Ui.Text, L, new Vector2(470, 246 - i * 44), new Vector2(300, 36), TextAnchor.MiddleLeft, true); }
             Ui.Label(p, spec.Ending, 27, Ui.Amber, L, new Vector2(124, end - 26), new Vector2(900, 40), TextAnchor.MiddleLeft); var next = MissionSpec.After(spec.Number); float y = end - 96;
             if (next != null) { m.Add($"다음 미션 — {next.Name}", 122, y, () => Begin(next), 560); y -= 66; } else { Ui.Label(p, "여기까지가 지금 만든 분량입니다.", 22, Ui.Dim, L, new Vector2(124, end - 62), new Vector2(900, 34), TextAnchor.MiddleLeft); y -= 30; }
-            m.Add(spec.Quiet ? "다시 하기" : "전투 다시 하기", 122, y, () => { Close(); Game.Tries = 0; Game.Battle("", spec.Place); }); m.Add("제목 화면으로", 122, y - 66, () => { Close(); Game.Hangar(Game.HangarPart.Title); }); m.Link();
+            m.Add(spec.Quiet ? "다시 하기" : "전투 다시 하기", 122, y, () => { Close(); Game.Tries = 0; Game.Battle("", spec.Place); }); if (Talks.Fresh > 0) { y -= 66; m.Add($"정비고 이야기 — 새 이야기 {Talks.Fresh}", 122, y - 66, () => { Game.Part = Game.HangarPart.Title; HangarStage.I.Look("title"); Stories(); }, 560); y -= 66; } m.Add("제목 화면으로", 122, y - 66, () => { Close(); Game.Hangar(Game.HangarPart.Title); }); m.Link();
         }
     }
 }
