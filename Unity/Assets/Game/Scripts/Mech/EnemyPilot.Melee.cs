@@ -24,14 +24,14 @@ namespace Ceasefire
             if (Spec.Kind == "R21")
             {
                 if (arm && distance < 9.5f && now > bladeAt) { Do(Act.Combo); steps = 0; stepsMax = r < 0.35f ? 2 : 3; stepAt = 0; return true; }
-                if (distance > 8 && distance < 21 && now > bigAt) { bigAt = now + UnityEngine.Random.Range(6f, 9.5f) * difficulty.EnemyRest; if (arm && r < 0.55f) Start(Act.Leap, "Leap"); else Start(Act.Tackle, "Tackle"); return true; }
-                if (!arm && distance < 5.8f && now > kickAt) { Start(Act.Kick, "Kick", 0.8f); return true; }
+                if (distance > 8 && distance < 21 && now > bigAt) { bigAt = now + UnityEngine.Random.Range(6f, 9.5f) * difficulty.EnemyRest; if (arm && r < 0.55f) Strike(Act.Leap, "Leap"); else Strike(Act.Tackle, "Tackle"); return true; }
+                if (!arm && distance < 5.8f && now > kickAt) { Strike(Act.Kick, "Kick", 0.8f); return true; }
             }
-            else if (Spec.Kind == "R22") { if (distance < 7.5f && now > kickAt) { Start(Act.Stomp, "Stomp", 0.68f); spot = transform.position; return true; } }
-            else if (distance < 5.8f && now > kickAt && !anchored) { Start(Act.Kick, "Kick", 0.8f); return true; }
+            else if (Spec.Kind == "R22") { if (distance < 7.5f && now > kickAt) { Strike(Act.Stomp, "Stomp", 0.68f); spot = transform.position; return true; } }
+            else if (distance < 5.8f && now > kickAt && !anchored) { Strike(Act.Kick, "Kick", 0.8f); return true; }
             return false;
         }
-        void Start(Act a, string move, float speed = 1) { Do(a); landed = false; second = false; Mech.Pose.Play(move, speed); }
+        void Strike(Act a, string move, float speed = 1) { Do(a); landed = false; second = false; Mech.Pose.Play(move, speed); }
         // 두세 번 이어 벤다. 매번 다시 겨누지만 몸이 무거워 크게 돌면 따라오지 못한다
         void Combo(Mech target)
         {
