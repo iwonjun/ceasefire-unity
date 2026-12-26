@@ -12,12 +12,12 @@ namespace Ceasefire
     public sealed class Mission08 : Mission
     {
         // 장면을 만들 때 놓아 둔다
-        public PasuWatch[] Pasu; public Crowd Crowd; public GameObject MateLamp; public Transform Truck; public Material Red, White;
+        public PasuWatch[] Pasu; public Crowd Crowd; public GameObject MateLamp; public Transform Truck; public Material Red, White; public SlideDoor Shed;
         /// <summary>앞의 두 기가 설 곳, 마지막 한 기가 설 용광로 문 앞, 카야가 버틸 곳</summary>
         public static readonly Vector3 PostA = new Vector3(40, 0, 3.5f), PostB = new Vector3(38, 0, -4), PostC = new Vector3(18.5f, 0, 28), KayaAt = new Vector3(8.5f, 0.1f, 23.5f), Front = new Vector3(13, 0, 0);
         const float Short = 14, Again = 28; /* 불이 켜질 때 맨 앞이 문까지 남긴 거리, 행렬이 카야를 기다리는 거리 */ public static float Need => Balance.PasuOf("Hold");
         enum Stage { Walk, Lamps, Wake, Hold, Last, Confirm }
-        Stage now; WalkerMate dur; AllyPilot sea; readonly List<PasuPilot> pasu = new List<PasuPilot>(); float clock; bool off, failing; int down;
+        Stage now; WalkerMate dur; AllyPilot sea; readonly List<PasuPilot> pasu = new List<PasuPilot>(); (Vector3 position, Quaternion rotation) back; float clock; bool off, failing; int down;
         public override string StageName => now.ToString(); protected override bool Fighting => now == Stage.Hold || now == Stage.Last; protected override string MechTip => "세 발을 쏘고 나면 조준을 고칩니다. 그 사이에 옆으로 움직이십시오. 둥근 머리나 총 든 팔이 부서지면 멈춥니다.";
         public override Vector3? Errand => now == Stage.Walk ? Beside : (Vector3?)null;
         Vector3 Beside { get { var p = Crowd.On(Crowd.Head + 3, out var d); return p + new Vector3(d.z, 0, -d.x) * -5.5f; } }
@@ -30,7 +30,7 @@ namespace Ceasefire
 
         IEnumerator Start()
         {
-            marks = MapMarkers.I; bool fresh = Game.Checkpoint != "pasu"; Nav.Build(new Bounds(new Vector3(0, 12, 0), new Vector3(262, 60, 204))); var route = marks.All("refuge").Select(s => s.At).ToList(); Crowd.Begin(route, 8); float lampAt = Crowd.Length - Short; if (!fresh) Crowd.Begin(route, lampAt);
+            marks = MapMarkers.I; back = (Pasu[2].transform.position, Pasu[2].transform.rotation); bool fresh = Game.Checkpoint != "pasu"; Nav.Build(new Bounds(new Vector3(0, 12, 0), new Vector3(262, 60, 204))); var route = marks.All("refuge").Select(s => s.At).ToList(); Crowd.Begin(route, 8); float lampAt = Crowd.Length - Short; if (!fresh) Crowd.Begin(route, lampAt);
             var start = marks.One("start"); Enter((fresh ? start.At : new Vector3(6, 0, 6)) + Vector3.up * 0.2f, fresh ? start.Look : Quaternion.Euler(0, 90, 0), fresh); Player.CanFire = false;
             var at = Crowd.On(Crowd.Head, out var ahead); dur = WalkerMate.Make("Walker_Dur", at + Vector3.up * 0.2f, Quaternion.LookRotation(ahead), Crowd.Speed * 1.3f, MateLamp); dur.Follow = () => Crowd.On(Crowd.Head); { var l = dur.GetComponentInChildren<WorkLamp>(); l.Lights[1].enabled = false; l.Lenses[1].sharedMaterial = l.Dark; } // 한쪽 등이 나가 있다
             var tail = fresh ? marks.One("start").At + new Vector3(6, 0.2f, 6) : Crowd.On(Crowd.Head - Crowd.Size - 6) + Vector3.up * 0.2f; var b1 = Instantiate(GameAssets.Prefab("B1"), tail, start.Look); b1.name = "B1_Sea"; sea = b1.AddComponent<AllyPilot>(); sea.Mech.TakenScale = 0; sea.Follow = () => Crowd.On(Crowd.Head - Crowd.Size - 5); // 세아는 행렬의 끝을 지킨다
@@ -74,7 +74,17 @@ namespace Ceasefire
 
         IEnumerator Wake()
         {
-            now = Stage.Wake; Sound.Music("music_battle", 0.35f); hud.Goal("행렬 앞을 막아선다", "동쪽 창고에서 무언가 나온다"); hud.Point(Front, "여기"); Out(0, PostA, false); yield return new WaitForSeconds(1.2f); Out(1, PostB, false); Radio.Say("pasu", 3, 20); yield return null; while (Alive && Radio.Busy) yield return null;
+            now = Stage.Wake; while (Radio.Busy && Alive) yield return null; if (!Alive) yield break; yield return Show(ShedShot(Shed.transform), Doors()); Sound.Music("music_battle", 0.35f); hud.Goal("행렬 앞을 막아선다", "동쪽 창고에서 파수가 나온다"); hud.Point(Front, "여기"); Out(0, PostA, false); yield return new WaitForSeconds(1.2f); Out(1, PostB, false); Radio.Say("pasu", 3, 20); yield return null; while (Alive && Radio.Busy) yield return null;
+        }
+        /// <summary>창고 안에서 바깥을 보고 선 세 기의 자리. 문은 창고의 +Z 쪽이다</summary>
+        public static Vector3 Berth(int i) => new Vector3((i - 1) * 4.1f, 0.04f, -1.1f);
+        public static HangarStage.Shot ShedShot(Transform shed) => Cut(shed, new Vector3(-6.4f, 1.9f, 11.5f), new Vector3(0.4f, 2.7f, -1), 52, new Vector3(0.9f, 0.1f, -1.6f));
+        /// <summary>창고 문이 안에서 밀려 열린다. 육각판에 불이 차례로 들어온다</summary>
+        IEnumerator Doors()
+        {
+            for (int i = 0; i < 3; i++) { Pasu[i].Driven = true; Pasu[i].transform.SetPositionAndRotation(Shed.transform.TransformPoint(Berth(i)), Shed.transform.rotation); Pasu[i].gameObject.SetActive(true); }
+            yield return new WaitForSeconds(0.5f); var open = StartCoroutine(Shed.Open(2.6f)); yield return new WaitForSeconds(1.3f); foreach (var p in Pasu) { StartCoroutine(p.Wake(0.022f)); yield return new WaitForSeconds(0.45f); } yield return open; yield return new WaitForSeconds(1.1f);
+            Pasu[2].Sleep(); Pasu[2].gameObject.SetActive(false); Pasu[2].transform.SetPositionAndRotation(back.position, back.rotation); /* 마지막 한 기는 창고 뒤로 돌아 북쪽에서 나온다 */
         }
         IEnumerator Ninety()
         {

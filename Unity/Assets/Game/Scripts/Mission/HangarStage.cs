@@ -54,7 +54,9 @@ namespace Ceasefire
         }
         void Call(bool on) { callQuad.SetActive(on); View().OnScreen = on ? "yuri" : null; if (on) Face("calm"); }
         void Face(string mood) { var a = Portraits.Get("yuri", mood); if (!a) return; call.mainTexture = a; call.SetVector("_Frame", Portraits.Frame("yuri", a, 2.5f)); }
-        DialogueView View() { if (!view) { view = DialogueView.Create(); view.OnCamera = Look; view.OnPick = (what, id) => { if (what == "ride") Settings.Save.ride = id; }; view.OnLine = l => { if (l.Who == "yuri") Face(l.Mood); }; view.OnAction = id => id == "wire" ? WiringScene.Run(this, view) : id == "echo" ? RecordView.Echo() : id == "hammer" ? RecordView.Hammer() : id == "tape" ? Tape() : null; } return view; }
+        /// <summary>고른 답을 저장한다. 정비고와 야외의 대화가 함께 쓴다</summary>
+        public static void Picked(string what, string id) { Settings.Save.Choose(Game.Mission, what, id); Settings.SaveProgress(); }
+        DialogueView View() { if (!view) { view = DialogueView.Create(); view.OnCamera = Look; view.OnPick = Picked; view.OnLine = l => { if (l.Who == "yuri") Face(l.Mood); }; view.OnAction = id => id == "wire" ? WiringScene.Run(this, view) : id == "echo" ? RecordView.Echo() : id == "hammer" ? RecordView.Hammer() : id == "tape" ? Tape() : null; } return view; }
         IEnumerator Before()
         {
             playing = true; var s = Story.Now; if (s.Straight) { Settings.Save.mission = s.Number; Settings.SaveProgress(); Game.Tries = 0; Game.Battle("", s.Go); yield break; } Look("wide"); if (Raining) Sound.Ambience("rain_loop", 0.16f); else Sound.Ambience("hangar_loop", 0.3f); Sound.Music("music_hangar", 0.5f); var card = Card(s.Number, s.Title, s.Place + "\n" + s.Time); yield return new WaitForSecondsRealtime(GameInput.Bot ? 1.2f : 3.2f); yield return FadeOut(card);

@@ -57,6 +57,13 @@ namespace Ceasefire
             float since = Time.time; Talking = true; Player.Control = Player.CanFire = false; hud.Hidden = true; hud.Point(null, ""); hud.Hint(""); Radio.Clear(); Sound.Music(null, 0); yield return FieldTalk.Run(scene, set, act); if (last) { Talking = false; yield break; }
             me.Bow = false; Player.Refill(); cam.Snap(); hud.Hidden = false; Player.Control = Player.CanFire = true; Talking = false; began += Time.time - since; /* 읽는 시간은 기록에 넣지 않는다 */ StartCoroutine(Game.Shade(0, 0.8f));
         }
+        /// <summary>말 없이 잠깐 다른 곳을 비춘다. 그동안 카야는 멈춰 있고 다치지 않으며, 기록에도 넣지 않는다</summary>
+        protected IEnumerator Show(HangarStage.Shot shot, IEnumerator act)
+        {
+            float since = Time.time, taken = me.TakenScale; bool fire = Player.CanFire; Talking = true; Player.Control = Player.CanFire = false; hud.Hidden = true; me.TakenScale = 0; yield return Game.Shade(1, 0.3f); cam.enabled = false; var eye = cam.Cam; eye.fieldOfView = shot.Fov; var run = StartCoroutine(Drift(eye.transform, shot)); StartCoroutine(Game.Shade(0, 0.3f)); yield return act; yield return Game.Shade(1, 0.3f);
+            StopCoroutine(run); cam.enabled = true; cam.Snap(); hud.Hidden = false; me.TakenScale = taken; Player.Control = true; Player.CanFire = fire; Talking = false; began += Time.time - since; StartCoroutine(Game.Shade(0, 0.4f));
+        }
+        static IEnumerator Drift(Transform eye, HangarStage.Shot s) { for (float t = 0; ; t += Time.deltaTime) { var from = s.From + s.Drift * (1 - Mathf.Exp(-t * 0.12f)); eye.SetPositionAndRotation(from, Quaternion.LookRotation(s.To - from)); yield return null; } }
         protected void Hold(Vector3 at, Quaternion look) { me.Warp(at, look); cam.Yaw = look.eulerAngles.y; cam.Pitch = -4; }
         protected static HangarStage.Shot Cut(Transform t, Vector3 from, Vector3 to, float fov, Vector3 drift) => new HangarStage.Shot(t.TransformPoint(from), t.TransformPoint(to), fov, t.TransformDirection(drift));
         /// <summary>소리도 말도 없이 끝난다</summary>
@@ -105,7 +112,7 @@ namespace Ceasefire
         protected virtual void Update()
         {
             if (GameInput.Pause && !Game.Busy && !Over && !Talking && me) { if (!Menus.Open) Menus.Pause(); else Menus.Resume(); }
-            if (!me || Lost) return; // 다리를 잃어도 끝나지 않게 그 자리에서 조금씩 고친다
+            if (!me || Lost || Talking) return; // 다리를 잃어도 끝나지 않게 그 자리에서 조금씩 고친다
             me.TakenScale = Settings.Difficulty.Taken * (me.Kneeling ? 0.6f : 1); if (me.Kneeling && !Player.InRepair) me.Heal(0, (Time.time - me.LastHurt > 2 ? 48 : 26) * Time.deltaTime);
         }
     }

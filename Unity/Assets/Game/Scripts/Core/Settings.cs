@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
@@ -16,13 +17,20 @@ namespace Ceasefire
         {
             public string mission = ""; public string checkpoint = ""; public float generator = 1; public bool cleared; public float bestTime; public float bus = 1, bus2 = 1; public bool cleared6; public float bestTime6; public bool cleared7; public float bestTime7; public bool cleared8; public float bestTime8; /// <summary>8번에서 고른 기체</summary>
             public string ride = "B2";
-            public bool Cleared(string number) => number == "08" ? cleared8 : number == "07" ? cleared7 : number == "06" ? cleared6 : cleared;
-            public float Best(string number) => number == "08" ? bestTime8 : number == "07" ? bestTime7 : number == "06" ? bestTime6 : bestTime;
+            /// <summary>미션마다 가장 빠른 기록. 있으면 끝낸 것이다. 05~08의 옛 저장은 위의 값으로 읽는다</summary>
+            [Serializable] public class Clear { public string number; public float time; }
+            public List<Clear> clears = new List<Clear>(); /// <summary>고르기에서 고른 답. "08.manner=joke" 꼴이다</summary>
+            public List<string> picks = new List<string>();
+            Clear Of(string number) => clears.Find(c => c.number == number);
+            public bool Cleared(string number) => Of(number) != null || (number == "08" ? cleared8 : number == "07" ? cleared7 : number == "06" ? cleared6 : number == "05" && cleared);
+            public float Best(string number) => Of(number)?.time ?? (number == "08" ? bestTime8 : number == "07" ? bestTime7 : number == "06" ? bestTime6 : number == "05" ? bestTime : 0);
             public void Finish(string number, float time)
             {
-                if (!Cleared(number) || time < Best(number)) { if (number == "08") bestTime8 = time; else if (number == "07") bestTime7 = time; else if (number == "06") bestTime6 = time; else bestTime = time; }
-                if (number == "08") cleared8 = true; else if (number == "07") cleared7 = true; else if (number == "06") cleared6 = true; else cleared = true; mission = number; checkpoint = "";
+                if (Cleared(number)) time = Mathf.Min(time, Best(number)); var c = Of(number); if (c == null) clears.Add(c = new Clear { number = number }); c.time = time; mission = number; checkpoint = "";
             }
+            /// <summary>그 미션에서 고른 답. 고른 적이 없으면 null</summary>
+            public string Pick(string number, string what) { string key = $"{number}.{what}="; var p = picks.Find(x => x.StartsWith(key, StringComparison.Ordinal)); return p?.Substring(key.Length); }
+            public void Choose(string number, string what, string id) { string key = $"{number}.{what}="; picks.RemoveAll(x => x.StartsWith(key, StringComparison.Ordinal)); picks.Add(key + id); if (what == "ride") ride = id; }
         }
         static Data d; static Progress p; public static bool Volatile; // 자동 시험 때는 파일에 쓰지 않는다
         static string FileOf(string n) => Path.Combine(Application.persistentDataPath, n);

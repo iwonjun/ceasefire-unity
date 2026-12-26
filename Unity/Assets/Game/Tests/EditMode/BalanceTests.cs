@@ -99,6 +99,11 @@ namespace Ceasefire.Tests
             Assert.AreEqual("06", MissionSpec.After("05").Number); Assert.AreEqual("07", MissionSpec.After("06").Number); Assert.AreEqual("08", MissionSpec.After("07").Number); Assert.IsNull(MissionSpec.After("08")); Assert.AreEqual("05", MissionSpec.Of("").Number); Assert.AreEqual("2차 교전", MissionSpec.Of("05").Point("wave2")); Assert.IsNull(MissionSpec.Of("06").Point("wave2")); Assert.IsNotNull(MissionSpec.Of("06").Point("plaza")); Assert.IsNotNull(MissionSpec.Of("06").Point("west"));
             var old = JsonUtility.FromJson<Settings.Progress>("{\"mission\":\"05\",\"checkpoint\":\"wave2\",\"generator\":0.7,\"cleared\":true,\"bestTime\":95.0}"); Assert.IsTrue(old.Cleared("05")); Assert.IsFalse(old.Cleared("06")); Assert.AreEqual(95, old.Best("05")); Assert.AreEqual(1, old.bus); old.Finish("06", 300); Assert.IsTrue(old.Cleared("06")); Assert.AreEqual(95, old.Best("05")); Assert.AreEqual(300, old.Best("06")); Assert.AreEqual("", old.checkpoint); old.Finish("06", 400); Assert.AreEqual(300, old.Best("06")); Assert.IsFalse(old.Cleared("07")); old.Finish("07", 380); Assert.IsTrue(old.Cleared("07")); Assert.AreEqual(380, old.Best("07")); Assert.IsFalse(old.Cleared("08")); Assert.AreEqual("B2", old.ride); old.Finish("08", 200); Assert.IsTrue(old.Cleared("08")); Assert.AreEqual(200, old.Best("08")); Assert.AreEqual(380, old.Best("07")); Assert.AreEqual(300, old.Best("06")); Assert.AreEqual(95, old.Best("05"));
         }
+        [Test] public void 고르기의_답은_저장했다_읽어도_남는다()
+        {
+            var s = new Settings.Progress(); Assert.IsNull(s.Pick("08", "manner")); s.Choose("08", "manner", "joke"); s.Choose("08", "manner", "silent"); s.Choose("09", "manner", "ask"); s.Choose("08", "ride", "B1"); s.Finish("09", 210); s = JsonUtility.FromJson<Settings.Progress>(JsonUtility.ToJson(s));
+            Assert.AreEqual("silent", s.Pick("08", "manner")); Assert.AreEqual("ask", s.Pick("09", "manner")); Assert.AreEqual("B1", s.ride); Assert.AreEqual(3, s.picks.Count); Assert.IsTrue(s.Cleared("09")); Assert.AreEqual(210, s.Best("09")); Assert.IsFalse(s.Cleared("10"));
+        }
     }
     public sealed class AssetTests
     {
