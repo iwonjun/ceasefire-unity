@@ -122,7 +122,7 @@ namespace Ceasefire
         {
             e.Mech.OnStop += d => { if (d.From && EnemyPilot.All.All(x => x.Mech.Stopped)) { finishedByMe = d.From == me; heatAtDown = lastHeat; } };
             e.Mech.OnHurt += (d, z, a) => { if (d.From != me) return; bool open = e.Open; hud.Hit(false, open); if (open) { weak++; Radio.Say("beamHit", 1, 2.5f); } };
-            e.Mech.OnStagger += () => { if (staggers++ < 2 && !e.Mech.Stopped) hud.Hint($"무릎을 꿇었다 — 다가가서 {GameInput.Key("saber")} {(e.Mech.Gentle ? "무장 해제" : "처형")}", 4); };
+            e.Mech.OnStagger += () => { if (staggers++ < 2 && !e.Mech.Stopped) hud.Hint($"무릎을 꿇었다 — 가까이에서 베면 {(e.Mech.Gentle ? "무장을 해제한다" : "바로 끝낸다")}", 4); };
             e.Mech.OnBreak += (z, d) =>
             {
                 if (d.From == me) hud.Hit(true); if (z == Zone.Legs) { legs++; if (d.From == me) Radio.Say("kneel", 1, 4); } else if ((z == Zone.ArmL || z == Zone.ArmR) && d.From == me && Radio.Said("kneel")) Radio.Say("arm", 1, 3);

@@ -48,6 +48,19 @@ namespace Ceasefire.Tests
         {
             var ds = Balance.Difficulties; for (int i = 1; i < ds.Count; i++) { Assert.Greater(ds[i].Attackers, ds[i - 1].Attackers); Assert.Greater(ds[i].Extra, ds[i - 1].Extra); } Assert.AreEqual("R21", Balance.Enemies["R21S"].Kind); Assert.Less(Balance.Enemies["R21S"]["HP"], Balance.Enemies["R21"]["HP"] * 0.75f);
         }
+        [Test] public void 카야의_기체는_손에_가볍게_붙는다()
+        {
+            float K(string k) => Balance.Of("Kaya." + k); Assert.Greater(K("WalkAccel"), Balance.Weight.WalkAccel * 1.5f); Assert.Greater(K("BoostBrake"), Balance.Weight.BoostBrake * 1.8f, "부스트하다 돌아설 때 끌려가지 않는다"); Assert.Less(Balance.Boost / K("BoostBrake"), 0.8f, "부스트에서 멈추기까지 1초를 넘지 않는다");
+            Assert.Less(K("DashRest"), Balance.Weight.DashRest); Assert.Less(K("LandRest"), Balance.Weight.LandRest); Assert.Less(90 / K("Carve"), 0.5f, "직각으로 트는 데 반 초가 안 걸린다"); Assert.Greater(Balance.Walk / K("WalkAccel"), 0.1f, "그래도 바로 최고 속도가 되지는 않는다");
+        }
+        [Test] public void 처형은_칼로만_하고_죽는_모습은_여러_가지다()
+        {
+            Assert.IsNull(Move.Of("X_Gun")); foreach (var k in new[] { "Pierce", "Cross", "Drop", "Back", "Disarm" }) { Assert.NotNull(Move.Of("X_" + k), k); Assert.NotNull(Move.Of("V_" + k), k); } foreach (var n in new[] { "Dead", "DeadFront", "DeadSpinL", "DeadSpinR", "DeadSlump" }) Assert.IsTrue(Move.Of(n).Hold, n + "는 쓰러진 채로 남는다"); Assert.That(Balance.Of("Finish.Low"), Is.InRange(0.15f, 0.35f));
+        }
+        [Test] public void 어두운_전장은_밝게_덧씌운다()
+        {
+            Assert.Greater(Balance.Night("Factory_M08", "Lift"), Balance.Night("City_M06", "Lift"), "가장 어두운 곳을 가장 많이 든다"); Assert.Greater(Balance.Night("Factory_M08", "Rim"), 0); Assert.AreEqual(0, Balance.Night("Camp_M01", "Rim")); Assert.NotNull(UnityEngine.Resources.Load<UnityEngine.Shader>("Fx/Rim"));
+        }
         [Test] public void 기체가_무겁게_움직인다()
         {
             Assert.Greater(Balance.Walk / Balance.Weight.WalkAccel, 0.35f, "걷기가 바로 최고 속도에 닿으면 가벼워 보인다"); Assert.Greater(Balance.Walk / Balance.Weight.WalkBrake, 0.3f); Assert.Greater(Balance.Boost / Balance.Weight.BoostBrake, 1, "부스트를 놓으면 미끄러져야 한다"); Assert.Less(Balance.Weight.TurnSpeed, 300); Assert.Less(Balance.Weight.EnemyTurnSpeed, Balance.Weight.TurnSpeed);

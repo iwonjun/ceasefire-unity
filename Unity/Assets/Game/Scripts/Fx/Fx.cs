@@ -48,7 +48,7 @@ namespace Ceasefire
         }
         public static void Light(Vector3 at, Color color, float power, float range, float life)
         {
-            var f = I; if (f.flashes.Count > 10) return; if (Finisher.On) power = Mathf.Min(power * 0.3f, 90); // 처형 장면은 카메라가 가까워 화면이 하얗게 날아간다
+            var f = I; if (f.flashes.Count > 10) return; if (Finisher.On) power = Mathf.Min(power * 0.6f, 300); // 여러 번 겹쳐 터져 화면이 하얗게 날아간다
             var l = f.spareLights.Count > 0 ? f.spareLights.Pop() : new GameObject("Flash").AddComponent<Light>();
             l.transform.SetParent(f.transform); l.gameObject.SetActive(true); l.type = LightType.Point; l.shadows = LightShadows.None; l.transform.position = at; l.color = color; l.range = range; l.intensity = power;
             f.flashes.Add(new Flash { L = l, Life = life, Power = power });

@@ -45,7 +45,7 @@ namespace Ceasefire
         void Awake()
         {
             I = this; Mech = GetComponent<Mech>(); B1 = !Mech.Rig.IsB2; if (B1) Knife(); rifle = Balance.Weapons[B1 ? "Marksman" : "BeamRifle"]; Rounds = rifle.Mag; saber = Balance.Weapons[B1 ? "Blade" : "BeamSaber"]; pod = Balance.Weapons["Bazooka"]; coolant = Balance.Weapons["Coolant"];
-            Mech.Setup("RX-02", false, Balance.PlayerHP, Balance.PlayerParts); Mech.Armor = Balance.Armor; Mech.WalkSpeed = Balance.Walk; Mech.BoostSpeed = Balance.Boost; Mech.TurnRate = Balance.Weight.TurnSpeed; Mech.TurnTime = Balance.Weight.TurnTime; EN = Balance.EnMax;
+            Mech.Nimble = true; Mech.Setup("RX-02", false, Balance.PlayerHP, Balance.PlayerParts); Mech.Armor = Balance.Armor; Mech.WalkSpeed = Balance.Walk; Mech.BoostSpeed = Balance.Boost; Mech.TurnRate = Balance.Weight.TurnSpeed; Mech.TurnTime = Balance.Weight.TurnTime; EN = Balance.EnMax;
             if (B1) { Mech.Setup("B1", false, Balance.B1HP, Balance.PlayerParts); Mech.Armor = 1; Mech.WalkSpeed = Balance.B1Walk; Mech.BoostSpeed = Balance.B1Boost; }
             Mech.TakenScale = Settings.Difficulty.Taken; Mech.OnEvade += Evade; gameObject.AddComponent<Finisher>();
             Mech.Pose.OnStep = () => { Sound.At("step_" + UnityEngine.Random.Range(1, 4), transform.position, 0.95f); CameraRig.I?.Dip(0.075f); CameraRig.Bump(0.09f); Fx.Step(Mech.Rig, 1); };
@@ -139,7 +139,7 @@ namespace Ceasefire
         void Ram(Mech m, Vector3 dir, bool gentle)
         {
             ramAt = Time.time + Balance.Ram("Cooldown"); Rams++; Spend(Balance.Ram("Cost")); var at = Vector3.Lerp(Mech.Center, m.Center, 0.5f);
-            if (gentle) { m.Shove(dir * Balance.Weight.HitMelee); HitStop.Do(Balance.Weight.StopSaber); } else m.Hurt(Zone.Core, new Damage { Amount = Balance.Ram("Damage"), From = Mech, Point = at, Dir = dir, Heavy = true, Melee = true, Shake = 1 }); Mech.Pose.Play("Shoulder");
+            if (gentle) { m.Shove(dir * Balance.Weight.HitMelee); HitStop.Do(Balance.Weight.StopSaber); } else m.Hurt(Zone.Core, new Damage { Amount = Balance.Ram("Damage"), From = Mech, Point = at, Dir = dir, Heavy = true, Melee = true, Shake = 1 }); if (Finisher.On) { Fx.Ram(at, dir); Sound.At("ram_hit", at, 1); OnRam?.Invoke(m, false); return; } Mech.Pose.Play("Shoulder");
             bool held = m.Stun(Balance.Ram("Stun"), !gentle); if (held) Stuns++; Mech.Rebound(-dir * Balance.Ram("Rebound")); Mech.Pose.Impulse("BodyP", 0.3f); Mech.Pose.Impulse("Land", 0.6f);
             Fx.Ram(at, dir); Sound.At("ram_hit", at, 1); CameraRig.I?.Push(1.3f); CameraRig.I?.Dip(0.25f); CameraRig.Bump(0.5f); OnRam?.Invoke(m, held);
         }

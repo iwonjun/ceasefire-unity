@@ -138,9 +138,10 @@ namespace Ceasefire
         public bool Busy => move != null && !move.Name.StartsWith("Hit") && MoveLeft > 0.15f; public float MoveTime => moveTime; /// <summary>동작이 끝나기까지 남은 시간(초)</summary>
         public float MoveLeft => move == null ? 0 : (move.Length - moveTime) / moveSpeed;
         /// <param name="way">구르는 쪽. 몸통 기준</param>
-        public void Play(string name, float speed = 1, Vector3? way = null, float gain = 1)
+        /// <param name="from">동작의 이 때부터 시작한다</param>
+        public void Play(string name, float speed = 1, Vector3? way = null, float gain = 1, float from = 0)
         {
-            var m = Move.Of(name); if (m == null) return; if (move != null && moveBlend > 0.01f) { wasMove = move; wasTime = moveTime; wasBlend = moveBlend; } wasGain = moveGain; move = m; moveTime = 0; moveBlend = 0; moveGain = gain; moveSpeed = speed * m.Speed; if (way is Vector3 w && w.sqrMagnitude > 0.01f) rollWay = w.normalized; swingAt = -10; if (m.BladeOn >= 0 && trail) trail.Clear();
+            var m = Move.Of(name); if (m == null) return; if (move != null && moveBlend > 0.01f) { wasMove = move; wasTime = moveTime; wasBlend = moveBlend; } wasGain = moveGain; move = m; moveTime = from; moveBlend = 0; moveGain = gain; moveSpeed = speed * m.Speed; if (way is Vector3 w && w.sqrMagnitude > 0.01f) rollWay = w.normalized; swingAt = -10; if (m.BladeOn >= 0 && trail) trail.Clear();
         }
         public void Cut(float fade = 0.18f) { if (move == null) return; moveTime = Mathf.Max(moveTime, move.Length - fade * moveSpeed); }
         void Layer(float dt)

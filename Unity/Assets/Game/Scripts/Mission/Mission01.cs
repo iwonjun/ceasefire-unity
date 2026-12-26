@@ -53,7 +53,7 @@ namespace Ceasefire
 
         IEnumerator Raid()
         {
-            now = Stage.Fight; foreach (var b in Boards) b.enabled = false; Player.CanFire = true; gate.enabled = true; hud.Wards.Clear(); hud.Wards.Add(gate); ally.Active = true; enemySeen = true; Sound.Music("music_battle", 0.55f); hud.Big("훈련 끝", "정비고 앞을 지킨다", 3); Radio.Say("wave1", 3, 20); hud.Hint($"{GameInput.Key("focus")} 겨눈 적의 다리를 세아가 친다 · {GameInput.Key("roll")} 구르기 · {GameInput.Key("saber")} 이어 베고, 무릎 꿇은 적은 처형한다", 9); hud.Point(Yard + Vector3.up * 2, "정비고 앞");
+            now = Stage.Fight; foreach (var b in Boards) b.enabled = false; Player.CanFire = true; gate.enabled = true; hud.Wards.Clear(); hud.Wards.Add(gate); ally.Active = true; enemySeen = true; Sound.Music("music_battle", 0.55f); hud.Big("훈련 끝", "정비고 앞을 지킨다", 3); Radio.Say("wave1", 3, 20); hud.Hint($"{GameInput.Key("focus")} 겨눈 적의 다리를 세아가 친다 · {GameInput.Key("roll")} 구르기 · {GameInput.Key("saber")} 이어 베면 얼마 남지 않은 적을 바로 끝낸다", 9); hud.Point(Yard + Vector3.up * 2, "정비고 앞");
             var from = marks.All("wave1"); var hold = marks.All("hold"); yield return Send(foes, new Foe("R21", from[0], hold[0].At), new Foe("R21", from[1], hold[1].At, true)); Horde(foes, 2, from[0], from[1]); foreach (var e in foes) e.Mech.OnBreak += (z, d) => Radio.Say("part", 2, 8); float t0 = Time.time, whole = foes.Sum(e => e.Mech.MaxHP);
             while (Alive)
             {

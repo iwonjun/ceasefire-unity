@@ -10,7 +10,7 @@ namespace Ceasefire
     {
         [Serializable] class Data
         {
-            public int difficulty = 1, subtitle = 1, quality = 1, alarm = 2; public float shake = 1, assist = 0.5f, mouse = 1, pad = 1, music = 0.7f, effects = 0.9f; public bool invertY, fullscreen = true; public string enemyColor = "red";
+            public int difficulty = 1, subtitle = 1, quality = 1, alarm = 2; public float bright = 1, shake = 1, assist = 0.5f, mouse = 1, pad = 1, music = 0.7f, effects = 0.9f; public bool invertY, fullscreen = true; public string enemyColor = "red";
         }
         /// <summary>generator, cleared, bestTime은 5번의 값이다. 이름을 바꾸면 예전 저장을 읽지 못한다</summary>
         [Serializable] public class Progress
@@ -52,6 +52,8 @@ namespace Ceasefire
         public static int DifficultyIndex { get => D.difficulty; set => D.difficulty = value; }
         public static int Subtitle { get => D.subtitle; set => D.subtitle = value; }     // 0 작게, 1 보통, 2 크게
         public static float SubtitleScale => D.subtitle == 0 ? 0.85f : D.subtitle == 2 ? 1.3f : 1f;
+        /// <summary>화면 밝기. 1이 기본이다</summary>
+        public static float Bright { get => D.bright; set => D.bright = value; }
         public static float Shake { get => D.shake; set => D.shake = value; }
         public static float Assist { get => D.assist; set => D.assist = value; }
         public static float Mouse { get => D.mouse; set => D.mouse = value; }

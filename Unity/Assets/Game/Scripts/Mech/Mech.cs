@@ -39,7 +39,8 @@ namespace Ceasefire
         public event Action<Damage> OnStop;
 
         /// <summary>들이받혀 잠깐 움직이지 못한다. 그동안 더 아프게 맞는다</summary>
-        public bool Stunned => !Stopped && Time.time < stunUntil; public event Action OnStun; [NonSerialized] public bool Steady; [NonSerialized] public float StunScale = 1; float stunUntil, stunSafe; bool stunWeak;
+        public bool Stunned => !Stopped && Time.time < stunUntil; public event Action OnStun; [NonSerialized] public bool Steady; [NonSerialized] public float StunScale = 1; float stunUntil, stunSafe, groggyUntil; bool stunWeak; /// <summary>균형이 무너져 무릎을 꿇고 있다</summary>
+        public bool Groggy => Stunned && Time.time < groggyUntil;
         /// <summary>방금 풀렸거나 버티는 기체면 false</summary>
         /// <param name="weak">멈춘 동안 더 아프게 맞는가. 조종사를 살려야 하는 기체는 아니다</param>
         public bool Stun(float time, bool weak = true, bool force = false)
@@ -79,21 +80,26 @@ namespace Ceasefire
         void Unsettle(Damage d)
         {
             if (PoiseMax <= 0 || Stunned || Stopped || Held || Down) return; Poise += d.Shake > 0 ? d.Shake : Balance.Of(d.Melee ? "Poise.Melee" : d.Heavy ? "Poise.Heavy" : "Poise.Light"); poiseAt = Time.time; if (Poise < PoiseMax) return;
-            if (Stun(Balance.Of("Poise.Groggy"), !Gentle, true)) { Sound.At("part_break", Center, 0.7f, 0.8f); Fx.Ram(Center, Vector3.up); OnStagger?.Invoke(); }
+            if (Stun(Balance.Of("Poise.Groggy"), !Gentle, true)) { groggyUntil = stunUntil; Sound.At("part_break", Center, 0.7f, 0.8f); Fx.Ram(Center, Vector3.up); OnStagger?.Invoke(); }
         }
         // 맞은 쪽으로 몸이 꺾인다. 센 공격일수록 크게, 공격하던 중이면 칼에 맞았을 때만
         void React(Damage d)
         {
             if (Fixed || Held || Down || Stunned || Rolling || Kneeling || !Pose || d.Dir.sqrMagnitude < 0.01f || Pose.Busy && !(d.Melee && Hostile)) return; var v = transform.InverseTransformDirection(d.Dir); bool big = PoiseMax >= Balance.Of("Poise.R22");
             string name = v.y < -0.55f ? "HitDown" : Mathf.Abs(v.x) > Mathf.Abs(v.z) * 0.8f ? v.x > 0 ? "HitLeft" : "HitRight" : v.z < 0 ? d.Melee && UnityEngine.Random.value < 0.6f ? UnityEngine.Random.value < 0.5f ? "HitLeft" : "HitRight" : "HitFront" : "HitDown";
-            float gain = (d.Melee ? 1 : d.Heavy ? 0.6f : 0.26f) * (big ? 0.55f : 1) * (Hostile ? 1 : 0.6f); Pose.Play(name, d.Melee ? 1 : d.Heavy ? 1.25f : 1.9f, null, gain);
+            float gain = (d.Melee ? 1 : d.Heavy ? 0.8f : 0.36f) * (big ? 0.55f : 1) * (Hostile ? 1 : 0.6f); Pose.Play(name, d.Melee ? 1 : d.Heavy ? 1.25f : 1.9f, null, gain);
         }
         /// <summary>처형이 끝났다. 남은 내구와 상관없이 그 자리에서 멈춘다</summary>
         public void Finish(Damage d) { Held = false; HP = 0; laid = true; Stop(d); } bool laid;
         /// <summary>팔다리 하나를 바로 떼어 낸다</summary>
         public void Tear(Zone zone, Damage d) { if (!broken.Contains(zone) && partHP.ContainsKey(zone)) BreakPart(zone, d); }
 
+        /// <summary>대시와 뛰어들기를 바로 끊는다</summary>
+        public void Settle() { DashLeft = 0; lungeUntil = 0; rollUntil = 0; restUntil = 0; jumpAt = -1; }
+
         // ---- 움직임. 조종하는 쪽이 매 프레임 채운다
+        /// <summary>카야의 기체. 무게는 그대로 보이되 손에는 가볍게 붙는다(weight.json의 Kaya)</summary>
+        [NonSerialized] public bool Nimble; float K(float heavy, string light) => Nimble ? Balance.Of(light) : heavy;
         [NonSerialized] public Vector3 Wish;      // 월드, 길이 0~1
         [NonSerialized] public bool WantBoost, WantHover;
         [NonSerialized] public float WalkSpeed, BoostSpeed, MoveScale = 1;
@@ -138,6 +144,7 @@ namespace Ceasefire
             }
             gameObject.layer = Layers.Mech; Facing = transform.forward; legs = transform.eulerAngles.y;
         }
+        void Start() => RimLight.Give(this);
         void OnEnable() => All.Add(this);
         void OnDisable() => All.Remove(this);
 
@@ -153,8 +160,9 @@ namespace Ceasefire
             if (mine && PlayerPilot.I.Countering) amount *= Balance.Of("Dodge.Counter"); amount *= Heat.Venting ? VentWeak > 0 ? VentWeak : Balance.VentWeak : Shut;
             bool limb = partHP.ContainsKey(zone) && !broken.Contains(zone), tough = zone == Tough;
             // 팔다리에 맞으면 몸체에는 절반쯤만 들어간다. 부위를 노리면 덜 부수고 멈출 수 있다
-            HP -= amount * (zone == Zone.Core ? 1f : zone == Zone.Head ? mine && !d.Melee ? Balance.Gun("Head") : 1.1f : limb ? 0.5f : 0.75f);
-            LastHurt = Time.time;
+            float loss = amount * (zone == Zone.Core ? 1f : zone == Zone.Head ? mine && !d.Melee ? Balance.Gun("Head") : 1.1f : limb ? 0.5f : 0.75f); hitZone = zone;
+            if (mine && d.Melee && Finisher.Take(this, HP - loss)) { LastHurt = Time.time; HitFlash.On(this, zone); PlayerPilot.I.Struck(this, zone, d); return amount; } // 끝낼 만한 적이면 처형으로 이어진다
+            HP -= loss; LastHurt = Time.time;
             if (Pose) Pose.Flinch(d.Heavy);
             if (d.Heavy) { var away = new Vector3(d.Dir.x, 0, d.Dir.z); if (away.sqrMagnitude > 0.01f) Shove(away.normalized * (d.Melee ? Balance.Weight.HitMelee : Balance.Weight.HitHeavy)); }
             if (mine) HitStop.Do(d.Freeze > 0 ? d.Freeze : d.Melee ? Balance.Weight.StopSaber : d.Heavy ? Balance.Weight.StopShot : Balance.Of("Feel.StopLight")); else if (me && d.Heavy) HitStop.Do(Balance.Weight.StopHurt);
@@ -180,8 +188,30 @@ namespace Ceasefire
         {
             if (Stopped) return;
             Stopped = true; HP = Mathf.Max(0, HP); Wish = Vector3.zero; WantBoost = WantHover = false; DashLeft = 0; Heat.Vent(false);
-            Sound.At("mech_stop", Center, 0.9f); Fx.Shutdown(this); if (Hostile && !laid) { HitStop.Do(Balance.Weight.StopKill); if (d.From && PlayerPilot.I && d.From == PlayerPilot.I.Mech) { HitStop.Drag(Balance.Of("Feel.KillSlow"), Balance.Of("Feel.KillTime")); if (d.Heavy && !Gentle && !Fixed && !Kneeling && !Steady && HP <= 0 && (d.Melee || UnityEngine.Random.value < 0.5f)) { laid = true; Pose.Play("Dead"); } } } if (isActiveAndEnabled) StartCoroutine(Collapse());
+            Sound.At("mech_stop", Center, 0.9f); Fx.Shutdown(this); bool mine = d.From && PlayerPilot.I && d.From == PlayerPilot.I.Mech, done = laid; if (Hostile && !done) { HitStop.Do(Balance.Weight.StopKill); if (mine) { bool last = LastOne(); HitStop.Drag(Balance.Of(last ? "Feel.LastSlow" : "Feel.KillSlow"), Balance.Of(last ? "Feel.LastTime" : "Feel.KillTime")); CameraRig.Bump(d.Heavy ? 0.42f : 0.28f); CameraRig.I?.Push(0.5f); } } if (isActiveAndEnabled) StartCoroutine(done ? Wreck(0.35f, false) : Die(d) ? Wreck(Pose.Playing == "DeadSlump" ? 1.2f : 0.5f, true) : Collapse());
             OnStop?.Invoke(d);
+        }
+        Zone hitZone; bool LastOne() { foreach (var e in EnemyPilot.All) if (!e.Mech.Stopped && e.Leave == null) return false; return true; }
+        // 적은 맞은 쪽과 무기에 따라 다르게 쓰러진다. 이야기에 쓰는 기체와 사람을 살려야 하는 기체는 조용히 멈춘다
+        bool Die(Damage d)
+        {
+            var e = GetComponent<EnemyPilot>(); if (!e || !Hostile || Fixed || Steady || Gentle || e.Spec.Kind == "R9" || !e.Own && e.Spec.Raw["Core"] != null || !Pose) return false;
+            bool blast = !d.Melee && d.Shake >= Balance.Of("Poise.Blast"), big = PoiseMax >= Balance.Of("Poise.R22"), strong = d.Heavy || blast; var flat = new Vector3(d.Dir.x, 0, d.Dir.z); flat = flat.sqrMagnitude > 0.01f ? flat.normalized : -transform.forward; var v = transform.InverseTransformDirection(flat); float power = Balance.Of(d.Melee ? "Death.Melee" : blast ? "Death.Blast" : d.Heavy ? "Death.Heavy" : "Death.Light") * (big ? 0.55f : 1);
+            bool side = Mathf.Abs(v.x) > Mathf.Abs(v.z) * 1.1f, twirl = !side && v.z < 0 && !blast && (hitZone == Zone.ArmL || hitZone == Zone.ArmR || UnityEngine.Random.value < 0.25f); // 어깨를 맞으면 팽이처럼 돈다
+            string how = Down ? "Dead" : side ? v.x > 0 ? "DeadSpinR" : "DeadSpinL" : twirl ? hitZone == Zone.ArmL || hitZone != Zone.ArmR && UnityEngine.Random.value < 0.5f ? "DeadSpinL" : "DeadSpinR" : v.z > 0 ? "DeadFront" : !d.Melee && !blast && hitZone != Zone.Head && UnityEngine.Random.value < 0.4f ? "DeadSlump" : "Dead"; laid = true; Pose.Play(how, 1, null, 1, Down ? 0.5f : 0);
+            if (how == "DeadSlump" || Down) Velocity = flat * (power * 0.6f); else { hop = flat * power; hopping = true; vertical = power * Balance.Of("Death.Up"); Grounded = false; }
+            // 맞은 데가 터지고 팔다리가 떨어져 나간다
+            var at = d.Point.sqrMagnitude > 0 ? d.Point : Center; if (hitZone == Zone.Head) Tear(Zone.Head, d); if (hitZone == Zone.ArmL || hitZone == Zone.ArmR) Tear(hitZone, d); else if (strong) Tear(UnityEngine.Random.value < 0.5f ? Zone.ArmL : Zone.ArmR, d); if (blast) { Tear(Zone.ArmL, d); Tear(Zone.ArmR, d); }
+            Fx.Ram(at, flat); Fx.Explosion(at, blast ? 1 : strong ? 0.6f : 0.4f); Sound.At("explosion", at, blast ? 0.9f : 0.6f, blast ? 0.9f : 1.25f); Sound.At("ram_hit", at, 0.8f, 0.75f); return true;
+        }
+        /// <summary>쓰러진 뒤: 땅에 처박히고, 전기가 튀다가 안에서 한 번 더 터지고, 연기가 오른다</summary>
+        /// <param name="burst">한 번 더 터지는지. 처형한 적은 이미 터졌다</param>
+        System.Collections.IEnumerator Wreck(float land, bool burst)
+        {
+            yield return new WaitForSeconds(land); bool big = PoiseMax >= Balance.Of("Poise.R22"); Vector3 Low() => transform.position + Vector3.up * 0.9f; Sound.At("fall", transform.position, 1); Fx.Slam(transform.position, big ? 2.2f : 1.6f); Fx.Dust(transform.position, 4); CameraRig.Shake(transform.position, 0.55f, 45); CameraRig.Thump(transform.position, 0.3f, 45);
+            float until = Time.time + UnityEngine.Random.Range(0.55f, 1.1f); while (Time.time < until) { Fx.Jolt(Low() + UnityEngine.Random.insideUnitSphere * 1.3f); if (UnityEngine.Random.value < 0.4f) Sound.At("hit_tick", Low(), 0.4f, UnityEngine.Random.Range(0.5f, 0.8f)); yield return new WaitForSeconds(UnityEngine.Random.Range(0.08f, 0.2f)); }
+            if (burst) { Fx.Explosion(Low(), big ? 1.5f : 0.95f); Fx.PartBreak(Low()); Sound.At("explosion", Low(), 0.85f, big ? 0.8f : UnityEngine.Random.Range(0.95f, 1.1f)); }
+            until = Time.time + 6; while (Time.time < until) { Fx.Fume(Low() + UnityEngine.Random.insideUnitSphere * 0.7f, 1); if (UnityEngine.Random.value < 0.12f) Fx.Jolt(Low()); yield return new WaitForSeconds(0.14f); }
         }
         // 멈춘 기체는 한 박자 뒤에 무릎부터 내려앉는다
         System.Collections.IEnumerator Collapse()
@@ -209,7 +239,7 @@ namespace Ceasefire
         public bool Dash(Vector3 dir, float speed)
         {
             if (Stopped || Stunned || Kneeling || Down || Rolling || Held || dir.sqrMagnitude < 0.01f) return false;
-            dashDir = dir.normalized; dashSpeed = speed; dashTime = Balance.DashTime; DashLeft = dashTime + Balance.Weight.DashWind; DashGuardUntil = Time.time + Balance.DashGuard; burst = false; jumpAt = -1;
+            dashDir = dir.normalized; dashSpeed = speed; dashTime = Balance.DashTime; DashLeft = dashTime + K(Balance.Weight.DashWind, "Kaya.DashWind"); DashGuardUntil = Time.time + Balance.DashGuard; burst = false; jumpAt = -1;
             Sound.At("dash", Center, 0.95f); Pose.Impulse("Land", 0.5f); // 먼저 몸을 낮춘다
             return true;
         }
@@ -244,7 +274,7 @@ namespace Ceasefire
             if (hit && vertical < 0) vertical = -4;
             if ((flags & CollisionFlags.Above) != 0 && vertical > 0) vertical = 0;
             Grounded = hit || Grounded && vertical <= 0 && Physics.Raycast(transform.position + Vector3.up * 0.3f, Vector3.down, 0.55f, Layers.WorldMask);
-            if (Grounded && !was) { hopping = false; if (fallSpeed < -9) { flat *= 0.55f; restUntil = Time.time + Balance.Weight.LandRest * Mathf.Clamp01(-fallSpeed / 18); spool = 0; } fallSpeed = 0; } // 착지하면 잠깐 버틴다
+            if (Grounded && !was) { hopping = false; if (fallSpeed < -9) { flat *= Nimble ? 0.8f : 0.55f; restUntil = Time.time + K(Balance.Weight.LandRest, "Kaya.LandRest") * Mathf.Clamp01(-fallSpeed / 18); spool = 0; } fallSpeed = 0; } // 착지하면 잠깐 버틴다
             if ((flags & CollisionFlags.Sides) != 0) { var moved = Body.velocity; moved.y = 0; if (moved.magnitude < flat.magnitude * 0.6f) flat = Vector3.MoveTowards(flat, moved, 90 * dt); } // 벽에 막히면 힘을 잃는다
             Velocity = new Vector3(flat.x, vertical, flat.z);
             if (transform.position.y < -12) Warp(new Vector3(transform.position.x * 0.8f, 1, Mathf.Clamp(transform.position.z, 0, 120)), transform.rotation);
@@ -254,23 +284,24 @@ namespace Ceasefire
         // 무거운 몸은 천천히 붙고 천천히 멈춘다. 방향을 바꾸려면 가던 힘부터 죽여야 한다
         Vector3 Walk(Vector3 flat, Vector3 wish, bool rest, float dt)
         {
-            Skidding = false; if (hopping && !Stopped) return hop; if (Down) return Vector3.MoveTowards(flat, Vector3.zero, 15 * dt);
+            Skidding = false; if (hopping) return hop; if (Down) return Vector3.MoveTowards(flat, Vector3.zero, 15 * dt);
             if (Rolling) { float u = (Time.time - rollFrom) / Mathf.Max(0.01f, rollUntil - rollFrom); return rollDir * (rollSpeed * Mathf.Lerp(1.15f, 0.42f, u * u)); }
             if (DashLeft > 0)
             {
                 DashLeft -= dt;
                 if (DashLeft > dashTime) return Vector3.MoveTowards(flat, Vector3.zero, 24 * dt);
                 if (!burst) { burst = true; Fx.Dash(this, dashDir); var d = transform.InverseTransformDirection(dashDir); Pose.Impulse("BodyP", -d.z * 0.2f); Pose.Impulse("BodyR", -d.x * 0.2f); OnBurst?.Invoke(dashDir); }
-                float left = Mathf.Clamp01(DashLeft / dashTime); if (DashLeft <= 0) { restUntil = Time.time + Balance.Weight.DashRest; spool = 0.2f; }
+                float left = Mathf.Clamp01(DashLeft / dashTime); if (DashLeft <= 0) { restUntil = Time.time + K(Balance.Weight.DashRest, "Kaya.DashRest"); spool = Nimble ? 0.8f : 0.2f; }
                 return dashDir * Mathf.Lerp(BoostSpeed * 0.5f, dashSpeed, Mathf.Sin(left * Mathf.PI * 0.5f));
             }
             if (Time.time < lungeUntil) return Time.time < lungeFrom ? Vector3.MoveTowards(flat, Vector3.zero, 26 * dt) : lungeDir * (lungeSpeed * Mathf.Lerp(0.3f, 1.15f, (lungeUntil - Time.time) / Mathf.Max(0.01f, lungeUntil - lungeFrom))); // 튀어나갔다가 발을 디디며 잦아든다
-            float top = (Boosting ? BoostSpeed : WalkSpeed * (1 + Balance.Weight.StepSurge * Pose.Surge)) * MoveScale * (Heat.Venting ? Balance.VentMove : 1) * (rest && Grounded ? 0.45f : 1);
+            float top = (Boosting ? BoostSpeed : WalkSpeed * (1 + Balance.Weight.StepSurge * Pose.Surge)) * MoveScale * (Heat.Venting ? Balance.VentMove : 1) * (rest && Grounded ? K(0.45f, "Kaya.Rest") : 1);
             var target = Stopped || Stunned || Kneeling || Bow || jumpAt >= 0 ? Vector3.zero : wish * top; float now = flat.magnitude, going = target.magnitude;
-            spool = Mathf.MoveTowards(spool, going > 0.1f ? 1 : 0, dt / Balance.Weight.Spool * (going > 0.1f ? 1 : 2));
+            spool = Mathf.MoveTowards(spool, going > 0.1f ? 1 : 0, dt / K(Balance.Weight.Spool, "Kaya.Spool") * (going > 0.1f ? 1 : 2));
+            if (Nimble && going > 0.1f && now > 1 && Vector3.Angle(flat, target) < 140) flat = Vector3.RotateTowards(flat, target, Balance.Of("Kaya.Carve") * Mathf.Deg2Rad * dt, 0); // 가던 빠르기를 거의 잃지 않고 방향을 튼다
             bool brake = going < now - 0.4f || now > 2 && Vector3.Dot(flat, target) < 0; Skidding = brake && Grounded && now > WalkSpeed * 1.35f;
-            float rate = !Grounded ? Balance.Weight.AirAccel : brake ? (now > WalkSpeed * 1.2f ? Balance.Weight.BoostBrake : Balance.Weight.WalkBrake) : (Boosting ? Balance.Weight.BoostAccel : Balance.Weight.WalkAccel) * Mathf.Lerp(0.25f, 1, spool);
-            return Vector3.MoveTowards(flat, target, rate * (rest ? 0.7f : 1) * dt);
+            float rate = !Grounded ? K(Balance.Weight.AirAccel, "Kaya.AirAccel") : brake ? (now > WalkSpeed * 1.2f ? K(Balance.Weight.BoostBrake, "Kaya.BoostBrake") : K(Balance.Weight.WalkBrake, "Kaya.WalkBrake")) : (Boosting ? K(Balance.Weight.BoostAccel, "Kaya.BoostAccel") : K(Balance.Weight.WalkAccel, "Kaya.WalkAccel")) * Mathf.Lerp(K(0.25f, "Kaya.Start"), 1, spool);
+            return Vector3.MoveTowards(flat, target, rate * (rest && !Nimble ? 0.7f : 1) * dt);
         }
         // 몸통이 먼저 돌고 다리는 뒤따라 디딘다
         void Turn(Vector3 flat, float dt)
@@ -288,7 +319,7 @@ namespace Ceasefire
             {
                 float twist = Mathf.Abs(Mathf.DeltaAngle(legs, yaw)); legsTurning = twist > (legsTurning ? 3 : Balance.Weight.LegHold) && !Kneeling; if (legsTurning || !Grounded || Kneeling) want = yaw;
             }
-            legs = Mathf.MoveTowardsAngle(legs, want, Balance.Weight.LegTurn * dt); legs = yaw + Mathf.Clamp(Mathf.DeltaAngle(yaw, legs), -85, 85);
+            legs = Mathf.MoveTowardsAngle(legs, want, K(Balance.Weight.LegTurn, "Kaya.Legs") * dt); legs = yaw + Mathf.Clamp(Mathf.DeltaAngle(yaw, legs), -85, 85);
         }
         // 자세에 넘긴다
         void Hand(Vector3 flat, float dt)

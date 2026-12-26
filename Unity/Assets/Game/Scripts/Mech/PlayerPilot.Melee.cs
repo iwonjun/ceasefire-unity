@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Ceasefire
 {
-    /// <summary>카야의 구르기와 칼: 연속 베기, 돌진 베기, 내리꽂기, 발차기. 처형은 Finisher가 맡는다.</summary>
+    /// <summary>카야의 구르기와 칼: 연속 베기, 돌진 베기, 내리꽂기, 발차기. 끝낼 만한 적에게 닿으면 Finisher가 이어받는다.</summary>
     public sealed partial class PlayerPilot
     {
         // ---------------------------------------------------------------- 구르기
@@ -43,7 +43,7 @@ namespace Ceasefire
         }
         /// <summary>처형을 마쳤다. 전기가 차고 라이플과 칼을 바로 쓸 수 있다</summary>
         public void Reward() { EN = Balance.EnMax; Drained = false; saberAt = rifleAt = 0; if (B1) { Rounds = rifle.Mag; reloadAt = 0; } }
-        void Quit() { due.Clear(); plunging = false; wantUntil = 0; linkAt = 0; }
+        internal void Quit() { due.Clear(); plunging = false; wantUntil = 0; linkAt = 0; }
         // 몸을 돌려 덤빌 상대: 겨눈 적, 아니면 앞쪽에서 가장 가까운 적
         Mech Prey(float reach)
         {
@@ -55,10 +55,10 @@ namespace Ceasefire
         {
             Learn(); if (s.Saber) wantUntil = Time.time + 0.35f; bool can = armed && !Mech.Down && !Mech.Stunned && !(Mech.Rolling && Time.time < rolledAt - 0.12f);
             if (plunging) { if (!armed) plunging = false; else if (Mech.Grounded) { plunging = false; Land(); } return; }
-            for (int i = due.Count - 1; i >= 0; i--) if (Time.time >= due[i].at) { var c = due[i].cut; due.RemoveAt(i); if (armed) Strike(c); }
+            for (int i = due.Count - 1; i >= 0; i--) if (i < due.Count && Time.time >= due[i].at) { var c = due[i].cut; due.RemoveAt(i); if (armed) Strike(c); }
             if (prey && Time.time < preyUntil && !prey.Stopped && armed) { var d = prey.transform.position - transform.position; d.y = 0; if (d.sqrMagnitude > 1) Mech.Facing = d; } // 베는 동안은 상대를 본다
             if (Time.time > wantUntil || !can || Time.time < linkAt) return;
-            if (Finisher.Target is Mech low && Finisher.Begin(this, low)) { Quit(); return; }
+            if (Finisher.Target is Mech low && Finisher.Begin(this, low)) return; // 끝낼 적이 코앞이면 헛손질 없이 바로 들어간다
             if (Time.time < saberAt || !Mech.Heat.CanFire) return; wantUntil = 0;
             if (Mech.Broken(Zone.ArmL)) { Kick(); return; } if (Mech.Kneeling) { StartSlash(); return; }
             if (!Mech.Grounded && !Physics.Raycast(transform.position + Vector3.up * 0.3f, Vector3.down, 2.1f, Layers.WorldMask)) { Dive(); return; }
@@ -75,7 +75,7 @@ namespace Ceasefire
         void Strike(Cut c)
         {
             Fx.Sweep(Mech, c.Sweep, saber.Range + c.Range, B1 ? new Color(1.7f, 1.5f, 1.2f) : new Color(2.4f, 0.7f, 1.1f)); bool hit = Shots.Slash(Mech, saber.Range + c.Range, c.Arc, saber.Damage * c.Power * (B1 ? 1 : Balance.BeamPower * cutPower), c.Shake, c.Freeze, c.Knock);
-            CameraRig.Bump(hit ? c.Knock ? 0.62f : 0.36f : 0.12f); if (hit) { CameraRig.I?.Push(c.Knock ? 0.9f : 0.35f); CameraRig.I?.Dip(c.Knock ? 0.45f : 0.12f); } if (c.Knock) { Fx.Slam(transform.position + transform.forward * 3, 1.1f); Sound.At("land", transform.position, 0.8f, 0.9f); }
+            CameraRig.Bump(hit ? c.Knock ? 0.62f : 0.36f : 0.12f); if (hit) { CameraRig.I?.Push(c.Knock ? 0.9f : 0.35f); CameraRig.I?.Dip(c.Knock ? 0.45f : 0.12f); } if (c.Knock && !Finisher.On) { Fx.Slam(transform.position + transform.forward * 3, 1.1f); Sound.At("land", transform.position, 0.8f, 0.9f); }
         }
         // 공중에서 내리꽂는다. 떨어진 자리 둘레를 모두 친다
         void Dive()

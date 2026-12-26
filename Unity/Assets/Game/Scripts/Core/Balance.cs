@@ -45,6 +45,8 @@ namespace Ceasefire
         }
         /// <summary>정조준과 탄 퍼짐, 돌진 충돌(weight.json의 Gun과 Ram)</summary>
         /// <summary>weight.json의 값. 이름은 "Dodge.Speed", 차례가 있는 값은 "Combo.Power[0]"처럼 쓴다</summary>
+        /// <summary>어두운 전장의 밝기 보정. 표에 없는 장면은 0</summary>
+        public static float Night(string scene, string key) { Load(); return (float?)whole.SelectToken($"Night.{scene}.{key}") ?? 0; }
         public static float Of(string path) { if (!cached.TryGetValue(path, out var v)) cached[path] = v = (float)whole.SelectToken(path, true); return v; } static readonly Dictionary<string, float> cached = new Dictionary<string, float>(); static JObject whole;
         static JObject gun, ram; public static float Gun(string key) => (float)gun[key]; public static float Ram(string key) => (float)ram[key];
         public static readonly Dictionary<string, WeaponSpec> Weapons = new Dictionary<string, WeaponSpec>();
