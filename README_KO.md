@@ -103,6 +103,15 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 | `Scripts/Mech/PlayerPilot.cs` | B1과 B2를 모두 몬다 |
 | `Editor/PasuMission.cs` | `Factory_M08`에 파수, 행렬, 지휘 트럭을 놓는다 |
 
+### 남은 문제 (2026-12-26)
+
+창 없는 자동 시험에서 나온 것이다. 자동 조종은 사람과 다르게 움직이므로, 난이도는 직접 해 보고 정한다.
+
+- **4번: 달아나는 RX-02가 길에 낄 수 있다.** 7번 중 1번, RX-02가 정비동 안에서 트럭과 컨테이너, 플레이어의 기체 사이에 끼어 움직이지 못했다. `Mission04.Flee`와 `EnemyPilot.Leave`를 본다.
+- **4번: 마지막에 놓치기 쉽다.** 팔을 뗀 뒤 다리를 쏘아 앉힐 시간이 10~20초다. 7번 중 2번만 앉혔고 4번은 놓쳤다.
+- **6번: 앞 버스를 잃기 쉽다.** 5번 중 1번만 이겼고, 2번은 2차 습격에서 앞 버스가 부서졌다. 나머지 2번은 아래의 판정 때문에 중단됐다.
+- **시험 도구: 긴 대화를 멈춤으로 잘못 본다.** `AutoPlay`가 대화 시간까지 세어, 6번의 보행기 대화가 끝난 직후 "60초 동안 바뀌지 않는다"로 끝낼 때가 있다.
+
 임시로 둔 것과 대본과 다른 것이다.
 
 - 3D 사람은 분위기를 깨서 일부러 넣지 않는다. 피란민 행렬과 13번의 이웃은 등불로, 3번에서 빠져나오는 조종사는 손전등으로만 보인다(`Crowd.Carry`). 새로 넣지 않는다.
@@ -230,7 +239,7 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 | 곳 | 들어 있는 것 |
 | --- | --- |
 | Git | 코드, 장면, 대본, 수치, C++·Python 생성기, Blender 기체와 무기, 소리, 인물 그림, 문서 |
-| Release | `Unity_Generated.zip`(생성물, 최신은 v0.3), `Ceasefire_Windows.zip`(실행 파일, v0.1에 있고 5번까지만 들어 있다) |
+| Release | `Unity_Generated.zip`(생성물)과 `Ceasefire_Windows.zip`(1번부터 결말까지 들어 있는 실행 파일). 최신은 v0.4 |
 | 올리지 않는 것 | `Art/Generated`의 Field, Mission05, Surfaces. `Tools/MapBuilder/build.sh`로 다시 만든다 |
 
 생성물을 다시 만들면 `Unity/Assets/Game/Generated` 폴더를 압축해 새 Release에 올리고, `Tools/generated_release.txt`의 태그와 SHA-256을 바꾼다. 바꾸지 않으면 새로 받는 사람에게 옛 생성물이 간다.
