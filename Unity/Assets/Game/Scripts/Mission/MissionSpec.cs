@@ -5,9 +5,14 @@ namespace Ceasefire
     {
         public string Number, Scene, Start, Ending; /// <summary>싸움이 없는 미션. 결과와 멈춤 화면에 전투 항목을 넣지 않는다</summary>
         public bool Quiet; /// <summary>B1과 B2 가운데 골라 탄다</summary>
-        public bool Rides; public (string Id, string Name)[] Points;
+        public bool Rides; /// <summary>카야가 늘 B1을 탄다</summary>
+        public bool B1; public (string Id, string Name)[] Points;
         public static readonly MissionSpec[] All =
         {
+            new MissionSpec { Number = "01", Scene = "Camp_M01", Start = "start", B1 = true, Points = new[] { ("wave1", "훈련이 끝난 뒤") }, Ending = "다음 — 02. 보급로" },
+            new MissionSpec { Number = "02", Scene = "Factory_M02", Start = "start", B1 = true, Points = new[] { ("wave2", "창고 앞 골목") }, Ending = "다음 — 03. 능선의 불빛" },
+            new MissionSpec { Number = "03", Scene = "Ridge_M03", Start = "start", B1 = true, Points = new[] { ("relay", "탑의 불이 켜진 뒤"), ("rival", "철골이 무너진 뒤") }, Ending = "다음 — 04. 검은 화물" },
+            new MissionSpec { Number = "04", Scene = "Ridge_M04", Start = "start", B1 = true, Points = new[] { ("boss", "화물이 일어난 뒤") }, Ending = "다음 — 05. 남의 기체" },
             new MissionSpec { Number = "05", Scene = "Camp07", Start = "wave1", Points = new[] { ("wave2", "2차 교전") }, Ending = "다음 — 06. 내일 아침, C-7" },
             new MissionSpec { Number = "06", Scene = "City_M06", Start = "start", Points = new[] { ("plaza", "시계탑 광장"), ("west", "서쪽 교차로") }, Ending = "다음 — 07. 10월의 밤" },
             new MissionSpec { Number = "07", Scene = "City_M07", Start = "start", Quiet = true, Points = new[] { ("station", "변전소") }, Ending = "다음 — 08. 파수" },
@@ -21,7 +26,7 @@ namespace Ceasefire
         public string Name => $"{Number} 「{Story.Of(Number).Title}」";
         public string Place => Story.Of(Number).Place.Split('·')[0].Trim();
         public static MissionSpec Now => Of(Game.Mission); /// <summary>이번 미션에서 카야가 B1을 탄다</summary>
-        public static bool OnB1 => Now.Rides && Settings.Save.ride == "B1";
+        public static bool OnB1 => Now.B1 || Now.Rides && Settings.Save.ride == "B1";
         public static MissionSpec Of(string number) { foreach (var m in All) if (m.Number == number) return m; return All[0]; }
         public static MissionSpec After(string number) { for (int i = 0; i + 1 < All.Length; i++) if (All[i].Number == number) return All[i + 1]; return null; }
         /// <summary>체크포인트의 이름. 처음이거나 모르는 곳이면 null</summary>

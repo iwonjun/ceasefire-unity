@@ -33,8 +33,8 @@ namespace Ceasefire
         public static void Title()
         {
             Game.Mouse(true); var m = I; var p = m.Page(0, true); var s = Settings.Save; var L = new Vector2(0, 0.5f);
-            Ui.Label(p, "정전", 128, Ui.Text, L, new Vector2(116, 304), new Vector2(900, 160), TextAnchor.MiddleLeft, true); Ui.Label(p, "CEASEFIRE", 30, Ui.Teal, L, new Vector2(126, 172), new Vector2(900, 40), TextAnchor.MiddleLeft, true); Ui.Label(p, "플레이 조각 · " + string.Join(" · ", Array.ConvertAll(MissionSpec.All, x => x.Name)), 23, Ui.Dim, L, new Vector2(126, 128), new Vector2(900, 36), TextAnchor.MiddleLeft);
-            var at = MissionSpec.Of(s.mission); string point = at.Point(s.checkpoint); var next = Array.Find(MissionSpec.All, x => !s.Cleared(x.Number)); float y = 38; bool on = true;
+            Ui.Label(p, "정전", 128, Ui.Text, L, new Vector2(116, 304), new Vector2(900, 160), TextAnchor.MiddleLeft, true); Ui.Label(p, "CEASEFIRE", 30, Ui.Teal, L, new Vector2(126, 172), new Vector2(900, 40), TextAnchor.MiddleLeft, true); Ui.Label(p, "열두 개의 미션과 결말", 23, Ui.Dim, L, new Vector2(126, 128), new Vector2(900, 36), TextAnchor.MiddleLeft);
+            var at = MissionSpec.Of(s.mission); string point = at.Point(s.checkpoint); int last = Array.FindLastIndex(MissionSpec.All, x => s.Cleared(x.Number)); var next = last + 1 < MissionSpec.All.Length ? MissionSpec.All[last + 1] : null; /* 05번부터 하던 옛 저장도 이어진다 */ float y = 38; bool on = true;
             if (point != null) m.Add($"이어서 하기 — {at.Number} {point}", 122, y, () => { Close(); Game.Mission = at.Number; Game.Battle(s.checkpoint, at.Place); }, 560);
             else if (next != null && next != MissionSpec.All[0]) m.Add($"이어서 하기 — {next.Name}", 122, y, () => Begin(next), 560);
             else on = false; if (on) y -= 66;
@@ -45,15 +45,15 @@ namespace Ceasefire
         static void Begin(MissionSpec to) { Close(); Game.Mission = to.Number; HangarStage.I.Play(Game.HangarPart.Briefing); }
         public static void Missions()
         {
-            var m = I; var p = m.Page(0, true); var s = Settings.Save; var L = new Vector2(0, 0.5f); Ui.Label(p, "미션 고르기", 60, Ui.Text, L, new Vector2(120, 330), new Vector2(900, 80), TextAnchor.MiddleLeft, true); int count = MissionSpec.All.Length; float step = Mathf.Min(190, 660f / count), y = 216 + (190 - step) * 0.3f, drop = Mathf.Min(92, step * 0.5f);
+            var m = I; var p = m.Page(0, true); var s = Settings.Save; var L = new Vector2(0, 0.5f); Ui.Image(Ui.Fill(Ui.Box(p, "Veil", L, Vector2.zero, Vector2.zero)), new Color(0.015f, 0.025f, 0.04f, 0.76f)); Ui.Label(p, "미션 고르기", 60, Ui.Text, L, new Vector2(120, 330), new Vector2(900, 80), TextAnchor.MiddleLeft, true); const int Rows = 7; const float step = 98, drop = 47, top = 262; int n = 0; // 두 줄로 나눠 놓는다
             foreach (var spec in MissionSpec.All)
             {
-                Ui.Label(p, spec.Name, 30, Ui.Text, L, new Vector2(124, y), new Vector2(900, 44), TextAnchor.MiddleLeft, true); Ui.Label(p, Story.Of(spec.Number).Place + (s.Cleared(spec.Number) ? $"  ·  가장 빠른 기록 {Clock(s.Best(spec.Number))}" : ""), 21, Ui.Dim, L, new Vector2(count > 3 ? 400 : 124, count > 3 ? y - 4 : y - 38), new Vector2(900, 32), TextAnchor.MiddleLeft);
-                if (Story.Of(spec.Number).Straight) { m.Add("시작", 122, y - drop, () => Begin(spec), 260); y -= step; continue; }
+                float x = n / Rows * 880, y = top - n++ % Rows * step; Ui.Label(p, spec.Name, 27, Ui.Text, L, new Vector2(124 + x, y), new Vector2(380, 44), TextAnchor.MiddleLeft, true); Ui.Label(p, Story.Of(spec.Number).Place + (s.Cleared(spec.Number) ? $"  ·  {Clock(s.Best(spec.Number))}" : ""), 19, Ui.Dim, L, new Vector2(410 + x, y - 3), new Vector2(500, 32), TextAnchor.MiddleLeft);
+                if (Story.Of(spec.Number).Straight) { m.Add("시작", 122 + x, y - drop, () => Begin(spec), 250); continue; }
                 void Go(string ride) { Close(); if (ride != null) s.ride = ride; Game.Mission = spec.Number; Game.Tries = 0; Game.Battle("", spec.Place); }
-                m.Add("대화부터", 122, y - drop, () => Begin(spec), 260); if (spec.Rides) { m.Add("B1로 출격", 396, y - drop, () => Go("B1"), 260); m.Add("B2로 출격", 670, y - drop, () => Go("B2"), 260); } else m.Add("바로 출격", 396, y - drop, () => Go(null), 260); y -= step;
+                m.Add("대화부터", 122 + x, y - drop, () => Begin(spec), 250); if (spec.Rides) { m.Add("B1로 출격", 382 + x, y - drop, () => Go("B1"), 190); m.Add("B2로 출격", 582 + x, y - drop, () => Go("B2"), 190); } else m.Add("바로 출격", 382 + x, y - drop, () => Go(null), 250);
             }
-            m.Add("돌아가기", 122, y - 8, Title); m.Link();
+            m.Add("돌아가기", 1002, top - 6.6f * step, Title); m.Link();
         }
         public static string Clock(float t) => $"{(int)t / 60}:{(int)t % 60:00}";
 

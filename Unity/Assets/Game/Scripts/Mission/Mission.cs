@@ -39,7 +39,7 @@ namespace Ceasefire
         protected void Enter(Vector3 at, Quaternion look, bool fresh)
         {
             Radio = gameObject.AddComponent<Radio>(); hud = Hud.Create(); hud.Radio = Radio; foreach (var w in Ward.All) hud.Wards.Add(w);
-            string ride = MissionSpec.OnB1 ? "B1" : "RX02"; var body = Instantiate(GameAssets.Prefab(ride), at, look); body.name = ride; me = body.AddComponent<Mech>(); Player = body.AddComponent<PlayerPilot>();
+            string ride = MissionSpec.OnB1 ? "B1" : "RX02"; var body = Instantiate(GameAssets.Prefab(ride), at, look); body.name = ride; me = body.AddComponent<Mech>(); Player = body.AddComponent<PlayerPilot>(); if (MissionSpec.Of(Game.Mission).B1) me.Armor /= Balance.EarlyOf("Harm");
             if (fresh) { carriedTime = 0; carried = default; } baseTime = carriedTime; maxHeat = carried.MaxHeat; overheats = carried.Overheats; hotShots = carried.Hot; shots = carried.Shots; legs = carried.Legs; weak = carried.Weak; reloads = carried.Reloads;
         }
         /// <summary>싸움이 없는 미션: 목표와 무전만 있는 화면을 놓는다</summary>
@@ -48,6 +48,14 @@ namespace Ceasefire
         protected void Carry() { carriedTime = baseTime + Time.time - began; carried = Report(); }
         protected Game.Report Report() => new Game.Report { MaxHeat = maxHeat, Overheats = overheats, Hot = hotShots, Shots = shots, Legs = legs, Weak = weak, Reloads = reloads, B1 = Player && Player.B1 };
         protected void Record() { Game.Last = Report(); Game.Last.Time = baseTime + Time.time - began; Game.Last.HP = me.HP / me.MaxHP; Game.Last.Tries = Game.Tries; Game.Last.Guarded = Ward.All.Select(w => (w.Label, $"{Mathf.RoundToInt(w.Ratio * 100)}%")).ToArray(); Settings.Save.Finish(Game.Mission, Game.Last.Time); Settings.SaveProgress(); }
+        /// <summary>이기고 정비고로 돌아간다</summary>
+        protected IEnumerator Finish(string radio, string title, string sub = "")
+        {
+            Won = true; Player.CanFire = false; Record(); hud.Goal("임무 완료", ""); hud.Point(null, ""); Sound.Music(null, 0); hud.Big(title, sub, 4); if (radio != null) Radio.Say(radio, 3, 20); yield return new WaitForSeconds(1); while (Radio.Busy) yield return null; yield return new WaitForSeconds(1.2f); Game.Hangar(Game.HangarPart.After, Story.Now.Back);
+        }
+        /// <summary>자동 시험이 싸움 밖에서 바라볼 곳과 더 누를 단추</summary>
+        public virtual Vector3? BotLook => null; /// <summary>이 적은 여기를 쏜다</summary>
+        public virtual Vector3? Weak(EnemyPilot e) => null; public virtual GameInput.State Extra => default;
         protected IEnumerator Lose(string radio, string why, string tip) => Fail(radio, why, tip);
         protected virtual IEnumerator Fail(string radio, string why, string tip)
         {
@@ -95,9 +103,9 @@ namespace Ceasefire
         /// <summary>여기까지 한 것을 저장한다. 지켜야 하는 것의 상태는 bus에 남긴다</summary>
         protected void KeepAt(string point, float ward = 1, float ward2 = 1) { var s = Settings.Save; s.mission = Game.Mission; s.checkpoint = Game.Checkpoint = point; s.bus = ward; s.bus2 = ward2; Settings.SaveProgress(); Carry(); }
         /// <summary>같은 편의 조종석을 쏘지 않게 한다. 많이 맞으면 임무 실패다</summary>
-        protected void Careful(EnemyPilot e, string why)
+        protected void Careful(EnemyPilot e, string why, string warn = "조종석이다 — 안에 아는 사람이 있다. 팔이나 다리만 쏜다", string radio = "")
         {
-            var core = e.Spec.Raw["Core"]; float left = core != null ? (float)core[Settings.DifficultyIndex] : 9999; e.Mech.OnHurt += (d, z, a) => { if (d.From != me || z != Zone.Core || Over) return; left -= a; Radio.Say("careful", 4, 3); hud.Hint("조종석이다 — 안에 아는 사람이 있다. 팔이나 다리만 쏜다", 3); if (left <= 0) StartCoroutine(Lose("", why, "조종석은 몸통 한가운데입니다. 팔이나 다리 하나만 부서지면 멈춥니다.")); };
+            var core = e.Spec.Raw["Core"]; float left = core != null ? (float)core[Settings.DifficultyIndex] : 9999; e.Mech.OnHurt += (d, z, a) => { if (d.From != me || z != Zone.Core || Over) return; left -= a; Radio.Say("careful", 4, 3); hud.Hint(warn, 3); if (left <= 0) StartCoroutine(Lose(radio, why, "조종석은 몸통 한가운데입니다. 팔이나 다리 하나만 부서지면 멈춥니다.")); };
         }
         /// <summary>적 하나를 지켜보며 명중 표시와 기록을 맡는다</summary>
         protected void Watch(EnemyPilot e)

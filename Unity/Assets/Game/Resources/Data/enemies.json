@@ -19,6 +19,16 @@
  "B1I": { "_주석": "정보국 확인반의 B1-I. 배기에 소음기를 달아 소리가 없고, 멀리서는 화면에 표시가 나오지 않는다", "Kind": "Sniper", "Own": 1, "Silent": 25, "Side": 1,
    "Name": "B1-I 확인반", "HP": 720, "Walk": 27, "Boost": 60, "Keep": 88, "React": 0.5, "Error": 1.0,
    "Parts": { "Head": 0.2, "ArmL": 0.3, "ArmR": 0.32, "Legs": 0.4 }, "BeamTell": 1.3, "BeamDamage": 105, "BeamRest": 3.6 },
+ "R23": {
+  "_주석": "능선의 저격기. R-21의 뼈대에 긴 총을 들었다. 선이 흔들리다가 멎고 한 박자 뒤에 쏜다", "Kind": "Sniper", "Body": "R21", "Name": "R-23 저격기", "HP": 460, "Walk": 22, "Boost": 46, "Keep": 130, "React": 0.5, "Error": 1.0,
+  "Parts": { "Head": 0.2, "ArmL": 0.3, "ArmR": 0.3, "Legs": 0.4 }, "BeamTell": 1.7, "BeamDamage": 150, "BeamRest": 4.4
+ },
+ "R21E": {"_주석": "4번의 호위. 수송차는 쏘지 않는다", "Kind": "R21", "Body": "R21", "Spare": 1, "Name": "R-21 호위기", "HP": 620, "Walk": 27, "Boost": 62, "Keep": 24, "React": 0.45, "Error": 1.0, "Parts": {"Head": 0.22, "ArmL": 0.3, "ArmR": 0.3, "Legs": 0.4}, "ShotTell": 0.55, "ShotDamage": 0.62, "ShotRest": 1.7, "BladeTell": 0.5, "BladeDamage": 105, "BladeRest": 4.4},
+ "RX02E": {
+  "_주석": "4번의 화물. 부수면 안 된다. Core는 조종석과 코어가 견디는 피해(이야기, 보통, 어려움)", "Kind": "R24", "Body": "RX02_0", "Stubborn": 1, "Spare": 1, "Core": [1100, 900, 750], "Name": "RX-02", "HP": 2400, "Walk": 30, "Boost": 72, "Keep": 34, "React": 0.4, "Error": 0.9,
+  "Parts": { "Head": 0.16, "ArmL": 0.24, "ArmR": 0.21, "Legs": 0.07 }, "BeamTell": 1.35, "BeamDamage": 150, "BeamRest": 4.2, "VentTime": 2.4, "VentWeak": 1.8, "Guard": 0.75
+ },
+ "Early": { "_주석": "1번의 정비고 문, 3번의 탑, 2번의 수송차. EnemyHP는 총 한 자루뿐인 1~4번에서 적의 내구에, Harm은 카야와 수송차가 받는 피해에 곱한다", "EnemyHP": 0.65, "Harm": 0.7, "Gate": 1500, "Tower": 1900, "Cargo": 2200 },
  "R21B": { "_주석": "병기총국 소각대. 확인반과도 싸운다", "Body": "R21", "Kind": "R21", "Side": 2,
    "Name": "R-21 소각대", "HP": 560, "Walk": 27, "Boost": 60, "Keep": 24, "React": 0.45, "Error": 1.0,
    "Parts": { "Head": 0.22, "ArmL": 0.28, "ArmR": 0.28, "Legs": 0.38 },

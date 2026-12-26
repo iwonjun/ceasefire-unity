@@ -14,7 +14,7 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/Game/Scenes/Field/Camp_Base.unity
     guid: 15c2453cb75e3024d9fda1f55c50b1d0
-  - enabled: 0
+  - enabled: 1
     path: Assets/Game/Scenes/Field/Camp_M01.unity
     guid: c622824b267565c499a59c347111ddb1
   - enabled: 1
@@ -29,7 +29,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Game/Scenes/Field/City_M07.unity
     guid: 9c2b8890bb719754caef4a4256cbb4e8
-  - enabled: 0
+  - enabled: 1
     path: Assets/Game/Scenes/Field/Factory_M02.unity
     guid: e9556b988fbf4d741bb69da1344fb929
   - enabled: 1
@@ -41,10 +41,10 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Game/Scenes/Field/Plant_M12.unity
     guid: 62cc8866ce7a13e42b475a73c8aba3ab
-  - enabled: 0
+  - enabled: 1
     path: Assets/Game/Scenes/Field/Ridge_M03.unity
     guid: 2eef49efa526d0d4e97c1dc681793a7a
-  - enabled: 0
+  - enabled: 1
     path: Assets/Game/Scenes/Field/Ridge_M04.unity
     guid: 10156d67932ced74c843823a15c4d05c
   - enabled: 1

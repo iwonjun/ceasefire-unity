@@ -19,6 +19,8 @@ namespace Ceasefire
             Track = new Track(line); if (!GetComponent<Collider>()) { var c = gameObject.AddComponent<BoxCollider>(); c.center = new Vector3(0, 1.9f, 0); c.size = new Vector3(HalfWidth * 2, 3.8f, HalfLength * 2); gameObject.layer = Layers.World; }
             if (!GetComponent<Rigidbody>()) gameObject.AddComponent<Rigidbody>().isKinematic = true; engine = Sound.Loop("bus_loop", transform, 0.3f); gameObject.SetActive(true); Place(2 * Axle + 0.1f);
         }
+        /// <summary>서 있는 동안 기체들이 이 차를 돌아서 가게 한다</summary>
+        public void Block() { var o = gameObject.AddComponent<UnityEngine.AI.NavMeshObstacle>(); o.shape = UnityEngine.AI.NavMeshObstacleShape.Box; o.center = new Vector3(0, 1.9f, 0); o.size = new Vector3(HalfWidth * 2, 5, HalfLength * 2); o.carving = true; o.carveOnlyStationary = true; o.carvingTimeToStationary = 0.4f; o.carvingMoveThreshold = 0.3f; }
         /// <summary>앞바퀴가 그 자리에 가장 가까워지는 거리</summary>
         public float Near(Vector3 p) { float best = 0, near = 1e9f; for (float s = 0; s < Track.Length; s += 0.5f) { var q = Track.Point(s); float d = new Vector2(q.x - p.x, q.z - p.z).sqrMagnitude; if (d < near) { near = d; best = s; } } return best; }
         public void Place(float at) { At = Stop = at; Speed = 0; low = Ground(Track.Point(At - 2 * Axle), Track.Point(At).y); high = Ground(Track.Point(At), Track.Point(At).y); Follow(9); }

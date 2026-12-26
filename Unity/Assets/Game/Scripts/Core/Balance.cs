@@ -50,6 +50,7 @@ namespace Ceasefire
         /// <summary>파수 연결기의 수치. 길이는 미터다</summary>
         public static JObject Pasu; public static float PasuOf(string key) => (float)Pasu[key];
         public static float FieldRegenLimit, RepairRate, PartRepairRate, GeneratorHP, BusHP, TruckHP; /// <summary>11번에서 지키는 것들</summary>
+        public static JObject Early; public static float EarlyOf(string key) => (float)Early[key];
         public static JObject Relay; public static float RelayOf(string key) => (float)Relay[key]; /// <summary>12번의 요새기. 길이는 미터다</summary>
         public static JObject R7; public static float R7Of(string key) => (float)R7[key];
         public static float AllyDamage, AllyInterval, AllyFocusInterval, AllyFocusTime, AllyFocusCooldown, AllyRange;
@@ -107,7 +108,7 @@ namespace Ceasefire
                 Difficulties.Add(new DifficultySpec { Id = p.Name, Name = (string)p.Value["Name"], Taken = (float)p.Value["Taken"], EnemyHP = (float)p.Value["EnemyHP"], EnemyRest = (float)p.Value["EnemyRest"], Generator = (float)p.Value["Generator"], Attackers = (int)p.Value["Attackers"] });
             PlayerParts = e["Player"]["Parts"].ToObject<Dictionary<string, float>>();
             FieldRegenLimit = (float)e["Player"]["FieldRegenLimit"]; RepairRate = (float)e["Player"]["RepairRate"]; PartRepairRate = (float)e["Player"]["PartRepairRate"];
-            GeneratorHP = (float)e["Generator"]["HP"]; BusHP = (float)e["Bus"]["HP"]; TruckHP = (float)e["Truck"]["HP"]; Relay = (JObject)e["Relay"]; R7 = (JObject)e["R7"];
+            GeneratorHP = (float)e["Generator"]["HP"]; BusHP = (float)e["Bus"]["HP"]; TruckHP = (float)e["Truck"]["HP"]; Relay = (JObject)e["Relay"]; Early = (JObject)e["Early"]; R7 = (JObject)e["R7"];
             var a = e["Ally"];
             AllyDamage = (float)a["Damage"]; AllyInterval = (float)a["Interval"]; AllyFocusInterval = (float)a["FocusInterval"]; AllyFocusTime = (float)a["FocusTime"]; AllyFocusCooldown = (float)a["FocusCooldown"]; AllyRange = (float)a["Range"] * U;
         }

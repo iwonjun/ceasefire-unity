@@ -14,6 +14,18 @@ COMMON = {
     'late': {'legLost': ('마르타', '(굳음) 다리가 나갔어! 그 자리에서 버텨! 거기서 쏴도 된다!'), 'armLost': ('유리', '한쪽 팔을 잃었습니다. 괜찮습니다. 아직 한쪽이 있습니다.'), 'lowHP': ('유리', '(굳음) 카야, 기둥 뒤로 빠지십시오. 숫자가 좋지 않습니다.'), 'focus': ('세아', '확인. 다리부터 칩니다, 카야.'), 'focusWait': ('세아', '장전 중입니다. 6초면 됩니다.'), 'hot': ('유리', '{heat}%. 한 발 더 되고, 두 발은 안 됩니다.'), 'kneel': ('카야', '앉혔다! 하나, 숨 쉰다!')},
 }
 MISSIONS = {
+    '01': dict(file='01_첫출근.md', common='early', title='첫 출근', place='CAMP 07 · 훈련장', time='협정 12년 3월 2일 · 맑은 아침', go='오전 열 시\nCAMP 07 훈련장', back='같은 날\nCAMP 07',
+        scenes={'briefing': [('도착', 'still:m01_gate', '북쪽 고개 — 3월 2일 아침', [(4, 'wide', 'CAMP 07 · 정비고')])], 'sortie': [('지휘실', 'still:command', 'CAMP 07 · 지휘실')], 'after': [('귀환', 'chest', 'CAMP 07 · 정비고', [(12, 'still:command', 'CAMP 07 · 지휘실 — 저녁'), (23, 'wide', 'CAMP 07 · 정비고 — 밤')])]},
+        split={'leave': [('leave', 0, None), ('leave2', 4, 5)]}),
+    '02': dict(file='02_보급로.md', common='early', title='보급로', place='제철소 F-2', time='협정 12년 3월 5일 · 흐린 낮', go='오후 두 시\n제철소 F-2', back='그날 오후\n제철소 F-2',
+        scenes={'briefing': [('브리핑', 'wide', 'CAMP 07 · 정비고')], 'sortie': [('출격', 'still:m02_gate', '제철소 F-2 · 서쪽 문')], 'after': [('창고', 'still:m02_depot', 'F-2 · 동쪽 창고'), ('귀환', 'still:m02_road', 'F-2 · 돌아가는 길', [(9, 'chest', 'CAMP 07 · 정비고')])]},
+        split={'event': [('event', 0, 2), ('saved', 2, None)]}, replace=[('운전사은', '운전사는'), ('운전사이', '운전사가')]),
+    '03': dict(file='03_능선의불빛.md', common='early', title='능선의 불빛', place='능선 중계소 R-4', time='협정 12년 3월 9일 · 해질녘', go='해질녘\n능선 중계소 R-4', back='그날 밤\nCAMP 07',
+        scenes={'briefing': [('브리핑', 'wide', 'CAMP 07 · 정비고')], 'sortie': [('출격', 'still:m03_ridge', '능선 중계소 R-4 아래')], 'after': [('귀환', 'chest', 'CAMP 07 · 정비고')]},
+        split={'event': [('event', 0, 5), ('behind', 5, None)], 'rivalDash': [('dash', 0, None)]}),
+    '04': dict(file='04_검은화물.md', common='early', title='검은 화물', place='R-4 북쪽 절벽 아랫길', time='협정 12년 3월 13일 밤 · 비', go='밤 열한 시\nR-4 북쪽 절벽', back='새벽\nCAMP 07',
+        scenes={'briefing': [('브리핑', 'wide', 'CAMP 07 · 정비고')], 'sortie': [('출격', 'still:m04_road', 'R-4 북쪽 능선')], 'rain': [('빗속', {None: 'both', 'yuri': 'cargo', 'kaya': 'kaya', 'sea': 'both'}, 'cargo')], 'after': [('귀환', 'back', 'CAMP 07 · 정비고 — 새벽')]},
+        split={'knee': [('knee', 0, 1), ('sit', 1, None)]}),
     '09': dict(file='09_냉각탑.md', common='alone', title='냉각탑', place='P-6 · 가운데 냉각탑', time='협정 12년 3월 20일 새벽', go='새벽 다섯 시\n발전소 P-6', back='같은 날 아침\nCAMP 07',
         scenes={'briefing': [('에르덴', 'still:erden', '에르덴 · 육군병원 — 3월 18일'), ('브리핑', 'wide', 'CAMP 07 · 정비고 — 3월 19일 밤')], 'sortie': [('출격', 'still:river', '발전소 P-6 앞 — 새벽'),],
             'inside': [('inside[1:]', {None: 'arena', 'vilma': 'rival', 'kaya': 'kaya', 'dora': 'truck', 'yuri': 'truck'}, 'rival')],

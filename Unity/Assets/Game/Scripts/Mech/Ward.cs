@@ -42,7 +42,9 @@ namespace Ceasefire
     /// <summary>자리에 놓인 설비. 충돌 상자의 크기를 그대로 쓴다. 맞지 않는 동안 마르타가 조금씩 고친다</summary>
     public sealed class Rack : Ward
     {
-        Bounds box; public float Repair, Limit = 0.75f;
+        Bounds box; /// <summary>맵에 따로 이름이 없는 것을 지킬 때</summary>
+        public static Rack At(string label, Bounds at, float hp) { var g = new GameObject(label); g.transform.position = at.center; var r = g.AddComponent<Rack>(); r.box = at; r.Label = label; r.Setup(hp); return r; }
+        public float Repair, Limit = 0.75f;
         /// <param name="solid">맵에 있는 충돌 상자의 이름</param>
         public static Rack Take(string solid, string label, float hp) { var c = GameObject.Find(solid).GetComponent<Collider>(); var g = new GameObject(label); g.transform.position = c.bounds.center; var r = g.AddComponent<Rack>(); r.box = c.bounds; r.Label = label; r.Setup(hp); c.transform.SetParent(g.transform, true); return r; }
         public override Vector3 Aim => box.center; public override Vector3 Touch(Vector3 from) => box.ClosestPoint(from); public override float SlashReach => 1.2f; public override float BlastReach => 0.8f; protected override float Stray => 0.5f;

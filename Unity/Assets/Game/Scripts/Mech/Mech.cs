@@ -26,7 +26,8 @@ namespace Ceasefire
         public float HP { get; private set; }
         public float Armor = 1, TakenScale = 1; [NonSerialized] public float VentWeak, Shut = 1; // 방열판이 열렸을 때와 닫혔을 때 받는 피해 배율. VentWeak가 0이면 공용 값
         /// <summary>싸우지 않을 때 무릎을 꿇고 쉰다</summary>
-        [NonSerialized] public bool Bow;
+        [NonSerialized] public bool Bow; /// <summary>아직 부서지지 않는 부위. 없으면 -1</summary>
+        [NonSerialized] public Zone Tough = (Zone)(-1);
         public bool Stopped { get; private set; }
         public float LastHurt { get; private set; } = -99;
         readonly Dictionary<Zone, float> partHP = new Dictionary<Zone, float>(), partMax = new Dictionary<Zone, float>();
@@ -91,7 +92,7 @@ namespace Ceasefire
             float amount = d.Amount / Armor * TakenScale;
             if (Time.time < DashGuardUntil) amount *= Balance.DashDamage;
             amount *= Heat.Venting ? VentWeak > 0 ? VentWeak : Balance.VentWeak : Shut;
-            bool limb = partHP.ContainsKey(zone) && !broken.Contains(zone);
+            bool limb = partHP.ContainsKey(zone) && !broken.Contains(zone), tough = zone == Tough;
             // 팔다리에 맞으면 몸체에는 절반쯤만 들어간다. 부위를 노리면 덜 부수고 멈출 수 있다
             HP -= amount * (zone == Zone.Core ? 1f : zone == Zone.Head ? 1.1f : limb ? 0.5f : 0.75f);
             LastHurt = Time.time;
@@ -99,7 +100,7 @@ namespace Ceasefire
             if (d.Heavy) { var away = new Vector3(d.Dir.x, 0, d.Dir.z); if (away.sqrMagnitude > 0.01f) Shove(away.normalized * (d.Melee ? Balance.Weight.HitMelee : Balance.Weight.HitHeavy)); }
             if (mine && (d.Heavy || d.Melee)) HitStop.Do(d.Melee ? Balance.Weight.StopSaber : Balance.Weight.StopShot); else if (me && d.Heavy) HitStop.Do(Balance.Weight.StopHurt);
             OnHurt?.Invoke(d, zone, amount);
-            if (limb)
+            if (limb && !tough)
             {
                 partHP[zone] -= amount * (d.PartScale > 0 ? d.PartScale : 1);
                 if (partHP[zone] <= 0) BreakPart(zone, d);

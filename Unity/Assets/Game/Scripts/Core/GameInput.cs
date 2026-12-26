@@ -65,8 +65,8 @@ namespace Ceasefire
         public static bool Pause => !Bot && (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
         public static string Key(string action)
         {
-            if (UsingPad) switch (action) { case "fire": return "RT"; case "saber": return "X"; case "pod": return "RB"; case "coolant": return "LB"; case "vent": return "Y"; case "dash": return "LT"; case "jump": return "A"; case "focus": return "R3"; case "move": return "왼쪽 스틱"; case "next": return "A"; case "skip": return "Y"; }
-            else switch (action) { case "fire": return "왼쪽 클릭"; case "saber": return "오른쪽 클릭"; case "pod": return "Q"; case "coolant": return "E"; case "vent": return "R"; case "dash": return "Shift"; case "jump": return "Space"; case "focus": return "Z"; case "move": return "W A S D"; case "next": return "Space"; case "skip": return "Ctrl"; }
+            if (UsingPad) switch (action) { case "fire": return "RT"; case "saber": return "X"; case "pod": return "RB"; case "coolant": return "LB"; case "vent": return "Y"; case "dash": return "LT"; case "jump": return "A"; case "focus": return "R3"; case "move": return "왼쪽 스틱"; case "look": return "오른쪽 스틱"; case "next": return "A"; case "skip": return "Y"; }
+            else switch (action) { case "fire": return "왼쪽 클릭"; case "saber": return "오른쪽 클릭"; case "pod": return "Q"; case "coolant": return "E"; case "vent": return "R"; case "dash": return "Shift"; case "jump": return "Space"; case "focus": return "Z"; case "move": return "W A S D"; case "look": return "마우스"; case "next": return "Space"; case "skip": return "Ctrl"; }
             return action;
         }
     }
