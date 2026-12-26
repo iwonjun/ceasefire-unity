@@ -11,7 +11,7 @@ namespace Ceasefire
         public Radio Radio; /// <summary>지켜야 하는 것들. 오른쪽 위에 하나씩 막대로 보여 준다</summary>
         public readonly List<Ward> Wards = new List<Ward>(); readonly List<(Text text, Image bar)> guard = new List<(Text, Image)>(); Canvas canvas; CanvasGroup group; RectTransform area;
         static readonly Color Bright = new Color(0.84f, 0.88f, 0.92f); // 낮의 도시처럼 밝은 맵에서도 읽히는 작은 글씨
-        Image goalBack, heat, heatLine, en, hp, dash, hurtShade, repairShade; Text heatText, hpText, enText, goal, goalSub, ammo, hint, big, bigSub, warn, radioName, radioText, focusText; RectTransform radioBox, warnArrow; RawImage radioFace; Text radioMark; Image radioTint; CanvasGroup radioGroup, bigGroup, hintGroup;
+        Image goalBack, callBack, heat, heatLine, en, hp, dash, hurtShade, repairShade; Text heatText, hpText, enText, goal, goalSub, ammo, hint, big, bigSub, warn, call, radioName, radioText, focusText; RectTransform radioBox, warnArrow; RawImage radioFace; Text radioMark; Image radioTint; CanvasGroup radioGroup, bigGroup, hintGroup;
         readonly Dictionary<Zone, Image> parts = new Dictionary<Zone, Image>(); readonly List<(Text name, Text key, Image bar, System.Func<float> ready, System.Func<bool> lost)> weapons = new List<(Text, Text, Image, System.Func<float>, System.Func<bool>)>();
         sealed class Mark { public RectTransform Box; public Image Frame, Hp; public Text Name; public Image[] Pips; public RectTransform Arrow; public Image Tri; public Vector2 At; public float Far, Lift; } readonly List<Mark> marks = new List<Mark>(); readonly List<(Image i, float until, Vector3 from)> hits = new List<(Image, float, Vector3)>();
         Image[] hitMarks; float hitUntil; bool hitBreak; float bigUntil, hintUntil; PlayerPilot player; RectTransform cross; public bool Hidden;
@@ -43,10 +43,10 @@ namespace Ceasefire
             var wb = Ui.Panel(root, "Weapons", new Vector2(1, 0), new Vector2(-48, 44), new Vector2(390, 186), Ui.Ink).transform; int row = 0;
             void Weapon(string name, string key, System.Func<float> ready, System.Func<bool> lost) { float y = -14 - row++ * 41; var n = Ui.Label(wb, name, 21, Ui.Text, new Vector2(0, 1), new Vector2(20, y), new Vector2(220, 28), TextAnchor.MiddleLeft); var k = Ui.Label(wb, key, 18, Ui.Dim, new Vector2(1, 1), new Vector2(-20, y), new Vector2(160, 28), TextAnchor.MiddleRight); var b = Ui.Bar(wb, new Vector2(0, 1), new Vector2(20, y - 29), new Vector2(350, 6), Ui.Teal); weapons.Add((n, k, b, ready, lost)); }
             if (b1) { Weapon("마크스맨", "fire", () => player.Rounds > 0 && !player.Reloading ? 1 : 0, () => player.Mech.Broken(Zone.ArmR)); Weapon("블레이드", "saber", () => player.SaberReady, () => player.Mech.Broken(Zone.ArmL)); Weapon("탄창 갈기", "vent", () => player.Loaded, () => false); }
-            else { Weapon("빔 라이플", "fire", () => player.RifleReady, () => player.Mech.Broken(Zone.ArmR)); Weapon("빔 세이버", "saber", () => player.SaberReady, () => player.Mech.Broken(Zone.ArmL)); Weapon("확산 빔 포드", "pod", () => player.PodReady, () => false); Weapon("냉각 탱크", "coolant", () => player.CoolantReady, () => false); }
+            else { Weapon("빔 라이플", "fire", () => player.RifleReady, () => player.Mech.Broken(Zone.ArmR)); Weapon("빔 세이버", "saber", () => player.SaberReady, () => player.Mech.Broken(Zone.ArmL)); Weapon("유도 바주카", "pod", () => player.PodReady, () => false); Weapon("냉각 탱크", "coolant", () => player.CoolantReady, () => false); }
             focusText = Ui.Label(root, "", 20, Ui.Dim, new Vector2(1, 0), new Vector2(-52, 240), new Vector2(420, 30), TextAnchor.MiddleRight);
             // 경고, 안내, 큰 글자
-            warn = Ui.Label(root, "", 27, Ui.Red, C, new Vector2(0, -128), new Vector2(700, 40), TextAnchor.MiddleCenter, true); warnArrow = Ui.Box(root, "WarnArrow", C, Vector2.zero, new Vector2(300, 300)); Ui.Panel(warnArrow, "A", new Vector2(0.5f, 1), Vector2.zero, new Vector2(54, 6), Ui.Red); warnArrow.gameObject.SetActive(false);
+            warn = Ui.Label(root, "", 27, Ui.Red, C, new Vector2(0, -128), new Vector2(700, 40), TextAnchor.MiddleCenter, true); callBack = Ui.Panel(root, "CallBack", C, new Vector2(0, -170), new Vector2(200, 36), new Color(0.02f, 0.03f, 0.045f, 0.78f)); call = Ui.Label(root, "", 23, Ui.Amber, C, new Vector2(0, -170), new Vector2(700, 34), TextAnchor.MiddleCenter, true); warnArrow = Ui.Box(root, "WarnArrow", C, Vector2.zero, new Vector2(300, 300)); Ui.Panel(warnArrow, "A", new Vector2(0.5f, 1), Vector2.zero, new Vector2(54, 6), Ui.Red); warnArrow.gameObject.SetActive(false);
             root = canvas.transform; var hb = Ui.Panel(root, "Hint", C, new Vector2(0, -238), new Vector2(860, 52), new Color(0.02f, 0.035f, 0.05f, 0.72f)); hintGroup = hb.gameObject.AddComponent<CanvasGroup>(); hint = Ui.Label(hb.transform, "", 24, Ui.Text, C, Vector2.zero, new Vector2(840, 40), TextAnchor.MiddleCenter);
             var bb = Ui.Box(root, "Big", C, new Vector2(0, 250), new Vector2(1400, 160)); bigGroup = bb.gameObject.AddComponent<CanvasGroup>(); big = Ui.Label(bb, "", 54, Ui.Text, C, new Vector2(0, 18), new Vector2(1400, 80), TextAnchor.MiddleCenter, true); bigSub = Ui.Label(bb, "", 25, Bright, C, new Vector2(0, -34), new Vector2(1400, 40), TextAnchor.MiddleCenter);
             // 무전
@@ -101,9 +101,18 @@ namespace Ceasefire
             // 명중, 경고
             for (int i = 0; i < 4; i++) { hitMarks[i].enabled = t < hitUntil; hitMarks[i].color = hitBreak ? Ui.Amber : Color.white; }
             bool alarm = player.LockWarning; warn.text = alarm ? "조준당함" : h.Overheated ? $"과열 — {GameInput.Key("vent")} 방열" : ""; warnArrow.gameObject.SetActive(alarm); if (alarm) warnArrow.localRotation = Quaternion.Euler(0, 0, -Bearing(player.WarnFrom));
+            var alarms = Alarms.I; call.text = alarms ? alarms.Caption : ""; call.color = alarms && alarms.Grave ? Ui.Red : Ui.Amber; callBack.enabled = call.text != ""; callBack.rectTransform.sizeDelta = new Vector2(call.preferredWidth + 36, 36); // 기체가 읽어 주는 경보를 글로도 보여 준다
             hurtShade.color = new Color(0.65f, 0.04f, 0.03f, Mathf.Clamp01(1 - (t - m.LastHurt) * 2.4f) * 0.16f + (m.HP < m.MaxHP * 0.25f ? 0.05f + 0.03f * Mathf.Sin(t * 5) : 0)); repairShade.color = new Color(0.2f, 0.9f, 0.7f, Mathf.MoveTowards(repairShade.color.a, player.InRepair ? 0.16f : 0, Time.deltaTime));
             for (int i = hits.Count - 1; i >= 0; i--) { var x = hits[i]; if (t > x.until) { Destroy(x.i.transform.parent.gameObject); hits.RemoveAt(i); continue; } x.i.transform.parent.localRotation = Quaternion.Euler(0, 0, -Bearing(x.from)); x.i.color = Ui.Alpha(Ui.Red, (x.until - t) / 0.9f); }
-            Words(); Marks(); Way();
+            Words(); Marks(); Way(); Locked();
+        }
+        RectTransform lockBox; Mech lockOn; float lockAt;
+        // 바주카가 쫓아갈 곳을 네 귀퉁이로 감싼다. 새로 잡으면 밖에서 조여 든다
+        void Locked()
+        {
+            if (!lockBox) { lockBox = Ui.Box(canvas.transform, "Lock", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(46, 46)); lockBox.SetAsFirstSibling(); foreach (var x in new[] { 0f, 1f }) foreach (var y in new[] { 0f, 1f }) { Ui.Panel(lockBox, "H", new Vector2(x, y), Vector2.zero, new Vector2(14, 3), Ui.Amber); Ui.Panel(lockBox, "V", new Vector2(x, y), Vector2.zero, new Vector2(3, 14), Ui.Amber); } }
+            var on = player.PodReady >= 1 && player.Mech.Heat.CanFire ? player.PodTarget : null; if (on != lockOn) { lockOn = on; lockAt = Time.time; } var v = on ? CameraRig.I.Cam.WorldToViewportPoint(player.PodPoint) : default; lockBox.gameObject.SetActive(on && v.z > 0); if (!on) return;
+            lockBox.anchoredPosition = new Vector2((v.x - 0.5f) * area.rect.width, (v.y - 0.5f) * area.rect.height); lockBox.localScale = Vector3.one * Mathf.Lerp(1.9f, 1, (Time.time - lockAt) / 0.18f);
         }
         // 목표, 큰 글자, 안내, 무전. 싸움이 없는 미션에서도 쓴다
         void Words()

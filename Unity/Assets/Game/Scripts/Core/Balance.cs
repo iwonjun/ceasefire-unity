@@ -8,7 +8,7 @@ namespace Ceasefire
     {
         public string Id, Name;
         // 길이는 미터로 바꿔 둔다. 각도(Spread, Arc)는 도, 시간은 초
-        public float Damage, Interval, Cooldown, Heat, Range, Spread, BoostSpread, Arc, Speed, Life, Radius, Splash, Turn, Drop, Cooling;
+        public float Damage, Interval, Cooldown, Heat, Range, Spread, BoostSpread, Arc, Speed, Life, Radius, Splash, Turn, Drop, Cooling, LockRange, LockAngle;
         public float LungeSpeed, LungeTime, BoostBlock, FalloffStart, FalloffMin, Reload;
         public int Count = 1, Mag, Packs;
     }
@@ -76,14 +76,15 @@ namespace Ceasefire
             Weight.Gravity = G("Air.Gravity"); Weight.JumpWind = G("Air.JumpWind"); Weight.HoverAccel = G("Air.HoverAccel"); Weight.LandRest = G("Air.LandRest"); Weight.DashWind = G("Dash.Wind"); Weight.DashRest = G("Dash.Rest");
             Weight.HitHeavy = G("Hit.Heavy"); Weight.HitMelee = G("Hit.Melee"); Weight.Recoil = G("Hit.Recoil"); Weight.StopShot = G("Hit.StopShot"); Weight.StopSaber = G("Hit.StopSaber"); Weight.StopBreak = G("Hit.StopBreak"); Weight.StopKill = G("Hit.StopKill"); Weight.StopHurt = G("Hit.StopHurt");
 
-            foreach (var p in ((JObject)b["Weapons"]).Properties())
+            foreach (var table in new[] { b, e }) foreach (var p in ((JObject)table["Weapons"]).Properties())
             {
+                if (!(p.Value is JObject)) continue;
                 float W(string key, float other = 0) => p.Value[key] != null ? (float)p.Value[key] : other;
                 Weapons[p.Name] = new WeaponSpec
                 {
                     Id = p.Name, Name = (string)p.Value["Name"], Damage = W("Damage"), Interval = W("Interval"), Cooldown = W("Cooldown"), Heat = W("Heat"),
                     Range = W("Range") * U, Spread = W("Spread"), BoostSpread = W("BoostSpread"), Arc = W("Arc"), Speed = W("Speed") * U, Life = W("Life"), Radius = W("Radius") * U,
-                    Splash = W("Splash"), Turn = W("Turn"), Drop = W("Drop") * U, Cooling = W("Cooling"), LungeSpeed = W("LungeSpeed") * U, LungeTime = W("LungeTime"),
+                    Splash = W("Splash"), Turn = W("Turn"), Drop = W("Drop") * U, Cooling = W("Cooling"), LockRange = W("LockRange") * U, LockAngle = W("LockAngle"), LungeSpeed = W("LungeSpeed") * U, LungeTime = W("LungeTime"),
                     BoostBlock = W("BoostBlock"), FalloffStart = W("FalloffStart") * U, FalloffMin = W("FalloffMin", 1), Count = Mathf.Max(1, (int)W("Count", W("Pellets", 1))), Mag = (int)W("Mag"), Packs = (int)W("Packs"), Reload = W("Reload"),
                 };
             }

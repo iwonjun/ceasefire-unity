@@ -31,7 +31,7 @@ namespace Ceasefire
         IEnumerator Prep()
         {
             now = Stage.Prep; hud.Big($"{Story.Now.Number}  {Story.Now.Title}", Story.Now.Place, 3.6f); hud.Goal("발전기 앞으로 이동", "북문까지 직선 80미터"); Radio.Say("prep"); var front = generator.transform.position + Vector3.forward * 8; hud.Point(front, "방어선");
-            string[] tips = { $"{GameInput.Key("move")} 이동 · {GameInput.Key("dash")} 누르면 대시, 누르고 있으면 부스트", $"{GameInput.Key("fire")} 빔 라이플 — 쏠 때마다 열이 오른다. 70%를 넘기면 더 세다", $"{GameInput.Key("vent")} 방열판 열기 — 빨리 식지만 그동안 약해진다", $"{GameInput.Key("saber")} 세이버 · {GameInput.Key("pod")} 확산 포드 · {GameInput.Key("focus")} 세아에게 집중 공격" };
+            string[] tips = { $"{GameInput.Key("move")} 이동 · {GameInput.Key("dash")} 누르면 대시, 누르고 있으면 부스트", $"{GameInput.Key("fire")} 빔 라이플 — 쏠 때마다 열이 오른다. 70%를 넘기면 더 세다", $"{GameInput.Key("vent")} 방열판 열기 — 빨리 식지만 그동안 약해진다", $"{GameInput.Key("saber")} 세이버 · {GameInput.Key("pod")} 유도 바주카 · {GameInput.Key("focus")} 세아에게 집중 공격" };
             float until = Time.time + 34; int tip = 0; float nextTip = Time.time + 1.5f; while (Time.time < until) { if (tip < tips.Length && Time.time > nextTip) { hud.Hint(tips[tip++], 6.4f); nextTip = Time.time + 7; } if (Flat(me.transform.position - front) < 13 && Time.time > began + 14 && !Radio.Busy) break; yield return null; }
             hud.Point(null, "");
         }

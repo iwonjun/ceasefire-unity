@@ -9,7 +9,7 @@ namespace Ceasefire
         static Sound it;
         static readonly Dictionary<string, float> last = new Dictionary<string, float>();
         readonly List<AudioSource> pool = new List<AudioSource>(); int next;
-        AudioSource ui, music, ambience; float musicTarget, ambienceTarget; string musicName;
+        AudioSource ui, music, ambience, voice, rwr; float duckUntil, duck = 1; float musicTarget, ambienceTarget; string musicName; float level;
 
         static Sound I
         {
@@ -17,7 +17,7 @@ namespace Ceasefire
             {
                 if (it) return it;
                 var go = new GameObject("Sound"); DontDestroyOnLoad(go); it = go.AddComponent<Sound>();
-                it.ui = it.Make(false); it.ui.ignoreListenerPause = true; it.music = it.Make(false); it.music.loop = true; it.ambience = it.Make(false); it.ambience.loop = true;
+                it.ui = it.Make(false); it.ui.ignoreListenerPause = true; it.music = it.Make(false); it.music.loop = true; it.ambience = it.Make(false); it.ambience.loop = true; it.voice = it.Make(false); it.rwr = it.Make(false);
                 for (int i = 0; i < 28; i++) it.pool.Add(it.Make(true));
                 return it;
             }
@@ -37,6 +37,14 @@ namespace Ceasefire
             s.transform.position = at; s.clip = clip; s.volume = volume * Settings.Effects; s.pitch = pitch > 0 ? pitch : Random.Range(0.94f, 1.06f); s.Play();
         }
         public static void Ui(string name, float volume = 1) { var c = GameAssets.Clip(name); if (c) I.ui.PlayOneShot(c, volume * Settings.Effects); }
+        /// <summary>기체의 경보음. side는 위협이 있는 쪽(-1 왼쪽, 1 오른쪽)</summary>
+        public static void Ping(string name, float volume, float side = 0) { var c = GameAssets.Clip(name); if (!c) return; I.rwr.panStereo = side; it.rwr.PlayOneShot(c, volume * Settings.Effects); }
+        /// <summary>기체의 경보 음성. 하던 말은 끊고, 말하는 동안 배경 음악을 낮춘다</summary>
+        public static void Speak(string name, float delay, float pitch)
+        {
+            var c = GameAssets.Clip(name); if (!c) return; var v = I.voice; v.Stop(); v.clip = c; v.pitch = pitch; v.volume = Settings.Effects; v.PlayDelayed(delay); it.duckUntil = Time.unscaledTime + delay + c.length / pitch;
+        }
+        public static void Hush() { if (!it) return; it.voice.Stop(); it.duckUntil = 0; }
         public static AudioSource Loop(string name, Transform parent, float volume, bool flat = false)
         {
             var go = new GameObject("Loop_" + name); go.transform.SetParent(parent, false); var s = go.AddComponent<AudioSource>();
@@ -48,7 +56,7 @@ namespace Ceasefire
         {
             var s = I; s.musicTarget = volume;
             if (s.musicName == name) return;
-            s.musicName = name; s.music.clip = name == null ? null : GameAssets.Clip(name); s.music.volume = 0; if (s.music.clip) s.music.Play();
+            s.musicName = name; s.music.clip = name == null ? null : GameAssets.Clip(name); s.music.volume = s.level = 0; if (s.music.clip) s.music.Play();
         }
         public static void Ambience(string name, float volume)
         {
@@ -58,7 +66,7 @@ namespace Ceasefire
         }
         void Update()
         {
-            music.volume = Mathf.MoveTowards(music.volume, musicTarget * Settings.Music, Time.unscaledDeltaTime * 0.35f);
+            duck = Mathf.MoveTowards(duck, Time.unscaledTime < duckUntil ? 0.5f : 1, Time.unscaledDeltaTime * 4); level = Mathf.MoveTowards(level, musicTarget * Settings.Music, Time.unscaledDeltaTime * 0.35f); music.volume = level * duck;
             ambience.volume = Mathf.MoveTowards(ambience.volume, ambienceTarget * Settings.Effects, Time.unscaledDeltaTime * 0.6f);
         }
     }

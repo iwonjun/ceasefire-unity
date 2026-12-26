@@ -14,12 +14,14 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 | 점프(누르기)·호버(유지) | Space | A |
 | 빔 라이플 | 왼쪽 클릭 | RT |
 | 빔 세이버 | 오른쪽 클릭, F | X |
-| 확산 빔 포드 | Q | RB |
+| 유도 바주카 | Q | RB |
 | 냉각 탱크 | E | LB |
 | 방열판 | R | Y |
 | 세아 집중 공격 지시 | Z, 가운데 클릭 | R3 |
 | 대사 넘기기 / 장면 넘기기 | Space / Ctrl 길게 | A / Y 길게 |
 | 일시 정지 | Esc | Start |
+
+**유도 바주카(B2).** 조준점에 걸린 적을, 없으면 조준점에서 9도 안에 보이는 적을 잡아 쫓아간다. 잡은 곳은 노란 귀퉁이로 표시한다. 팔, 다리, 머리를 바로 겨누고 쏘면 그 부위에 맞는다. 벽에 막히면 그 자리에서 터진다. 8번의 파수는 바로 겨눈 부위로만 쫓아가며, 조종석을 겨누면 조종석에 맞는다.
 
 ## 미션
 
@@ -74,7 +76,7 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 
 | | B2 | B1 |
 | --- | --- | --- |
-| 무기 | 빔 라이플, 빔 세이버, 확산 빔 포드 | 마크스맨(탄 10발), 블레이드 |
+| 무기 | 빔 라이플, 빔 세이버, 유도 바주카 | 마크스맨(탄 10발), 블레이드 |
 | 관리할 것 | 열. R로 방열판을 연다 | 탄창. R로 갈고, 비면 저절로 간다 |
 | 몸 | 내구 675, 빠르다 | 내구 900, 느리다 |
 
@@ -98,6 +100,43 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 - 투광등은 배치표보다 어둡게(45%) 했다. 그대로 두면 바닥이 하얗게 날아간다.
 - 두르, 파수 조종사, F-2 관제는 그림이 없어 이름과 글만 나온다.
 - 다음 날의 고르기는 다음 한두 줄만 바뀌고 저장하지 않는다.
+
+## 기체 경보
+
+기체가 비행기의 조종석처럼 위험과 상태를 소리, 음성, 화면 글로 알린다. 5번, 6번, 8번에서 나온다. 싸움이 없는 7번에는 없다. 설정의 「기체 경보」에서 끔, 소리만, 소리와 음성을 고른다.
+
+음성은 짧은 영어 낱말 여덟 개만 쓰고, 나머지는 신호음과 화면의 한국어 글로 알린다.
+
+| 음성 | 언제 | 같은 말을 다시 하기까지 |
+| --- | --- | --- |
+| Evade | 대포와 빔의 조준이 굳기 바로 앞 | 20초 |
+| Missile | 나를 쫓는 유도탄이 발사됐을 때 | 25초 |
+| Lock | 옆이나 뒤에서 새로 겨눌 때. 정면은 신호음만 낸다 | 25초 |
+| Warning | 다리 손상, 과열, 기체 위험, 발전기·버스 위험 | 8초 |
+| Caution | 팔·조준 장치 손상, 기체 손상, 과열 주의 | 15초 |
+| Bingo | 출력(EN)이 4분의 1 아래 | 30초 |
+| Low / Out | B1의 잔탄 3발 / 빈 탄창으로 쏠 때 | 30초 / 20초 |
+
+| 신호음 (RWR처럼) | 뜻 |
+| --- | --- |
+| 높은 두 음 / 낮은 세 음 | 총포가 새로 겨눔 / 유도탄이 새로 겨눔 |
+| 빨라지는 높은 삑 → 이어지는 음 | 대포와 빔이 쏘기까지 남은 시간 → 피할 순간 |
+| 낮은 삑 → 오르내리는 음 → 짧은 두 음 → 빠르게 떨리는 음 | 유도탄이 노림 → 발사 → 쫓아오는 중 → 30m 안(화면에 M) |
+
+- 겨눔과 유도탄의 소리는 위협이 있는 쪽(왼쪽, 오른쪽)에서 난다.
+- 같은 낱말을 쉬는 동안(`Rest`)에는 소리와 글만 나온다. 한 번에 하나만 울리고, 훨씬 급한 것은 앞의 것을 끊고, 때를 놓친 것은 버린다.
+- 말하는 동안 배경 음악이 절반으로 줄어든다. B1의 목소리는 B2보다 조금 낮다.
+- 8번의 파수에게는 "Evade"를 말하지 않는다. 행렬 앞에서 버텨야 하는 미션이다.
+- Altitude, Pull Up, Chaff·Flare, Jammer는 넣지 않았다. 게임에 비행 고도, 기만체, 전파 방해가 없다.
+
+| 바꿀 것 | 파일 | 그다음 |
+| --- | --- | --- |
+| 말, 급한 정도, 쉬는 시간 | `Resources/Data/alarms.json` | 말(`Say`)을 바꿨으면 `Tools/VoiceBuilder/build.sh` |
+| 경보음 | `Tools/SoundBuilder/src/main.cpp`의 `tone_` | `Tools/SoundBuilder/build.sh` |
+| 언제 울릴지 | `Scripts/Mech/Alarms.cs` | |
+| 차례와 끼어들기 | `Scripts/Mech/Callouts.cs`, 시험은 `AlarmTests.cs` | |
+
+소리 파일을 바꿨으면 `./unity.sh sounds -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.Sounds`로 다시 넣고 빌드한다.
 
 ## GitHub에서 받기
 
@@ -123,6 +162,7 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 | --- | --- |
 | `Tools/MapBuilder` | 배경 생성기(C++). 모듈 모양과 배치, 충돌 상자, 조명, 적이 나오는 자리를 모두 여기에서 정한다 |
 | `Tools/SoundBuilder` | 임시 소리 합성기(C++) |
+| `Tools/VoiceBuilder` | 기체 경보 음성을 만드는 도구. Windows 음성으로 읽고 조종석 스피커 소리로 바꾼다 |
 | `Tools/PortraitBuilder` | 인물 그림의 회색 배경을 지우는 도구(Python). 예전 코드 그림은 `old`에 보관 |
 | `Art/Characters` | 인물 그림 원본. 지금은 받은 그림 다섯 장을 임시로 쓴다. 마르타는 아직 없다 |
 | `Tools/ExportBalance` | Roblox `Config.luau`에서 수치를 뽑는 도구(Python) |
@@ -223,6 +263,7 @@ RX-02, B1, R-22, R-21은 Blender로 만든 모델(`Art/Generated/Mechs_Blender`)
 | 무기 모양 | 같은 자리의 `Weapons_Blender`에서 고치고 `out/`의 GLB를 `Art/Generated/Weapons_Blender`에 복사한다 | 다시 빌드 |
 | 기체의 무게감(가속, 제동, 회전, 점프, 대시, 반동) | `Resources/Data/weight.json` | 다시 빌드 |
 | 무기 수치 | `Resources/Data/balance.json` | 다시 빌드 |
+| 유도 바주카의 피해, 속도, 꺾는 힘, 잡는 각도 | `Resources/Data/enemies.json`의 `Weapons` | 다시 빌드 |
 | 소리 | `Tools/SoundBuilder/src/main.cpp` | `Tools/SoundBuilder/build.sh` → 다시 빌드 |
 | 인물 그림 | `Art/Characters/이름_표정.png`(또는 webp)를 바꾼다. 표정은 calm, hard, soft, shock이고 없으면 calm이 나온다. 얼굴 자리는 `Resources/Data/portraits.json` | `python Tools/PortraitBuilder/cutout.py` → 다시 빌드 |
 
@@ -244,7 +285,7 @@ Build/Windows/Ceasefire.exe -autoplay -shots C:/원하는/폴더
 ./check.sh m06 -mission 06 -speed 2 -skill 0.7
 ```
 
-`check.sh`는 게임 창을 띄우지 않고 편집기 안에서 자동 시험을 돌린다. 기록과 화면은 `Captures/<이름>`에 남는다. `-mission 05~08`은 미션, `-from`은 다시 시작하는 곳(6번 plaza·west, 8번 pasu), `-ride B1|B2`는 8번에서 탈 기체, `-stand x,z`는 8번에서 일부러 다른 곳에 서 보는 것, `-seed`는 난수, `-skill 0~1`은 시험 조종사의 실력이다. `-chain`은 결과 화면의 「다음 미션」까지 눌러 이어서 한다. 기록에는 40ms를 넘긴 프레임이 나온 때와 가장 느린 1%의 경계도 남는다. 창이 없으므로 프레임과 키보드 조작은 이것으로 확인할 수 없다.
+`check.sh`는 게임 창을 띄우지 않고 편집기 안에서 자동 시험을 돌린다. 기록과 화면은 `Captures/<이름>`에 남는다. `-mission 05~08`은 미션, `-from`은 다시 시작하는 곳(6번 plaza·west, 8번 pasu), `-ride B1|B2`는 8번에서 탈 기체, `-stand x,z`는 8번에서 일부러 다른 곳에 서 보는 것, `-seed`는 난수, `-skill 0~1`은 시험 조종사의 실력이다. `-alarms`는 기체 경보를 하나씩 일부러 울려 본다(5번은 B2, `-mission 08 -ride B1`은 B1). `-chain`은 결과 화면의 「다음 미션」까지 눌러 이어서 한다. 기록에는 40ms를 넘긴 프레임이 나온 때와 가장 느린 1%의 경계도 남는다. 창이 없으므로 프레임과 키보드 조작은 이것으로 확인할 수 없다.
 
 `CityTests`는 버스 두 대가 광장에서 서쪽 끝까지 벽에 닿지 않고 가는지, 길이 막혔을 때 비켜 가는지를 본다.
 
@@ -278,4 +319,5 @@ Tools/FrameTest/run.sh "$PWD/Captures/perf/last" fields,camp
 
 - R-21의 이마 뿔, 두 눈, 방패 조합은 기존 유명 로봇 작품과 인상이 가깝다. 판매 전에 권리 검토나 디자인 변경이 필요하다.
 - 인물 그림은 받은 그림을 임시로 넣은 것이다. 판매 전에 사용 조건을 확인하거나 새 그림으로 바꿔야 한다. 소리는 코드로 만든 임시 자료다.
+- 기체 경보의 음성(`vws_*.wav`)은 Windows의 영어 음성(Zira)으로 만든 임시 자료다. 판매할 게임에 넣어도 되는지 확인하지 않았다. 녹음하거나 사용 조건이 분명한 음성으로 바꾼다. 같은 파일 이름으로 바꿔 넣으면 된다.
 - 글꼴은 Windows에 깔린 맑은 고딕을 불러 쓴다. 배포하려면 재배포할 수 있는 글꼴을 넣어야 한다.

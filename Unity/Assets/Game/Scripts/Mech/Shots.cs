@@ -87,7 +87,12 @@ namespace Ceasefire
     /// <summary>유도 미사일과 포탄</summary>
     public sealed class Projectile : MonoBehaviour
     {
-        Mech owner, target; Vector3 velocity; float turn, life, radius, damage, direct, drop; bool hostile, heavy;
+        static readonly System.Collections.Generic.List<Projectile> all = new System.Collections.Generic.List<Projectile>(); void OnEnable() => all.Add(this); void OnDisable() => all.Remove(this);
+        /// <summary>그 기체를 쫓는 유도탄의 수. near는 가장 가까운 것까지의 거리(없으면 아주 크다), at은 그 자리</summary>
+        public static int Chasing(Mech m, out float near, out Vector3 at) { int n = 0; near = float.MaxValue; at = m.Center; foreach (var p in all) if (p.target == m) { n++; float d = Vector3.Distance(p.transform.position, m.Center); if (d < near) { near = d; at = p.transform.position; } } return n; }
+        Mech owner, target; Collider part; Vector3 velocity; float turn, life, radius, damage, direct, drop, smoke; bool hostile, heavy, big;
+        /// <summary>터졌다: 쏜 기체와 바로 맞은 부위(빗나갔으면 null)</summary>
+        public static event System.Action<Mech, HitArea> Landed;
 
         public static Projectile Launch(GameObject look, Mech owner, Vector3 at, Vector3 dir, WeaponSpec w, float damage, float splash, Mech target, bool heavy)
         {
@@ -96,19 +101,24 @@ namespace Ceasefire
             p.owner = owner; p.hostile = owner.Hostile; p.velocity = dir * w.Speed; p.turn = w.Turn; p.life = w.Life; p.radius = w.Radius; p.damage = splash; p.direct = damage; p.drop = w.Drop; p.target = target; p.heavy = heavy;
             return p;
         }
+        /// <summary>바주카 탄: 크고, 연기를 끌고, 겨눈 부위가 있으면 그 부위로 간다</summary>
+        public Projectile Big(float size, Collider at)
+        {
+            big = true; part = at; transform.localScale *= size; foreach (var t in GetComponentsInChildren<TrailRenderer>()) { t.widthMultiplier *= size; t.time *= 1.3f; } return this;
+        }
         void Update()
         {
-            float dt = Time.deltaTime; life -= dt;
+            float dt = Time.deltaTime; life -= dt; if (big && (smoke -= dt) <= 0) { smoke = 0.025f; Fx.Fume(transform.position - transform.forward * 0.6f, 0.35f); }
             if (target && !target.Stopped && turn > 0)
             {
-                var want = (target.Center - transform.position).normalized;
+                var want = ((part && part.enabled ? part.bounds.center : target.Center) - transform.position).normalized;
                 velocity = Vector3.RotateTowards(velocity, want * velocity.magnitude, turn * dt, 0);
             }
             velocity += Vector3.down * drop * dt;
             var step = velocity * dt;
             if (Shots.Ray(transform.position, step.normalized, step.magnitude + 0.2f, owner, out var hit, out var area) || life <= 0)
             {
-                var at = hit.collider ? hit.point : transform.position;
+                var at = hit.collider ? hit.point : transform.position; if (area && part && area.Owner == target && part.enabled) area = part.GetComponent<HitArea>(); Landed?.Invoke(owner, area); // 부위를 겨눠 쏜 탄은 가는 길에 스친 곳이 아니라 겨눈 부위를 부순다
                 if (area) area.Owner.Hurt(area.Zone, new Damage { Amount = direct, From = owner, Point = at, Dir = velocity.normalized, Heavy = heavy, PartScale = 1 });
                 else if (hit.collider) hit.collider.GetComponentInParent<Ward>()?.Hurt(new Damage { Amount = direct, From = owner, Point = at });
                 if (damage > 0 && !area) Shots.Blast(at, radius, damage, owner, hostile);

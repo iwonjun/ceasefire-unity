@@ -37,7 +37,8 @@ int main(int argc,char** argv){
     // 큰 기체 소리: 높은 딱 소리보다 낮은 몸통 울림과 긴 꼬리를 앞세운다
     { Osc a,b,c; Noise n(1); Band f; Low l; save(out,"beam_fire",echo(make(0.95,[&](double t){ double hz=1100*dec(t,8)+120; return (a.saw(hz)*0.4+b.sin(hz*0.5)*0.8)*dec(t,6)*ramp(t,0.003)+f(n(),700,4600)*dec(t,20)*1.0+l(n(),210)*dec(t,6.5)*4.2+c.sin(74*dec(t,5)+30)*dec(t,4.6)*1.7; }),0.15,0.3,3)); }
     { Osc a,c; Noise n(2); Band f; Low l; save(out,"beam_hit",make(0.75,[&](double t){ return f(n(),500,4200)*dec(t,14)+l(n(),240)*dec(t,8)*3.4+c.sin(66*dec(t,6)+34)*dec(t,7)*1.2+(std::sin(TAU*318*t)+0.6*std::sin(TAU*487*t)+0.4*std::sin(TAU*811*t))*dec(t,11)*0.3+a.sin(420*dec(t,14)+90)*dec(t,12)*0.4; })); }
-    { Osc a; Noise n(3); Band f; save(out,"pod_fire",echo(make(0.5,[&](double t){ double v=0; for(int i=0;i<5;i++){ double u=t-i*0.028; if(u>0) v+=std::sin(TAU*(900*dec(u,14)+240)*u)*dec(u,16);} return v*0.5+f(n(),800,6000)*dec(t,12)*0.7; }),0.09,0.25,2)); }
+    // 바주카: 둔한 폭음 뒤에 멀어지는 분사음
+    { Noise n(3),m(4); Band f; Low l; save(out,"pod_fire",echo(make(1.1,[&](double t){ double u=std::max(0.0,t-0.05); return l(n(),240)*dec(t,9)*4.2+std::sin(TAU*(88*dec(t,7)+36)*t)*dec(t,8)*1.2+f(m(),700*dec(t,1.2)+260,4200*dec(t,1.4)+900)*ramp(u,0.05)*dec(u,3.2)*0.85; }),0.13,0.24,2)); }
     { Osc a,b; Noise n(4); Band f; Low l; save(out,"saber_swing",make(0.85,[&](double t){ double e=std::pow(std::sin(3.14159*std::clamp(t/0.72,0.0,1.0)),2); return (a.saw(74+52*e)*0.4+b.saw(111+70*e)*0.28)*e+f(n(),380+600*e,1700+1500*e)*e*e*0.9+l(n(),160)*e*2.2; })); }
     { Osc a; Noise n(5); Band f; Low l; save(out,"saber_hit",echo(make(1.1,[&](double t){ return f(n(),1200,7800)*dec(t,7)*(0.6+0.4*std::sin(TAU*39*t))+l(n(),220)*dec(t,5.5)*4.4+std::sin(TAU*(58*dec(t,4)+28)*t)*dec(t,5)*1.7+a.saw(170)*dec(t,12)*0.4; }),0.12,0.25,2)); }
     { Noise n(6); Band f; Low l; save(out,"gun_fire",echo(make(0.5,[&](double t){ return f(n(),300,7000)*dec(t,26)*1.4+l(n(),260)*dec(t,10)*3.0+std::sin(TAU*(95*dec(t,8)+38)*t)*dec(t,11); }),0.13,0.22,3)); }
@@ -86,6 +87,22 @@ int main(int argc,char** argv){
       save(out,"cheer",echo(make(5.6,[&](double t){ double x=0; for(size_t i=0;i<v.size();i++){ double u=t-p[i][1]; if(u<=0) continue; double e=std::min(1.0,u*5)*std::exp(-std::max(0.0,u-p[i][2])*1.7); x+=v[i].saw(p[i][0]*(1+0.16*std::exp(-u*2.2)+0.012*std::sin(TAU*p[i][3]*t)))*e; } double e=ramp(t,0.5)*std::exp(-std::max(0.0,t-2.6)*0.95); return m1(x,520,980)*0.5+m2(x,1100,1900)*0.28+f(n(),500,1500)*e*1.1+air(n(),1800,3600)*e*0.2; }),0.27,0.3,3),0.6); }
     { Noise n(66),m(67); Band f,q; save(out,"breath",make(1.35,[&](double t){ double in=t<0.5?std::sin(3.14159*t/0.5):0,o=t>0.62?std::pow(std::sin(3.14159*std::clamp((t-0.62)/0.7,0.0,1.0)),1.4):0; return f(n(),1100,3600)*in*0.55+q(m(),420,1900)*o; }),0.5); }
     { Noise n(68); Band f; Low l; save(out,"hammer",echo(make(1.1,[&](double t){ return f(n(),700,5200)*dec(t,60)*1.1+l(n(),300)*dec(t,22)*3+(std::sin(TAU*742*t)*0.8+std::sin(TAU*1893*t)*0.45*dec(t,3)+std::sin(TAU*3120*t)*0.25*dec(t,6))*dec(t,9)*0.6; }),0.11,0.28,3),0.85); }
+    // 기체 경보: 겨눔(짧은 삑, 쏠 때가 가까울수록 게임이 빨리 울린다), 유도탄, 가까이 붙은 적, 위험, 주의, 알림
+    { Osc a,b; save(out,"tone_aim",make(0.06,[&](double t){ return (a.sin(1480)+0.35*b.sin(2960))*ramp(t,0.002)*(t<0.045?1:dec(t-0.045,300)); }),0.5); }
+    { Osc a,b; save(out,"tone_missile",loop(make(0.96,[&](double t){ double hz=std::fmod(t,0.12)<0.06?1180:1560; return a.sin(hz)+0.3*b.sq(hz); }),0.0001),0.4,false); }
+    { Osc a,b; save(out,"tone_near",make(0.3,[&](double t){ double u=std::fmod(t,0.15); double hz=700+4200*u; return (a.saw(hz)*0.4+b.sin(hz)*0.7)*ramp(u,0.006)*(u<0.12?1:dec(u-0.12,200)); }),0.5); }
+    { Osc a,b; save(out,"tone_warning",make(0.42,[&](double t){ double u=std::fmod(t,0.14); return (a.sq(930)*0.35+b.sin(620)*0.8)*ramp(u,0.003)*(u<0.09?1:dec(u-0.09,160)); }),0.5); }
+    { Osc a,b,c; save(out,"tone_caution",make(0.5,[&](double t){ double u=std::max(0.0,t-0.15); return (a.sin(988)+0.3*b.sin(1976))*ramp(t,0.003)*dec(t,9)+(t>0.15?c.sin(740)*ramp(u,0.003)*dec(u,8):0); }),0.5); }
+    { Osc a,b; save(out,"tone_charge",make(0.26,[&](double t){ double hz=t<0.07?880:t<0.14?1108:1318; return (a.sin(hz)+0.25*b.sin(hz*2))*ramp(t,0.004)*dec(std::max(0.0,t-0.14),20); }),0.38); }
+    { Osc a; save(out,"tone_low",make(0.24,[&](double t){ return a.sin(t<0.11?520:415)*ramp(t,0.004)*dec(std::max(0.0,t-0.11),16); }),0.38); }
+    { Osc a,b; save(out,"tone_ok",make(0.34,[&](double t){ double u=std::max(0.0,t-0.1); return a.sin(784)*ramp(t,0.004)*dec(t,14)+(t>0.1?b.sin(1175)*ramp(u,0.004)*dec(u,13):0); }),0.4); }
+    // RWR처럼: 새로 겨눈 총포(높음), 새로 겨눈 유도탄(낮음), 유도탄이 노리는 동안, 피할 순간, 발사, 쫓아오는 동안
+    { Osc a,b; save(out,"tone_newgun",make(0.17,[&](double t){ double u=std::fmod(t,0.085),hz=t<0.085?1760:2350; return (a.sin(hz)+0.25*b.sin(hz*2))*ramp(u,0.002)*(u<0.06?1:dec(u-0.06,220)); }),0.5); }
+    { Osc a,b; save(out,"tone_newsam",make(0.3,[&](double t){ double u=std::fmod(t,0.1),hz=t<0.1?820:t<0.2?690:580; return (a.sin(hz)*0.8+b.sq(hz)*0.25)*ramp(u,0.003)*(u<0.075?1:dec(u-0.075,200)); }),0.5); }
+    { Osc a,b; save(out,"tone_sam",make(0.09,[&](double t){ return (a.sin(740)*0.8+b.sq(740)*0.22)*ramp(t,0.002)*(t<0.07?1:dec(t-0.07,250)); }),0.45); }
+    { Osc a,b; save(out,"tone_evade",make(0.34,[&](double t){ return (a.sin(1480)+0.35*b.sin(2960))*ramp(t,0.002)*(t<0.3?1:dec(t-0.3,120)); }),0.45); }
+    { Osc a,b; save(out,"tone_launch",make(0.38,[&](double t){ double hz=std::fmod(t,0.18)<0.09?980:1420; return (a.sin(hz)*0.8+b.sq(hz)*0.3)*ramp(t,0.003)*(t<0.34?1:dec(t-0.34,120)); }),0.45); }
+    { Osc a,b; save(out,"tone_recycle",make(0.2,[&](double t){ double u=std::fmod(t,0.1),hz=t<0.1?980:1420; return (a.sin(hz)*0.8+b.sq(hz)*0.25)*ramp(u,0.002)*(u<0.06?1:dec(u-0.06,200)); }),0.42); }
     // 배경음: 화음을 길게 깔고 전투용은 낮은 맥박을 더한다
     auto pad=[&](double sec,std::vector<std::vector<double>> chords,double pulse,unsigned seed){
         Noise n(seed); Low l,warm; std::vector<double> ph(64,0); const double each=sec/chords.size();

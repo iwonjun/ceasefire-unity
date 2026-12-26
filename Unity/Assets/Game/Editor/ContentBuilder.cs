@@ -193,11 +193,15 @@ namespace Ceasefire.EditorTools
                 tr.startColor = shell ? new Color(2.2f, 1.1f, 0.4f, 1) : new Color(1.6f, 0.9f, 0.5f, 0.8f); tr.endColor = new Color(0.8f, 0.25f, 0.1f, 0); Save(go, n);
             }
         }
+        static void Clips(GameAssets a) => a.Clips = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Game/Audio" }).Select(AssetDatabase.GUIDToAssetPath).Select(p => new GameAssets.NamedClip { Name = Path.GetFileNameWithoutExtension(p), Asset = AssetDatabase.LoadAssetAtPath<AudioClip>(p) }).ToArray();
+        /// <summary>소리만 다시 넣는다. SoundBuilder나 VoiceBuilder를 돌린 뒤에 쓴다</summary>
+        [MenuItem("Ceasefire/소리만 다시 넣기")]
+        public static void Sounds() { AssetDatabase.Refresh(); var a = AssetDatabase.LoadAssetAtPath<GameAssets>("Assets/Game/Resources/GameAssets.asset"); Clips(a); EditorUtility.SetDirty(a); AssetDatabase.SaveAssets(); Debug.Log($"[CF] 소리 {a.Clips.Length}개"); }
         static GameAssets SaveAssets()
         {
             const string path = "Assets/Game/Resources/GameAssets.asset"; var a = AssetDatabase.LoadAssetAtPath<GameAssets>(path); if (!a) { a = ScriptableObject.CreateInstance<GameAssets>(); AssetDatabase.CreateAsset(a, path); }
             a.Prefabs = prefabs.Select(p => new GameAssets.NamedPrefab { Name = p.Key, Asset = p.Value }).ToArray(); a.Materials = materials.Where(m => m.Key.StartsWith("Fx")).Select(m => new GameAssets.NamedMaterial { Name = m.Key, Asset = m.Value }).ToArray();
-            a.Clips = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Game/Audio" }).Select(AssetDatabase.GUIDToAssetPath).Select(p => new GameAssets.NamedClip { Name = Path.GetFileNameWithoutExtension(p), Asset = AssetDatabase.LoadAssetAtPath<AudioClip>(p) }).ToArray();
+            Clips(a);
             foreach (var id in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Game/Portraits" })) { var im = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(id)); if (im.npotScale == TextureImporterNPOTScale.None && im.alphaIsTransparency) continue; im.npotScale = TextureImporterNPOTScale.None; im.alphaIsTransparency = true; im.wrapMode = TextureWrapMode.Clamp; im.mipmapEnabled = true; im.maxTextureSize = 4096; im.textureCompression = TextureImporterCompression.CompressedHQ; im.SaveAndReimport(); }
             a.Portraits = Directory.Exists("Assets/Game/Portraits") ? AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Game/Portraits" }).Select(AssetDatabase.GUIDToAssetPath).Select(p => new GameAssets.NamedTexture { Name = Path.GetFileNameWithoutExtension(p), Asset = AssetDatabase.LoadAssetAtPath<Texture2D>(p) }).ToArray() : Array.Empty<GameAssets.NamedTexture>();
             a.BattleLook = Scenes.Look("BattleLook", true); a.HangarLook = Scenes.Look("HangarLook", false); EditorUtility.SetDirty(a); return a;

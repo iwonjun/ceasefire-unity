@@ -37,7 +37,7 @@ namespace Ceasefire.Tests
         }
         [Test] public void 수치_파일이_다_읽힌다()
         {
-            Assert.Greater(Balance.PlayerHP, 100); Assert.AreEqual(3, Balance.Difficulties.Count); foreach (var w in new[] { "BeamRifle", "BeamSaber", "BeamPod", "Coolant", "Shotgun", "Blade", "Missile", "Cannon" }) Assert.IsTrue(Balance.Weapons.ContainsKey(w), w);
+            Assert.Greater(Balance.PlayerHP, 100); Assert.AreEqual(3, Balance.Difficulties.Count); foreach (var w in new[] { "BeamRifle", "BeamSaber", "BeamPod", "Coolant", "Shotgun", "Blade", "Missile", "Cannon", "Bazooka" }) Assert.IsTrue(Balance.Weapons.ContainsKey(w), w);
             foreach (var e in Balance.Enemies.Values) { Assert.Greater(e.HP, 0); CollectionAssert.AreEquivalent(new[] { "Head", "ArmL", "ArmR", "Legs" }, e.Parts.Keys); }
         }
     }
@@ -109,6 +109,11 @@ namespace Ceasefire.Tests
                 var rig = GameAssets.Prefab(n).GetComponent<MechRig>(); foreach (var j in new[] { "Root", "Core", "Head", "Legs", "HipL", "HipR", "KneeL", "KneeR", "AnkleL", "AnkleR", "ArmL", "ArmR", "ElbowL", "ElbowR", "WristL", "WristR", "ShoulderL", "ShoulderR", "Back" }) Assert.IsNotNull(rig[j], n + "." + j);
                 Assert.IsNotNull(rig.Muzzle, n); Assert.AreEqual(2, rig.PodMuzzles.Length, n); foreach (var z in new[] { Zone.Core, Zone.Head, Zone.ArmL, Zone.ArmR, Zone.Legs }) Assert.IsTrue(rig.Areas.Any(a => a.Zone == z), n + z);
             }
+        }
+        [Test] public void 바주카는_날아가며_쫓고_예전_포드만큼_세다()
+        {
+            Balance.Load(); var w = Balance.Weapons["Bazooka"]; var old = Balance.Weapons["BeamPod"]; Assert.AreEqual("유도 바주카", w.Name); Assert.Greater(w.Turn, 1); Assert.Greater(w.LockAngle, 0); Assert.GreaterOrEqual(w.Speed * w.Life, w.LockRange, "잡은 곳까지 날아가야 한다"); Assert.Less(w.Speed / w.Turn, 25, "크게 돌면 옆으로 빠지는 적을 놓친다");
+            Assert.AreEqual(old.Damage * old.Count, w.Damage, 8); Assert.AreEqual(old.Cooldown, w.Cooldown); Assert.AreEqual(old.Heat, w.Heat);
         }
         [Test] public void 코드가_찾는_소리가_다_있다()
         {

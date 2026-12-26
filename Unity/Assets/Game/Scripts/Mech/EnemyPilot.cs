@@ -60,6 +60,8 @@ namespace Ceasefire
             Move(target, aim, distance);
             switch (act) { case Act.Move: Choose(target, distance); break; case Act.Shot: Shotgun(target); break; case Act.Blade: Blade(distance); break; case Act.Cannon: Cannon(); break; case Act.Missile: Missile(target); break; case Act.Beam: Beam(); break; }
         }
+        /// <summary>칼을 들어 올려 곧 벤다</summary>
+        public bool Slashing => act == Act.Blade && !struck;
         float Progress => Mathf.Clamp01((Time.time - actStart) / Tell());
         float Tell() => act == Act.Shot ? Spec["ShotTell"] : act == Act.Blade ? Spec["BladeTell"] : act == Act.Cannon ? Spec["CannonTell"] : act == Act.Beam ? Spec["BeamTell"] : Spec["MissileTell"];
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0, v.z);
@@ -151,7 +153,7 @@ namespace Ceasefire
         {
             var from = Mech.Rig.PodMuzzles[1].position; float p = Progress; var dir = (track - from).normalized; if (p < 0.62f) locked = dir; else dir = locked;
             var end = Physics.Raycast(from, dir, out var hit, 200, Layers.WorldMask) ? hit.point : from + dir * 200; tell.Aim(from, end, p); Glow(from, p);
-            var player = PlayerPilot.I; if (player && Vector3.Angle(player.Mech.Center - from, dir) < 4) player.Warn(from);
+            var player = PlayerPilot.I; if (player && Vector3.Angle(player.Mech.Center - from, dir) < 4) player.Warn(from, p);
             if (p < 1) return;
             var w = Balance.Weapons["Cannon"]; dir = Shots.Scatter(dir, Mech.Broken(Zone.Head) ? 3.5f : 0.15f); Projectile.Launch(GameAssets.Prefab("Shell"), Mech, from, dir, w, Spec["CannonDamage"], w.Splash, null, true);
             Fx.Muzzle(from, dir, Fx.Style.Enemy); Fx.Light(from, new Color(1, .6f, .3f), 500, 26, 0.15f); Sound.At("cannon_fire", from, 1); Mech.Pose.Pod(true, true); CameraRig.Shake(from, 0.35f, 50); End(1.1f); cannonAt = Time.time + Spec["CannonRest"] * difficulty.EnemyRest;
@@ -161,7 +163,7 @@ namespace Ceasefire
         {
             var from = Mech.Rig.Muzzle.position; float p = Progress; var dir = (track - from).normalized; if (p < 0.72f) locked = dir; else dir = locked;
             var end = Physics.Raycast(from, dir, out var hit, 200, Layers.WorldMask) ? hit.point : from + dir * 200; tell.Aim(from, end, p); Glow(from, p);
-            var player = PlayerPilot.I; if (player && Vector3.Angle(player.Mech.Center - from, dir) < 4 && Vector3.Distance(from, player.Mech.Center) < Vector3.Distance(from, end) + 3) player.Warn(from);
+            var player = PlayerPilot.I; if (player && Vector3.Angle(player.Mech.Center - from, dir) < 4 && Vector3.Distance(from, player.Mech.Center) < Vector3.Distance(from, end) + 3) player.Warn(from, p);
             if (p < 1) return;
             dir = Shots.Scatter(dir, Mech.Broken(Zone.Head) ? 3 : 0.1f); Shots.Beam(Mech, from, dir, Balance.Weapons["BeamRifle"], Spec["BeamDamage"], Fx.Style.Volen, true); Fx.Muzzle(from, dir, Fx.Style.Enemy); Fx.Light(from, new Color(1, .55f, .2f), 620, 30, 0.2f);
             Sound.At("beam_fire", from, 1, 0.66f); Mech.Pose.Fire("BeamRifle"); CameraRig.Shake(from, 0.4f, 70); Mech.Heat.Fire(Balance.HeatMax); Mech.Heat.Vent(true); Sound.At("vent_open", Mech.Center, 0.9f, 0.85f); End(0.4f); beamAt = Time.time + Mathf.Max(Spec["VentTime"] + 0.6f, Spec["BeamRest"] * difficulty.EnemyRest); OnOpen?.Invoke(this);
@@ -169,7 +171,7 @@ namespace Ceasefire
         void Missile(Mech target)
         {
             var from = Mech.Rig.PodMuzzles[0].position; Glow(from, Progress); var player = PlayerPilot.I;
-            if (target) { tell.Ring(new Vector3(target.transform.position.x, Ground(target.transform.position), target.transform.position.z), 3.4f, Progress); if (player) player.Warn(from); }
+            if (target) { tell.Ring(new Vector3(target.transform.position.x, Ground(target.transform.position), target.transform.position.z), 3.4f, Progress); if (player) player.Warn(from, Progress, true); }
             if (Progress < 1) { salvo = 0; salvoAt = 0; return; }
             if (Time.time < salvoAt) return;
             var w = Balance.Weapons["Missile"]; float side = (salvo - 1.5f) * 16; var dir = Quaternion.Euler(-34, side, 0) * Vector3.forward; dir = transform.rotation * dir;

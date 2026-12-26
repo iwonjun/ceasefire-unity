@@ -9,7 +9,7 @@ namespace Ceasefire
     {
         [Serializable] class Data
         {
-            public int difficulty = 1, subtitle = 1, quality = 1; public float shake = 1, assist = 0.5f, mouse = 1, pad = 1, music = 0.7f, effects = 0.9f; public bool invertY, fullscreen = true; public string enemyColor = "red";
+            public int difficulty = 1, subtitle = 1, quality = 1, alarm = 2; public float shake = 1, assist = 0.5f, mouse = 1, pad = 1, music = 0.7f, effects = 0.9f; public bool invertY, fullscreen = true; public string enemyColor = "red";
         }
         /// <summary>generator, cleared, bestTime은 5번의 값이다. 이름을 바꾸면 예전 저장을 읽지 못한다</summary>
         [Serializable] public class Progress
@@ -48,6 +48,8 @@ namespace Ceasefire
         public static float Pad { get => D.pad; set => D.pad = value; }
         public static float Music { get => D.music; set => D.music = value; }
         public static float Effects { get => D.effects; set => D.effects = value; }
+        /// <summary>기체 경보. 0 끔, 1 소리만, 2 소리와 음성</summary>
+        public static int Alarm { get => D.alarm; set => D.alarm = value; }
         public static bool InvertY { get => D.invertY; set => D.invertY = value; }
         public static bool Fullscreen { get => D.fullscreen; set => D.fullscreen = value; }
         public static bool BlueEnemies { get => D.enemyColor == "blue"; set => D.enemyColor = value ? "blue" : "red"; }

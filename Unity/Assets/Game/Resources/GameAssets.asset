@@ -122,6 +122,34 @@ MonoBehaviour:
     Asset: {fileID: 8300000, guid: eaf6c923974e2d043b6d9165b8e3f7c4, type: 3}
   - Name: text
     Asset: {fileID: 8300000, guid: aac88c0f967a6fe45aa627e4fcb0465d, type: 3}
+  - Name: tone_aim
+    Asset: {fileID: 8300000, guid: 7e501fd000070354a861ffbfe48f126d, type: 3}
+  - Name: tone_caution
+    Asset: {fileID: 8300000, guid: 81b7ba1c485a3d2438a6dc0755cca465, type: 3}
+  - Name: tone_charge
+    Asset: {fileID: 8300000, guid: abacc8daf475e0844bb15a64b11acd17, type: 3}
+  - Name: tone_evade
+    Asset: {fileID: 8300000, guid: b93501e8b9630bd44b25c7db9cedf1c6, type: 3}
+  - Name: tone_launch
+    Asset: {fileID: 8300000, guid: ee2513dd03c10e8409f0812a3417a9b8, type: 3}
+  - Name: tone_low
+    Asset: {fileID: 8300000, guid: 78e9ddd6637bf064eafd96f6f4a8e0e2, type: 3}
+  - Name: tone_missile
+    Asset: {fileID: 8300000, guid: 9256187feb98b794a88e46135edea0b8, type: 3}
+  - Name: tone_near
+    Asset: {fileID: 8300000, guid: a927e410941890a4d956fcdd9ee36616, type: 3}
+  - Name: tone_newgun
+    Asset: {fileID: 8300000, guid: ed32cb0dafaadaa49aca1cb7edd049e6, type: 3}
+  - Name: tone_newsam
+    Asset: {fileID: 8300000, guid: aa54c9240652738488e8b787e6cb0b6c, type: 3}
+  - Name: tone_ok
+    Asset: {fileID: 8300000, guid: eecbe1ee29ae9a3439823df2e3382df3, type: 3}
+  - Name: tone_recycle
+    Asset: {fileID: 8300000, guid: 5857b7b2e00ef2a49a69ca80cd3224bf, type: 3}
+  - Name: tone_sam
+    Asset: {fileID: 8300000, guid: f088cfe92cae99846abe4438f58385d8, type: 3}
+  - Name: tone_warning
+    Asset: {fileID: 8300000, guid: 115bb578488aaa546adb7bd5ebf0338c, type: 3}
   - Name: ui_move
     Asset: {fileID: 8300000, guid: a87e44b43560732418c2fc3f355323ac, type: 3}
   - Name: ui_ok
@@ -132,6 +160,22 @@ MonoBehaviour:
     Asset: {fileID: 8300000, guid: f89d406e5329cae4f9906e6be516aec7, type: 3}
   - Name: vent_open
     Asset: {fileID: 8300000, guid: 7b8ff7bdf9ee4de4eba1e08a5e9ce68b, type: 3}
+  - Name: vws_bingo
+    Asset: {fileID: 8300000, guid: d4164c32057e8284db0b19f628750b81, type: 3}
+  - Name: vws_caution
+    Asset: {fileID: 8300000, guid: 9830c400d6d366c4cb64d56f6ff1d8a2, type: 3}
+  - Name: vws_evade
+    Asset: {fileID: 8300000, guid: 2399c087307bb594ebc2f93fdb6ede4b, type: 3}
+  - Name: vws_lock
+    Asset: {fileID: 8300000, guid: 0bc6637c81837164699677c37a103320, type: 3}
+  - Name: vws_low
+    Asset: {fileID: 8300000, guid: 11e45ab47d409ca4dabcef8e10fe1fc6, type: 3}
+  - Name: vws_missile
+    Asset: {fileID: 8300000, guid: 70239516949f1ff489fabc51066c7833, type: 3}
+  - Name: vws_out
+    Asset: {fileID: 8300000, guid: 3eb2627ceccde5042ab0c8c949a2b968, type: 3}
+  - Name: vws_warning
+    Asset: {fileID: 8300000, guid: e13484aa788af2c4c907fd70608283e7, type: 3}
   - Name: wind_loop
     Asset: {fileID: 8300000, guid: b240fd1896960d1418b1a33ba10e579b, type: 3}
   Portraits:
