@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>RX-02 제작 방식 비교</title>
+<meta name="claude:search" content="RX-02 로봇 모델을 C++로 만든 것과 Blender로 만든 것을 나란히 놓고 돌려 보는 3D 비교 화면. 두 모델이 같은 각도로 함께 움직이고, 자세와 확대 부위, 선 구조를 바꿔 볼 수 있다. 아래에 삼각형 수와 제작 시간, 수정 방법 비교가 있다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d9d6cf,#262523);--ink:light-dark(#1d1c1b,#f1eee8);--red:light-dark(#8b1c28,#d8485a);--line:light-dark(#1d1c1b33,#f1eee833);--stage:#cbc7be}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
+h1,h2,.name{font-family:"Black Han Sans","Malgun Gothic",sans-serif;font-weight:400;line-height:1.1;margin:0}
+header{padding:18px 24px 12px;display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline}
+h1{font-size:clamp(28px,4vw,40px)}header p{margin:0}
+#stage{position:relative;height:min(74vh,820px);min-height:440px;background:var(--stage);touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+canvas{display:block;width:100%;height:100%}
+.name{position:absolute;top:14px;font-size:26px;pointer-events:none;color:#1d1c1b}
+#n0{left:24px}#n1{left:calc(50% + 24px)}
+#stage::after{content:"";position:absolute;inset:0 auto 0 50%;width:2px;background:var(--bg)}
+#msg{position:absolute;inset:auto 24px 18px;text-align:center;margin:0;pointer-events:none;color:#1d1c1b}
+nav{display:flex;flex-wrap:wrap;gap:8px 28px;padding:14px 24px;border-bottom:1px solid var(--line)}
+nav div{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:light-dark(#fff,#1d1c1b)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{padding:32px 24px 56px;max-width:1240px;margin:auto}
+h2{font-size:26px;margin-bottom:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px 48px}
+.two ul{margin:0;padding-left:20px}.two li{margin:6px 0}
+table{width:100%;border-collapse:collapse;margin:0 0 40px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+@media(max-width:600px){header,nav,main{padding-inline:16px}table{font-size:14px}#n0{left:16px}#n1{left:calc(50% + 12px)}.name{font-size:20px}}
+</style>
+</head>
+<body>
+<header><h1>RX-02: C++판과 Blender판</h1><p>끌면 두 모델이 함께 돌아가고, 휠이나 두 손가락으로 확대합니다.</p></header>
+<div id="stage"><canvas id="c" aria-label="두 모델을 나란히 보여 주는 3D 화면"></canvas><span class="name" id="n0">C++</span><span class="name" id="n1">Blender</span><p id="msg" role="status">모델을 불러오는 중입니다.</p></div>
+<nav>
+<div id="views" role="group" aria-label="보는 위치"></div>
+<div id="poses" role="group" aria-label="자세"><button id="p0" aria-pressed="true">서기</button><button id="p1" aria-pressed="false">걷기</button></div>
+<div id="looks" role="group" aria-label="보기 방식"><button id="l0" aria-pressed="true">완성</button><button id="l1" aria-pressed="false">색 없이</button><button id="l2" aria-pressed="false">선 구조</button></div>
+</nav>
+<main>
+<h2>숫자로 비교</h2>
+<table><thead><tr><th></th><th>C++</th><th>Blender</th></tr></thead><tbody>
+<tr><th>삼각형 (목표 21만)</th><td>17만 9천</td><td>29만 4천</td></tr>
+<tr><th>한 번 만드는 시간</th><td>46초</td><td>54초</td></tr>
+<tr><th>가는 패널 선</th><td>그림으로 표현</td><td>실제로 파낸 홈</td></tr>
+<tr><th>모서리</th><td>한 번 깎은 면</td><td>여러 단으로 둥글림</td></tr>
+<tr><th>주름 호스</th><td>울퉁불퉁한 관</td><td>고리가 또렷한 관</td></tr>
+<tr><th>직접 고치기</th><td>코드 수정만 가능</td><td>.blend 파일을 열어 손으로 수정</td></tr>
+</tbody></table>
+<div class="two">
+<section><h2>똑같이 맞춘 것</h2><ul><li>같은 치수표를 읽어 크기, 부품 위치, 관절 27개가 같습니다.</li><li>텍스처는 둘 다 4096 한 벌입니다. 이 화면에서는 2048로 줄였습니다.</li><li>조명과 카메라가 같습니다.</li></ul></section>
+<section><h2>눈여겨볼 곳</h2><ul><li>얼굴과 가슴: 패널 선의 깊이와 글씨 선명도</li><li>종아리 뒤: 모서리 둥글기와 주름 호스</li><li>멀리 떨어뜨린 모습: 게임에서 보일 크기의 차이</li></ul></section>
+</div>
+</main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const $=i=>document.getElementById(i),stage=$('stage'),msg=$('msg');
+const R=new T.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.3;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.setScissorTest(true);
+const env=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
+const cam=new T.PerspectiveCamera(26,1,.5,200),ctl=new OrbitControls(cam,stage);
+ctl.enableDamping=!matchMedia('(prefers-reduced-motion: reduce)').matches;ctl.minDistance=3;ctl.maxDistance=70;ctl.maxPolarAngle=1.75;
+const sides=['cpp','blender'].map(id=>{
+  const s=new T.Scene();s.environment=env;
+  const k=new T.DirectionalLight(0xfff4e8,3.2);k.position.set(8,16,-14);k.castShadow=true;k.shadow.mapSize.set(2048,2048);k.shadow.bias=-.0004;k.shadow.normalBias=.05;Object.assign(k.shadow.camera,{left:-8,right:8,top:12,bottom:-4,far:50});s.add(k);
+  const b=new T.DirectionalLight(0xdfe8ff,2);b.position.set(-9,12,12);s.add(b);const l=new T.DirectionalLight(0xffffff,1.3);l.position.set(-14,5,-12);s.add(l);
+  const f=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.28}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;s.add(f);
+  return {id,s,parts:{}};
+});
+const net=[];const got=[0,0,0,0,0,0,0,0];let pose=null,need=true;
+const load=async(url,i)=>{const r=await fetch(url);if(!r.ok)throw Error(url);const rd=r.body.getReader(),a=[];for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);got[i]+=value.length;msg.textContent=`모델을 불러오는 중입니다. ${(got.reduce((x,y)=>x+y)/1e6).toFixed(0)} MB / 35 MB`}return new Blob(a)};
+const tex=async(url,i,srgb)=>{const t=new T.Texture(await createImageBitmap(await load(url,i),{colorSpaceConversion:'none'}));t.flipY=false;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t};
+const plain=new T.MeshStandardMaterial({color:0xb8b2a6,roughness:.62,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}),wire=new T.MeshBasicMaterial({color:0x8b1c28,wireframe:true,transparent:true,opacity:.4});
+const glow={Glow_Red:new T.MeshStandardMaterial({color:0x400008,emissive:0xf0001c,emissiveIntensity:.75}),Glow_Yellow:new T.MeshStandardMaterial({color:0x402800,emissive:0xff9800,emissiveIntensity:.7})};
+async function side(o,j){
+  const[g,c,m,n]=await Promise.all([load(o.id+'.glb',j*4).then(b=>b.arrayBuffer()),tex(o.id+'_color.jpg',j*4+1,true),tex(o.id+'_orm.jpg',j*4+2),tex(o.id+'_normal.jpg',j*4+3)]);
+  const full=new T.MeshStandardMaterial({map:c,aoMap:m,roughnessMap:m,metalnessMap:m,normalMap:n,roughness:1,metalness:1});
+  const gl=await new GLTFLoader().parseAsync(g,'');gl.scene.updateMatrixWorld(true);
+  const nodes=gl.scene.children.slice();
+  for(const x of nodes){o.parts[x.name]=x;x.traverse(q=>{if(q.isMesh){q.castShadow=q.receiveShadow=true;q.userData.full=glow[q.material.name]||full;q.material=q.userData.full}});x.traverse(q=>{if(q.userData.full)net.push([q,new T.Mesh(q.geometry,wire)])});x.updateMatrix();x.userData.rest=x.matrix.clone();x.matrixAutoUpdate=false}
+  for(const[q,w]of net)if(!w.parent){w.visible=false;q.add(w)}
+  o.s.add(gl.scene);need=true;
+}
+const press=(g,b)=>{for(const x of g.children)x.setAttribute('aria-pressed',x===b)};
+const V=[['비스듬히',[-9,6.2,-20],[0,4.9,0]],['앞',[0,5,-25],[0,4.95,0]],['뒤',[9,7,22],[0,4.95,0]],['옆',[-25,5,0],[0,4.95,0]],['얼굴',[-2.6,8.9,-7],[0,8.3,0]],['가슴',[3.4,7.6,-9],[0,7.3,0]],['종아리 뒤',[4,3.2,7.5],[1.4,2,0]]];
+const go=i=>{const[,p,t]=V[i],wide=stage.clientWidth/2/stage.clientHeight,k=i<4?1.22*Math.max(1,.80/wide):1;ctl.target.set(...t);cam.position.set(...p).sub(ctl.target).multiplyScalar(k).add(ctl.target);ctl.update();need=true};
+V.forEach(([n],i)=>{const b=document.createElement('button');b.id='v'+i;b.textContent=n;b.setAttribute('aria-pressed',i===0);b.onclick=()=>{press($('views'),b);go(i)};$('views').append(b)});
+ctl.addEventListener('start',()=>press($('views'),null));ctl.addEventListener('change',()=>need=true);
+const stand=w=>{for(const o of sides)for(const[n,x]of Object.entries(o.parts)){x.matrix.copy(x.userData.rest);if(w&&pose?.[n])x.matrix.fromArray(pose[n]);x.matrixWorldNeedsUpdate=true}need=true};
+[0,1].forEach(i=>$('p'+i).onclick=e=>{press($('poses'),e.currentTarget);stand(i)});
+[0,1,2].forEach(i=>$('l'+i).onclick=e=>{press($('looks'),e.currentTarget);for(const o of sides)o.s.traverse(q=>{if(q.isMesh&&q.userData.full)q.material=i?plain:q.userData.full});for(const[,w]of net)w.visible=i===2;need=true});
+const size=()=>{R.setSize(stage.clientWidth,stage.clientHeight,false);cam.aspect=stage.clientWidth/2/stage.clientHeight;cam.updateProjectionMatrix();need=true};
+const ro=new ResizeObserver(size);ro.observe(stage);size();go(0);
+R.setAnimationLoop(()=>{ctl.update();if(!need)return;need=false;const w=stage.clientWidth/2,h=stage.clientHeight;sides.forEach((o,i)=>{R.setViewport(w*i,0,w,h);R.setScissor(w*i,0,w,h);R.render(o.s,cam)})});
+Promise.all([...sides.map(side),fetch('pose.json').then(r=>r.json()).then(j=>pose=j)]).then(()=>{msg.textContent='';stand($('p1').ariaPressed==='true');need=true}).catch(e=>{msg.textContent='모델을 불러오지 못했습니다. 새로 고침해 주세요.';console.error(e)});
+</script>
+</body>
+</html>

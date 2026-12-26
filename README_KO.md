@@ -1,7 +1,7 @@
 # 정전 (Ceasefire) — 첫 플레이 조각
 
 1번 「첫 출근」, 2번 「보급로」, 3번 「능선의 불빛」, 4번 「검은 화물」, 5번 「남의 기체」, 6번 「돌아온 도시」, 7번 「10월의 밤」, 8번 「파수」, 9번 「냉각탑」, 10번 「명령 불복」, 11번 「송출」, 12번 「정전」과 결말 「가로등」을 이어서 하는 Windows용 Unity 프로젝트다. 이야기의 열두 미션과 결말이 모두 들어 있지만 완성된 게임이 아니다. 5번과 6번 말고는 창 없는 자동 시험으로 끝까지 돌려 보았다. 실제 게임 창에서 사람이 해 본 적은 없다(손맛, 소리, 프레임은 미검증).
-Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않고 복사해 썼다.
+Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않고 복사해 썼다. 두 게임은 따로 관리한다. 작업 규칙은 [CLAUDE.md](CLAUDE.md)에 있다.
 
 ## 실행
 
@@ -149,7 +149,7 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 | `Scripts/Mission/Mission10.cs`, `Mission11.cs`, `Mission12.cs` | 미션의 차례 |
 | `Scripts/Mech/Fortress.cs`, `HotPipe.cs`, `Truck.cs` | R-7, 온수 배관, 정비 트럭. 수치는 `enemies.json`의 `R7`, `Relay`, `Truck` |
 | `Editor/LateMissions.cs`, `Fortress.cs` | 장면에 임무 물건을 놓고 R-7 프리팹을 조립한다. 화면은 `Snapshot.Escape`, `Snapshot.Relay`, `Snapshot.Dark` |
-| `Art/Generated/Mechs_Blender/R7*.glb` | R-7 모델. 만드는 코드는 Roblox 저장소 폴더의 `outputs/redesign/Ceasefire_Mechs_v1/Mechs_Story`에 있다(Git 제외) |
+| `Art/Generated/Mechs_Blender/R7*.glb` | R-7 모델. 만드는 코드는 `Art/Source/Ceasefire_Mechs_v1/Mechs_Story`에 있다 |
 
 ### 13번 「가로등」 (결말)
 
@@ -245,6 +245,7 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 | `Tools/PortraitBuilder` | 인물 그림의 회색 배경을 지우는 도구(Python). 예전 코드 그림은 `old`에 보관 |
 | `Art/Characters` | 인물 그림 원본. 지금은 받은 그림 다섯 장을 임시로 쓴다. 마르타는 아직 없다 |
 | `Tools/ExportBalance` | Roblox `Config.luau`에서 수치를 뽑는 도구(Python) |
+| `Art/Source` | 기체와 무기의 Blender 원본(`Ceasefire_Mechs_v1`), 인물 그림 프롬프트(`Ceasefire_Characters_v1`) |
 | `Art/Generated` | 생성기의 출력. 직접 고치지 않는다 |
 | `Unity/Assets/Game` | 게임 코드, 대본, 수치, 셰이더 |
 | `Unity/Assets/Game/Generated` | 편집기가 만든 재질·메시·프리팹. 직접 고치지 않는다 |
@@ -304,7 +305,7 @@ Tools/MapBuilder/build.sh fields
 
 ## 기체
 
-RX-02, B1, R-22, R-21은 Blender로 만든 모델(`Art/Generated/Mechs_Blender`)을 쓴다. 화면은 `Docs/기체_화면.jpg`, 자세는 `Docs/기체_자세.jpg`에 있다. 모양은 Roblox 저장소의 `outputs/redesign/Ceasefire_Mechs_v1/Mechs_Blender`에서 고치고, 여기에는 결과 파일만 복사한다.
+RX-02, B1, R-22, R-21은 Blender로 만든 모델(`Art/Generated/Mechs_Blender`)을 쓴다. 화면은 `Docs/기체_화면.jpg`, 자세는 `Docs/기체_자세.jpg`에 있다. 모양은 `Art/Source/Ceasefire_Mechs_v1/Mechs_Blender`에서 고치고, 결과 파일을 이 폴더로 복사한다. 원본 폴더에서 Git에 들어가는 것은 코드와 설명서뿐이다. Blender 파일, 텍스처, GLB(약 1.5GB)는 이 PC에만 있으므로 따로 백업한다.
 
 이야기에 나오는 다른 기체 일곱은 같은 폴더의 `Mechs_Variants`에서 만든다. 화면은 `Docs/기체_화면2.jpg`에 있다.
 
@@ -352,7 +353,7 @@ RX-02, B1, R-22, R-21은 Blender로 만든 모델(`Art/Generated/Mechs_Blender`)
 | 9번의 R-9 겹판, 셔터, 트럭 자리 | `Editor/PlantMission.cs` | `./unity.sh field -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.OneField -field Plant_M09` → 다시 빌드. 겹판은 `ContentBuilder.Mechs`. 화면은 `Ceasefire.EditorTools.Snapshot.Tower`(`-quit` 없이)가 `Captures/editor/m09_*.png`로 찍는다 |
 | 장소 그림 | `Tools/StillBuilder/stills.py` | `blender -b -P stills.py -- 이름 Unity/Assets/Game/Resources/Stills` → 다시 빌드 |
 | 적·난이도 | `Resources/Data/enemies.json` | 다시 빌드 |
-| 기체 모양 | Roblox 저장소의 `Mechs_Blender`에서 고치고 `out/<기체>.glb`, `_LOD1.glb`, `_LOD2.glb`를 `Art/Generated/Mechs_Blender`에 복사한다 | 다시 빌드 |
+| 기체 모양 | `Art/Source/Ceasefire_Mechs_v1/Mechs_Blender`에서 고치고 `out/<기체>.glb`, `_LOD1.glb`, `_LOD2.glb`를 `Art/Generated/Mechs_Blender`에 복사한다 | 다시 빌드 |
 | 무기 모양 | 같은 자리의 `Weapons_Blender`에서 고치고 `out/`의 GLB를 `Art/Generated/Weapons_Blender`에 복사한다 | 다시 빌드 |
 | 기체의 무게감(가속, 제동, 회전, 점프, 대시, 반동) | `Resources/Data/weight.json` | 다시 빌드 |
 | 무기 수치 | `Resources/Data/balance.json` | 다시 빌드 |
@@ -415,4 +416,4 @@ Tools/FrameTest/run.sh "$PWD/Captures/perf/last" fields,camp
 - 인물 그림은 받은 그림을 임시로 넣은 것이다. 판매 전에 사용 조건을 확인하거나 새 그림으로 바꿔야 한다. 소리와 음악은 녹음이나 남의 음원 없이 코드로 만들었다. 권리 문제는 없지만 사람이 만든 소리보다 단순하다.
 - 기체 경보의 음성(`vws_*.wav`)은 Windows의 영어 음성(Zira)으로 만든 임시 자료다. 판매할 게임에 넣어도 되는지 확인하지 않았다. 녹음하거나 사용 조건이 분명한 음성으로 바꾼다. 같은 파일 이름으로 바꿔 넣으면 된다.
 - 글꼴은 재배포할 수 있는 Noto Sans KR(SIL OFL)을 넣었다. 라이선스 글은 글꼴과 같은 폴더에 있다. 배포할 때 함께 넣는다.
-- B2의 바주카 발사기 모델은 Blender로 새로 만들었다(Roblox 저장소의 `Weapons_Bazooka`).
+- B2의 바주카 발사기 모델은 Blender로 새로 만들었다(`Art/Source/Ceasefire_Mechs_v1/Weapons_Bazooka`).

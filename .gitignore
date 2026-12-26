@@ -17,3 +17,11 @@ Art/Generated/Field/
 Art/Generated/Mission05/
 Art/Generated/Surfaces/
 Downloads/
+
+# 기체와 무기 원본은 코드와 설명서만 올린다. 나머지(약 1.5GB)는 따로 백업한다.
+Art/Source/**/*.blend
+Art/Source/**/*.blend1
+Art/Source/**/*.glb
+Art/Source/**/*.png
+Art/Source/**/*.jpg
+__pycache__/
