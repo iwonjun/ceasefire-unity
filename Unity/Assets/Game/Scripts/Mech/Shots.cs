@@ -43,8 +43,15 @@ namespace Ceasefire
             Fx.Impact(end, hit.normal, style);
             var d = new Damage { Amount = damage * Falloff(w, hit.distance), From = self, Point = end, Dir = dir, Heavy = heavy, PartScale = partScale };
             if (area) area.Owner.Hurt(area.Zone, d);
-            else hit.collider.GetComponentInParent<Ward>()?.Hurt(d);
+            else { hit.collider.GetComponentInParent<Ward>()?.Hurt(d); if (Ricochet && heavy) Bounce(self, end, Vector3.Reflect(dir, hit.normal), w, damage, style); }
             return area;
+        }
+        /// <summary>벽이 두꺼운 곳. 빔이 벽에서 한 번 튕겨 나오고, 쏜 쪽도 맞을 수 있다</summary>
+        public static bool Ricochet; public static event System.Action<Mech, bool> Bounced;
+        static void Bounce(Mech self, Vector3 at, Vector3 dir, WeaponSpec w, float damage, Fx.Style style)
+        {
+            at += dir * 0.1f; float far = 45; bool any = Ray(at, dir, far, self, out var hit, out var area, false, 0.25f); if (any) far = hit.distance; var to = self.Center - at; float along = Vector3.Dot(to, dir); bool own = along > 0 && along < far && (to - dir * along).magnitude < 1.3f; if (own) far = along;
+            Fx.Beam(at, at + dir * far, style); Fx.Impact(at + dir * far, -dir, style); Sound.At("beam_hit", at, 0.8f, 1.25f); var d = new Damage { Amount = damage * 0.35f, From = self, Point = at + dir * far, Dir = dir, Heavy = true, PartScale = 0.6f }; if (own) { d.From = null; self.Hurt(Zone.Core, d); } else if (area) area.Owner.Hurt(area.Zone, d); Bounced?.Invoke(self, own);
         }
         /// <summary>앞쪽 부채꼴 안의 상대를 벤다.</summary>
         public static bool Slash(Mech self, float range, float arc, float damage)

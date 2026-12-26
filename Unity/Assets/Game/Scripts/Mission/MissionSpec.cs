@@ -12,6 +12,7 @@ namespace Ceasefire
             new MissionSpec { Number = "06", Scene = "City_M06", Start = "start", Points = new[] { ("plaza", "시계탑 광장"), ("west", "서쪽 교차로") }, Ending = "다음 — 07. 10월의 밤" },
             new MissionSpec { Number = "07", Scene = "City_M07", Start = "start", Quiet = true, Points = new[] { ("station", "변전소") }, Ending = "다음 — 08. 파수" },
             new MissionSpec { Number = "08", Scene = "Factory_M08", Start = "start", Rides = true, Points = new[] { ("pasu", "불이 켜진 뒤") }, Ending = "다음 — 09. 냉각탑" },
+            new MissionSpec { Number = "09", Scene = "Plant_M09", Start = "start", Points = new[] { ("duel", "R-9 앞") }, Ending = "다음 — 10. 명령 불복" },
         };
         public string Name => $"{Number} 「{Story.Of(Number).Title}」";
         public string Place => Story.Of(Number).Place.Split('·')[0].Trim();

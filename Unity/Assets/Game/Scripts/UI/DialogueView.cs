@@ -35,14 +35,30 @@ namespace Ceasefire
             Skipped = false; Playing = true; yield return FadeTo(1, 0.35f);
             foreach (var l in lines)
             {
-                if (l.Cam != null) { cam = l.Cam; OnCamera?.Invoke(l.Cam); }
+                if (l.Cam != null) Aim(l.Cam); if (l.Place != null && !Skipped) StartCoroutine(Where(l.Place));
                 if (l.Do != null) { if (!Skipped) { yield return FadeTo(0, 0.2f); yield return OnAction?.Invoke(l.Do); yield return FadeTo(1, 0.2f); } continue; }
                 if (Skipped && l.Pick == "ride") Skipped = false; // 넘기더라도 탈 기체는 고르게 한다
                 if (Skipped) continue;
                 yield return Show(l); if (l.Options == null || Skipped) continue;
-                yield return Choose(l); foreach (var t in l.Options[Picked].Then) { if (t.Cam != null) { cam = t.Cam; OnCamera?.Invoke(cam); } if (!Skipped) yield return Show(t); }
+                yield return Choose(l); foreach (var t in l.Options[Picked].Then) { if (t.Cam != null) Aim(t.Cam); if (!Skipped) yield return Show(t); }
             }
             yield return FadeTo(0, 0.35f); Playing = false;
+        }
+        // ---- 이 자리에 없는 곳의 이야기는 그 장소의 그림 한 장 위에서 한다. 대본의 cam이 "still:이름"이면 Resources/Stills의 그림이다
+        Canvas far; RawImage photo; string photoOf; float photoAt; Text where;
+        void Aim(string id) { cam = id; if (id.StartsWith("still:")) { if (!Skipped) Photo(id.Substring(6)); } else { Photo(null); OnCamera?.Invoke(id); } }
+        void Photo(string name)
+        {
+            if (photoOf == name) return; photoOf = name; if (name == null) { if (far) far.gameObject.SetActive(false); return; } var t = Resources.Load<Texture2D>("Stills/" + name); if (!t) { Debug.LogError("장소 그림이 없다: " + name); return; }
+            if (!far) { far = Ui.Canvas("StillCanvas", 10); far.transform.SetParent(transform); photo = Ui.Fill(Ui.Box(far.transform, "Photo", Vector2.zero, Vector2.zero, Vector2.zero)).gameObject.AddComponent<RawImage>(); photo.raycastTarget = false; } far.gameObject.SetActive(true); photo.texture = t; photoAt = Time.unscaledTime; StartCoroutine(Fresh());
+        }
+        IEnumerator Fresh() { for (float t = 0; t < 1; t += Time.unscaledDeltaTime * 1.8f) { photo.color = Color.Lerp(Color.black, Color.white, t); yield return null; } photo.color = Color.white; }
+        /// <summary>천천히 다가간다. 멈춘 그림처럼 보이지 않게 한다</summary>
+        void LateUpdate() { if (photoOf == null || !photo) return; float k = 0.02f + 0.045f * (1 - Mathf.Exp(-(Time.unscaledTime - photoAt) * 0.03f)); photo.uvRect = new Rect(k, k * 0.8f, 1 - 2 * k, 1 - 2 * k); }
+        IEnumerator Where(string text)
+        {
+            if (!where) { var c = Ui.Canvas("PlaceCanvas", 24); c.transform.SetParent(transform); where = Ui.Label(c.transform, "", 28, Ui.Text, new Vector2(0, 1), new Vector2(64, -58), new Vector2(1200, 44), TextAnchor.MiddleLeft, true); } where.text = text; string mine = text;
+            for (float t = 0; t < 5.5f; t += Time.unscaledDeltaTime) { if (where.text != mine) yield break; where.color = Ui.Alpha(Ui.Text, Mathf.Clamp01(Mathf.Min(t * 2, (5.5f - t) * 1.5f))); yield return null; } where.text = "";
         }
         /// <summary>마지막에 고른 번호</summary>
         public int Picked { get; private set; } public Action<string, string> OnPick; public static int BotPick;
@@ -56,7 +72,7 @@ namespace Ceasefire
             while (done < 0)
             {
                 var on = UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject; int at = list.FindIndex(b => b.gameObject == on); if (at < 0) { list[Mathf.Max(0, seen)].Select(); at = Mathf.Max(0, seen); }
-                if (at != seen) { seen = at; if (l.Options[at].Cam != null) { cam = l.Options[at].Cam; OnCamera?.Invoke(cam); } } if (GameInput.Bot && GameInput.Next) done = Mathf.Min(l.Pick == "ride" ? BotPick : 0, list.Count - 1); yield return null;
+                if (at != seen) { seen = at; if (l.Options[at].Cam != null) Aim(l.Options[at].Cam); } if (GameInput.Bot && GameInput.Next) done = Mathf.Min(l.Pick == "ride" ? BotPick : 0, list.Count - 1); yield return null;
             }
             Picked = done; Game.Mouse(false); Destroy(c.gameObject); OnPick?.Invoke(l.Pick, l.Options[done].Id); yield return null;
         }

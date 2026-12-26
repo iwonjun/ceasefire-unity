@@ -1,6 +1,6 @@
 # 정전 (Ceasefire) — 첫 플레이 조각
 
-5번 「남의 기체」, 6번 「돌아온 도시」, 7번 「10월의 밤」, 8번 「파수」를 이어서 하는 Windows용 Unity 프로젝트다. 12개 미션 가운데 넷이고 완성된 게임이 아니다. 7번과 8번은 창 없는 자동 시험으로 끝까지 돌려 보았다. 실제 게임 창에서 사람이 해 본 적은 없다(손맛, 소리, 프레임은 미검증).
+5번 「남의 기체」, 6번 「돌아온 도시」, 7번 「10월의 밤」, 8번 「파수」, 9번 「냉각탑」을 이어서 하는 Windows용 Unity 프로젝트다. 12개 미션 가운데 다섯이고 완성된 게임이 아니다. 7번부터 9번까지는 창 없는 자동 시험으로 끝까지 돌려 보았다. 실제 게임 창에서 사람이 해 본 적은 없다(손맛, 소리, 프레임은 미검증).
 Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않고 복사해 썼다.
 
 ## 실행
@@ -31,6 +31,7 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 | 06 「돌아온 도시」 | C-7 광장을 확보하고, 카야의 옛 보행기에서 기록을 꺼낸 뒤, 버스 두 대를 서쪽 교차로 너머까지 지킨다 | 처음, 시계탑 광장, 서쪽 교차로 |
 | 07 「10월의 밤」 | 3년 전, 카야의 복구 보행기를 운전석에서 몰고 버스를 변전소 앞까지 이끈 뒤 스위치를 올린다. 싸움과 실패가 없다 | 처음, 변전소 |
 | 08 「파수」 | B1과 B2 가운데 골라 타고 피란민 행렬과 함께 걷는다. 불이 일찍 켜져 깨어난 파수 셋 앞에서 90초를 버틴다. 안에 아군이 타고 있어 머리와 팔만 쏜다 | 처음, 불이 켜진 뒤 |
+| 09 「냉각탑」 | 안개 속으로 발전소의 냉각탑까지 혼자 걷고, 탑 안에서 빌마의 R-9와 일대일로 싸운다. 마지막은 쏘지 않고 기다려야 끝난다 | 처음, R-9 앞 |
 
 5번을 끝내면 결과 화면의 「다음 미션」으로 이어진다. 제목의 「미션 고르기」에서는 대화부터 또는 전투부터 고를 수 있다. 6번의 화면은 `Docs/미션06_화면.jpg`에 있다.
 
@@ -100,6 +101,23 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 - 투광등은 배치표보다 어둡게(45%) 했다. 그대로 두면 바닥이 하얗게 날아간다.
 - 두르, 파수 조종사, F-2 관제는 그림이 없어 이름과 글만 나온다.
 - 다음 날의 고르기는 다음 한두 줄만 바꾼다. 고른 답은 저장 파일의 `picks`에 남는다(`08.manner=joke`).
+
+### 9번 「냉각탑」
+
+화면은 `Docs/미션09_화면.jpg`에 있다. 자동 시험으로 끝까지 깨지는 것만 확인했다. 난이도, 소리, 손맛은 미검증이다.
+
+| R-9의 공격 | 먼저 보이는 것 | 피하는 법 |
+| --- | --- | --- |
+| 돌진 베기 | 붉은 선(0.95초) | 옆으로 비킨다 |
+| 돌며 베기 | 바닥 원(0.85초) | 원 밖으로 물러난다 |
+| 산탄 두 번 | 왼 어깨의 겹판이 벌어진다(0.8초) | 상자 뒤로 간다 |
+
+- 공격이 끝날 때마다 겹판이 2초 동안 열리고, 그동안만 피해가 크게 들어간다. 팔다리는 부서지지 않는다.
+- 탑의 벽은 두껍다. 빗나간 빔이 한 번 튕겨 나오고 쏜 쪽도 맞는다(`Shots.Ricochet`). 싸우는 동안 네 문의 셔터가 닫힌다.
+- R-9의 내구가 절반이 되면 둘 다 멈춘다. 방아쇠와 칼, 바주카를 5초 동안 건드리지 않고 무전이 끝나야 넘어간다. 쏘면 다시 센다.
+- R-9는 R-21의 뼈대에 뼈빛 회색과 어깨 겹판 셋을 얹은 임시 모델이다. 수치는 `enemies.json`의 `R9`, 움직임은 `EnemyPilot.R9.cs`에 있다.
+- 정비고가 아닌 곳의 이야기는 장소 그림 위에서 한다. 대본의 `cam`이 `still:이름`이면 `Resources/Stills`의 그림이 나온다. 그림은 `Tools/StillBuilder/stills.py`(Blender)로 만들고 사람은 넣지 않는다.
+- 9번부터의 대사는 `Tools/ScriptToData/convert.py 09`가 `Docs/이야기/대본`에서 옮긴다. 데이터를 손으로 고친 뒤에 다시 돌리면 고친 것이 지워진다.
 
 ## 기체 경보
 
@@ -182,7 +200,7 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 | `City_M06`, `City_M07`, `City_End` | 6 폐허, 7 온전한 밤, 결말 | `city*.hpp` |
 | `Plant_M09`, `Plant_M12` | 9 새벽, 12 눈 내리는 밤 | `plant*.hpp` |
 
-- `City_M06`, `City_M07`, `Factory_M08` 말고는 맵만 있고 임무 진행이 없다. 그런 장면은 빌드 목록에 꺼진 상태로 들어 있고 실행 파일에는 담기지 않는다. `MissionSpec.All`에 미션을 넣으면 다시 만들 때 그 장면이 켜진다.
+- `City_M06`, `City_M07`, `Factory_M08`, `Plant_M09` 말고는 맵만 있고 임무 진행이 없다. 그런 장면은 빌드 목록에 꺼진 상태로 들어 있고 실행 파일에는 담기지 않는다. `MissionSpec.All`에 미션을 넣으면 다시 만들 때 그 장면이 켜진다.
 - 출발점, 목표, 적이 나오는 자리, 호위 경로는 장면의 `MapMarkers`에 이름으로 들어 있다.
 - 차례로 켜지는 등은 `LampRow`가 맡는다. `Run("street", true, 0.15f)`처럼 부른다. 묶음 이름은 street(7번), alley(결말), power(8번), grid(12번), beacon·tunnel·base·road(R-4)다.
 - 움직이는 물건은 `Map/Movers` 아래에 충돌과 함께 묶여 있다. shutter와 gate(10번), sign·bus(7번), bus·bus2(6번), lever(6번·7번·결말), truck1~4(2번, 4번)다. gate(12번)는 열린 모양이고 충돌이 고정이다.
@@ -254,10 +272,12 @@ RX-02, B1, R-22, R-21은 Blender로 만든 모델(`Art/Generated/Mechs_Blender`)
 | --- | --- | --- |
 | 좌석 아래 배선반 | 모양 `Tools/MapBuilder/src/wiring.hpp`, 움직임 `Scripts/Mission/WiringScene.cs` | `Tools/MapBuilder/build.sh mission05` → 다시 빌드 |
 | 배경 모양·배치 | `Tools/MapBuilder/src/mission05.hpp`, `camp_kit.hpp`, `hangar.hpp` | `Tools/MapBuilder/build.sh mission05` → 다시 빌드 |
-| 대사 | `Unity/Assets/Game/Resources/Data/mission05.json`, `mission06.json`, `mission07.json`, `mission08.json` | 다시 빌드 |
+| 대사 | `Unity/Assets/Game/Resources/Data/mission05.json`, `mission06.json`, `mission07.json`, `mission08.json`, `mission09.json` | 다시 빌드 |
 | 6번의 버스와 길막이 자리 | `Editor/Missions.cs` | `./unity.sh fields -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.Fields -field City_M06` → 다시 빌드 |
 | 7번의 운전석과 임무 물건 | `Editor/OctoberMission.cs` | `./unity.sh october -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.October` → 다시 빌드. 화면은 `Ceasefire.EditorTools.Snapshot.October`(`-quit` 없이)가 `Captures/editor/m07_*.png`로 찍는다 |
 | 8번의 파수와 행렬, 트럭 자리 | `Editor/PasuMission.cs` | `./unity.sh factory -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.Factory` → 다시 빌드. 화면은 `Ceasefire.EditorTools.Snapshot.Pasu`(`-quit` 없이)가 `Captures/editor/m08_*.png`로 찍는다 |
+| 9번의 R-9 겹판, 셔터, 트럭 자리 | `Editor/PlantMission.cs` | `./unity.sh field -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.OneField -field Plant_M09` → 다시 빌드. 겹판은 `ContentBuilder.Mechs`. 화면은 `Ceasefire.EditorTools.Snapshot.Tower`(`-quit` 없이)가 `Captures/editor/m09_*.png`로 찍는다 |
+| 장소 그림 | `Tools/StillBuilder/stills.py` | `blender -b -P stills.py -- 이름 Unity/Assets/Game/Resources/Stills` → 다시 빌드 |
 | 적·난이도 | `Resources/Data/enemies.json` | 다시 빌드 |
 | 기체 모양 | Roblox 저장소의 `Mechs_Blender`에서 고치고 `out/<기체>.glb`, `_LOD1.glb`, `_LOD2.glb`를 `Art/Generated/Mechs_Blender`에 복사한다 | 다시 빌드 |
 | 무기 모양 | 같은 자리의 `Weapons_Blender`에서 고치고 `out/`의 GLB를 `Art/Generated/Weapons_Blender`에 복사한다 | 다시 빌드 |
@@ -285,7 +305,7 @@ Build/Windows/Ceasefire.exe -autoplay -shots C:/원하는/폴더
 ./check.sh m06 -mission 06 -speed 2 -skill 0.7
 ```
 
-`check.sh`는 게임 창을 띄우지 않고 편집기 안에서 자동 시험을 돌린다. 기록과 화면은 `Captures/<이름>`에 남는다. `-mission 05~08`은 미션, `-from`은 다시 시작하는 곳(6번 plaza·west, 8번 pasu), `-ride B1|B2`는 8번에서 탈 기체, `-stand x,z`는 8번에서 일부러 다른 곳에 서 보는 것, `-seed`는 난수, `-skill 0~1`은 시험 조종사의 실력이다. `-alarms`는 기체 경보를 하나씩 일부러 울려 본다(5번은 B2, `-mission 08 -ride B1`은 B1). `-chain`은 결과 화면의 「다음 미션」까지 눌러 이어서 한다. 기록에는 40ms를 넘긴 프레임이 나온 때와 가장 느린 1%의 경계도 남는다. 창이 없으므로 프레임과 키보드 조작은 이것으로 확인할 수 없다.
+`check.sh`는 게임 창을 띄우지 않고 편집기 안에서 자동 시험을 돌린다. 기록과 화면은 `Captures/<이름>`에 남는다. `-mission 05~09`는 미션, `-from`은 다시 시작하는 곳(6번 plaza·west, 8번 pasu, 9번 duel), `-ride B1|B2`는 8번에서 탈 기체, `-stand x,z`는 8번에서 일부러 다른 곳에 서 보는 것, `-seed`는 난수, `-skill 0~1`은 시험 조종사의 실력이다. `-alarms`는 기체 경보를 하나씩 일부러 울려 본다(5번은 B2, `-mission 08 -ride B1`은 B1). `-chain`은 결과 화면의 「다음 미션」까지 눌러 이어서 한다. 기록에는 40ms를 넘긴 프레임이 나온 때와 가장 느린 1%의 경계도 남는다. 창이 없으므로 프레임과 키보드 조작은 이것으로 확인할 수 없다.
 
 `CityTests`는 버스 두 대가 광장에서 서쪽 끝까지 벽에 닿지 않고 가는지, 길이 막혔을 때 비켜 가는지를 본다.
 
@@ -320,4 +340,5 @@ Tools/FrameTest/run.sh "$PWD/Captures/perf/last" fields,camp
 - R-21의 이마 뿔, 두 눈, 방패 조합은 기존 유명 로봇 작품과 인상이 가깝다. 판매 전에 권리 검토나 디자인 변경이 필요하다.
 - 인물 그림은 받은 그림을 임시로 넣은 것이다. 판매 전에 사용 조건을 확인하거나 새 그림으로 바꿔야 한다. 소리는 코드로 만든 임시 자료다.
 - 기체 경보의 음성(`vws_*.wav`)은 Windows의 영어 음성(Zira)으로 만든 임시 자료다. 판매할 게임에 넣어도 되는지 확인하지 않았다. 녹음하거나 사용 조건이 분명한 음성으로 바꾼다. 같은 파일 이름으로 바꿔 넣으면 된다.
-- 글꼴은 Windows에 깔린 맑은 고딕을 불러 쓴다. 배포하려면 재배포할 수 있는 글꼴을 넣어야 한다.
+- 글꼴은 재배포할 수 있는 Noto Sans KR(SIL OFL)을 넣었다. 라이선스 글은 글꼴과 같은 폴더에 있다. 배포할 때 함께 넣는다.
+- B2의 바주카 발사기 모델은 Blender로 새로 만들었다(Roblox 저장소의 `Weapons_Bazooka`).

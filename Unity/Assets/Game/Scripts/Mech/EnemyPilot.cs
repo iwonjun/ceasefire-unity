@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Ceasefire
 {
     /// <summary>볼렌 기체의 조종. 큰 공격은 반드시 먼저 보여 준다(조준선, 바닥 원, 빛).</summary>
-    public sealed class EnemyPilot : MonoBehaviour
+    public sealed partial class EnemyPilot : MonoBehaviour
     {
         public static readonly List<EnemyPilot> All = new List<EnemyPilot>();
         public Mech Mech { get; private set; } public EnemySpec Spec { get; private set; }
@@ -29,6 +29,7 @@ namespace Ceasefire
             Spec = spec; Post = post; Hunts = hunts; difficulty = Settings.Difficulty; Mech = GetComponent<Mech>(); if (!Mech) Mech = gameObject.AddComponent<Mech>();
             Mech.Setup(spec.Name, true, spec.HP * difficulty.EnemyHP, spec.Parts); Mech.WalkSpeed = spec.Walk; Mech.BoostSpeed = spec.Boost; Mech.TurnRate = Balance.Weight.EnemyTurnSpeed; Mech.TurnTime = Balance.Weight.EnemyTurnTime;
             if (spec.Id == "R24") { Mech.VentWeak = spec["VentWeak"]; Mech.Shut = spec["Guard"]; Mech.Heat.Quick = Balance.HeatMax / (Balance.VentHotRate * spec["VentTime"]); beamAt = Time.time + UnityEngine.Random.Range(1.8f, 3.2f); Mech.OnBreak += (z, d) => { if (z == Zone.ArmR) Mech.Stop(d); }; } // 빔 라이플을 잃으면 싸움을 멈춘다
+            if (spec.Id == "R9") DuelBegin();
             track = transform.position + transform.forward * 20; shotAt = Time.time + 1.2f; cannonAt = Time.time + 2.5f; missileAt = Time.time + 4.5f; bladeAt = Time.time + 1; lostSight = Time.time;
             Mech.Pose.OnStep = () => { Sound.At("step_" + UnityEngine.Random.Range(1, 4), transform.position, 0.8f, Spec.Id == "R22" ? 0.82f : 0); CameraRig.Shake(transform.position, 0.16f, 26); Fx.Step(Mech.Rig, 0.8f); }; Mech.Pose.OnLand = k => { Sound.At("land", transform.position, 0.8f); Fx.Slam(transform.position, 0.8f + k); CameraRig.Shake(transform.position, 0.3f, 35); }; Mech.OnBoost += () => Sound.At("boost_start", Mech.Center, 0.6f);
             Mech.OnHurt += (d, z, a) => { if (d.From && d.From.GetComponent<PlayerPilot>()) seeAt = Time.time; }; Mech.OnBreak += (z, d) => { if (act != Act.Move) End(0.7f); }; Mech.OnStop += _ => { tell.Clear(); if (glow) glow.enabled = false; };
@@ -54,14 +55,15 @@ namespace Ceasefire
             // 조준점은 표적의 조금 앞을 쫓되 정해진 빠르기로만 따라간다. 방향을 바꾸거나 대시하면 빗나간다
             var lead = target ? aim + Flat(target.Velocity) * Balance.AimLead : aim; bool freeze = act == Act.Cannon && Progress > 0.62f || act == Act.Beam && Progress > 0.72f;
             if (!freeze) track = Vector3.MoveTowards(track, lead, (Vector3.Distance(track, lead) * 2.4f + Balance.AimTrack * 0.8f) * dt);
-            Mech.AimPoint = track; Mech.Facing = track - transform.position; Mech.Pose.Aiming = !Mech.Broken(Zone.ArmR) && (Spec.Id == "R21" && distance < 60 || Spec.Id == "R24");
+            Mech.AimPoint = track; Mech.Facing = track - transform.position; if (Spec.Id == "R9") { DuelStep(target, aim, distance); return; }
+            Mech.Pose.Aiming = !Mech.Broken(Zone.ArmR) && (Spec.Id == "R21" && distance < 60 || Spec.Id == "R24");
             if (Mech.Heat.Venting) { Glow(transform.position + Vector3.up * 3.6f - transform.forward * 1.2f, 1.3f); foreach (var v in new[] { Mech.Rig["VentL"], Mech.Rig["VentR"] }) if (v) Fx.Steam(v.position + v.up * 0.5f, -transform.forward + Vector3.up * 0.9f, dt * 70); } else if (act == Act.Move && glow.intensity > 0) glow.intensity = 0;
 
             Move(target, aim, distance);
             switch (act) { case Act.Move: Choose(target, distance); break; case Act.Shot: Shotgun(target); break; case Act.Blade: Blade(distance); break; case Act.Cannon: Cannon(); break; case Act.Missile: Missile(target); break; case Act.Beam: Beam(); break; }
         }
         /// <summary>칼을 들어 올려 곧 벤다</summary>
-        public bool Slashing => act == Act.Blade && !struck;
+        public bool Slashing => act == Act.Blade && !struck || duel == Duel.Dash && !cut;
         float Progress => Mathf.Clamp01((Time.time - actStart) / Tell());
         float Tell() => act == Act.Shot ? Spec["ShotTell"] : act == Act.Blade ? Spec["BladeTell"] : act == Act.Cannon ? Spec["CannonTell"] : act == Act.Beam ? Spec["BeamTell"] : Spec["MissileTell"];
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0, v.z);

@@ -13,8 +13,9 @@ namespace Ceasefire.EditorTools
     public static partial class ContentBuilder
     {
         // ------------------------------------------------------------ 임시 기체. 진짜 모델이 오면 BuildMechs에서 바꾸고 여기를 지운다
-        static void BuildStandIns(List<Piece> rx02, List<Piece> r22, List<Piece> b1)
+        static void BuildStandIns(List<Piece> rx02, List<Piece> r21, List<Piece> r22, List<Piece> b1)
         {
+            gear["Blade_R9"] = Dye(gear["Blade"], "R-9", "bone", Bone, new Color(1f, 0.5f, 0.2f)); BuildMech("R9", Dye(r21, "R-9", "bone", Bone, new Color(1f, 0.5f, 0.2f)), true, null, "Blade_R9", new Vector3(-0.05f, -0.82f, -0.08f)); // R-21의 뼈대에 뼈빛 회색과 어깨 겹판
             // R-24: B2의 몸에 볼렌 색을 입힌다. 머리는 R-22 것을 써서 B2와 헷갈리지 않게 한다
             var body = rx02.Where(p => !p.Name.StartsWith("MK2_Head")).Concat(r22.Where(p => p.Name.StartsWith("MK2_Head"))).ToList();
             gear["BeamRifle_R24"] = Dye(gear["BeamRifle"], "R-24", "volen", Volen, new Color(1f, 0.42f, 0.1f)); BuildMech("R24", Dye(body, "R-24", "volen", Volen, new Color(1f, 0.42f, 0.1f)), true, "BeamRifle_R24", null, new Vector3(-0.06f, -0.84f, -0.10f));

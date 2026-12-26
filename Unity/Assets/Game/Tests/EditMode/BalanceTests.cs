@@ -43,9 +43,11 @@ namespace Ceasefire.Tests
     }
     public sealed class StoryTests
     {
-        static readonly string[] Moods = { "calm", "hard", "soft", "shock" }, Hangar = { "wide", "b2", "b1", "chest", "back", "terminal", "cockpit" }, NoArt = { "marta", "samira", "mother", "pavel", "orhan", "mano", "pasu", "dur", "pilot", "f2" }; // 새 그림을 기다리는 사람은 이름만 나온다
+        static readonly string[] Moods = { "calm", "hard", "soft", "shock" }, Hangar = { "wide", "b2", "b1", "chest", "back", "terminal", "cockpit" }, NoArt = { "marta", "samira", "mother", "pavel", "orhan", "mano", "pasu", "dur", "pilot", "f2", "vilma", "keller", "clerk", "lead05", "lund", "burn", "hunter", "dorn", "tech", "driver", "soldier", "inspector", "front", "volen", "log", "envoyH", "envoyV", "dweller", "lawyer", "senior", "examiner" }; // 새 그림을 기다리는 사람은 이름만 나온다
         static string[] Numbers => MissionSpec.All.Select(m => m.Number).ToArray();
-        static Dictionary<string, string[]> Scenes(string number) { if (number == "07") return new Dictionary<string, string[]> { ["hall"] = new[] { "cabin", "note" }, ["station"] = new[] { "cabin", "warn", "mother", "lever" }, ["after"] = Hangar }; var d = new Dictionary<string, string[]> { ["briefing"] = Hangar, ["sortie"] = Hangar, ["after"] = Hangar }; if (number == "06") { d["meet"] = new[] { "stop", "bus", "b2" }; d["walker"] = new[] { "walker", "seat", "b2" }; } if (number == "08") d["gate"] = new[] { "door", "pasu", "kaya", "truck", "back", "lamps" }; return d; }
+        static Dictionary<string, string[]> Scenes(string number) { if (number == "07") return new Dictionary<string, string[]> { ["hall"] = new[] { "cabin", "note" }, ["station"] = new[] { "cabin", "warn", "mother", "lever" }, ["after"] = Hangar }; var d = new Dictionary<string, string[]> { ["briefing"] = Hangar, ["sortie"] = Hangar, ["after"] = Hangar }; if (number == "06") { d["meet"] = new[] { "stop", "bus", "b2" }; d["walker"] = new[] { "walker", "seat", "b2" }; } if (number == "08") d["gate"] = new[] { "door", "pasu", "kaya", "truck", "back", "lamps" }; if (number == "09") d["inside"] = d["voice"] = new[] { "arena", "rival", "kaya", "truck", "blade" }; return d; }
+        // "still:이름"은 정비고가 아닌 곳의 그림이다. 그 그림이 실제로 있어야 한다
+        static void CamExists(string cam, string[] allowed, string where) { if (cam.StartsWith("still:")) Assert.IsNotNull(Resources.Load<Texture2D>("Stills/" + cam.Substring(6)), where + " " + cam); else CollectionAssert.Contains(allowed, cam, where); }
         static string Words(string number) { var s = Story.Of(number); return string.Join("\n", Scenes(number).Keys.SelectMany(s.Scene).Concat(s.RadioIds.SelectMany(s.Radio)).Select(l => l.Text)); }
 
         [Test] public void 대본의_이름과_표정이_모두_있다([ValueSource(nameof(Numbers))] string number)
@@ -58,7 +60,7 @@ namespace Ceasefire.Tests
             foreach (var scene in Scenes(number))
             {
                 var all = s.Scene(scene.Key); Assert.Greater(all.Count, scene.Key != "briefing" && scene.Key != "gate" && number == "08" ? 5 : 9, scene.Key); // 8번의 출격과 다음 날은 고르기가 있는 짧은 장면이다
-                 if (scene.Key == "briefing" || scene.Key == "hall" || scene.Key == "station" || scene.Key == "meet" || scene.Key == "walker" || scene.Key == "gate") Assert.IsNotNull(all[0].Cam, scene.Key + ": 첫 줄에 카메라가 있어야 한다"); foreach (var l in all) { lines++; if (l.Cam != null) CollectionAssert.Contains(scene.Value, l.Cam, scene.Key); if (l.Do == null) Check(l, scene.Key); if (l.Options != null) foreach (var o in l.Options) { Assert.IsNotNull(l.Pick); Assert.IsFalse(string.IsNullOrWhiteSpace(o.Label)); if (o.Cam != null) CollectionAssert.Contains(scene.Value, o.Cam); Assert.IsNotEmpty(o.Then, o.Label); foreach (var t in o.Then) { lines++; Check(t, scene.Key); } } }
+                 if (scene.Key == "briefing" || scene.Key == "hall" || scene.Key == "station" || scene.Key == "meet" || scene.Key == "walker" || scene.Key == "gate") Assert.IsNotNull(all[0].Cam, scene.Key + ": 첫 줄에 카메라가 있어야 한다"); foreach (var l in all) { lines++; if (l.Cam != null) CamExists(l.Cam, scene.Value, scene.Key); if (l.Do == null) Check(l, scene.Key); if (l.Options != null) foreach (var o in l.Options) { Assert.IsNotNull(l.Pick); Assert.IsFalse(string.IsNullOrWhiteSpace(o.Label)); if (o.Cam != null) CamExists(o.Cam, scene.Value, scene.Key); Assert.IsNotEmpty(o.Then, o.Label); foreach (var t in o.Then) { lines++; Check(t, scene.Key); } } }
             }
             foreach (var id in s.RadioIds) { var all = s.Radio(id); Assert.Greater(all.Count, 0, id); foreach (var l in all) { lines++; Assert.IsNotNull(l.Who, id); Check(l, id); } } Assert.Greater(lines, MissionSpec.Of(number).Quiet ? 70 : 80);
         }
@@ -86,6 +88,11 @@ namespace Ceasefire.Tests
             Balance.Load(); var s = Story.Of("08"); var ride = s.Scene("sortie").Single(l => l.Options != null); Assert.AreEqual("ride", ride.Pick); CollectionAssert.AreEqual(new[] { "B1", "B2" }, ride.Options.Select(o => o.Id)); Assert.AreEqual(3, s.Scene("after").Single(l => l.Options != null).Options.Count); Assert.IsTrue(MissionSpec.Of("08").Rides);
             string words = Words("08"); StringAssert.Contains($"{Story.Record.Gap:0.0}초로 일정", words); StringAssert.Contains($"{Balance.PasuOf("Hold"):0}초다", words); Assert.AreEqual(Balance.Difficulties.Count, Balance.Pasu["Core"].Count()); foreach (var id in new[] { "prep", "walk", "far", "lamp", "pasu", "signal", "rule", "beat", "t30", "down1", "t60", "down2", "t80", "failPilot", "failMech", "empty" }) Assert.IsNotEmpty(s.Radio(id), id); Assert.IsEmpty(s.Radio("failPeople"), "행렬이 맞으면 아무 말도 없다");
         }
+        [Test] public void 아홉번째_미션의_숫자와_무전이_실제와_같다()
+        {
+            Balance.Load(); var e = Balance.Enemies["R9"]; string words = Words("09"); StringAssert.Contains($"{e["OpenTime"]:0}초입니다", words); Assert.Greater(e["Open"], 1.4f); Assert.Less(e["Guard"], 0.7f); foreach (var id in new[] { "DashTell", "SpinTell", "ScatterTell" }) Assert.GreaterOrEqual(e[id], 0.7f, "보고 피할 틈이 있어야 한다"); foreach (var id in new[] { "approach", "dash", "spin", "scatter", "open", "hit", "half", "halt", "shy", "failMech" }) Assert.IsNotEmpty(Story.Of("09").Radio(id), id);
+            var rig = GameAssets.Prefab("R9").GetComponent<MechRig>(); Assert.AreEqual(3, rig["ShoulderL"].GetComponentsInChildren<Transform>().Count(t => t.name.StartsWith("WingPlate")), "네 번째 자리는 비어 있다");
+        }
         [Test] public void 막아선_자리를_알아본다()
         {
             Vector3 a = new Vector3(20, 0, 30), b = new Vector3(0, 0, 30); Assert.IsTrue(Mission08.Between(a, b, new Vector3(10, 0, 31))); Assert.IsFalse(Mission08.Between(a, b, new Vector3(10, 0, 38))); Assert.IsFalse(Mission08.Between(a, b, new Vector3(28, 0, 30))); Assert.IsFalse(Mission08.Between(a, b, new Vector3(-9, 0, 30)));
@@ -96,7 +103,7 @@ namespace Ceasefire.Tests
         }
         [Test] public void 미션_목록이_이어지고_예전_저장도_읽힌다()
         {
-            Assert.AreEqual("06", MissionSpec.After("05").Number); Assert.AreEqual("07", MissionSpec.After("06").Number); Assert.AreEqual("08", MissionSpec.After("07").Number); Assert.IsNull(MissionSpec.After("08")); Assert.AreEqual("05", MissionSpec.Of("").Number); Assert.AreEqual("2차 교전", MissionSpec.Of("05").Point("wave2")); Assert.IsNull(MissionSpec.Of("06").Point("wave2")); Assert.IsNotNull(MissionSpec.Of("06").Point("plaza")); Assert.IsNotNull(MissionSpec.Of("06").Point("west"));
+            Assert.AreEqual("06", MissionSpec.After("05").Number); Assert.AreEqual("07", MissionSpec.After("06").Number); Assert.AreEqual("08", MissionSpec.After("07").Number); Assert.AreEqual("09", MissionSpec.After("08").Number); Assert.IsNull(MissionSpec.After("09")); Assert.AreEqual("05", MissionSpec.Of("").Number); Assert.AreEqual("2차 교전", MissionSpec.Of("05").Point("wave2")); Assert.IsNull(MissionSpec.Of("06").Point("wave2")); Assert.IsNotNull(MissionSpec.Of("06").Point("plaza")); Assert.IsNotNull(MissionSpec.Of("06").Point("west"));
             var old = JsonUtility.FromJson<Settings.Progress>("{\"mission\":\"05\",\"checkpoint\":\"wave2\",\"generator\":0.7,\"cleared\":true,\"bestTime\":95.0}"); Assert.IsTrue(old.Cleared("05")); Assert.IsFalse(old.Cleared("06")); Assert.AreEqual(95, old.Best("05")); Assert.AreEqual(1, old.bus); old.Finish("06", 300); Assert.IsTrue(old.Cleared("06")); Assert.AreEqual(95, old.Best("05")); Assert.AreEqual(300, old.Best("06")); Assert.AreEqual("", old.checkpoint); old.Finish("06", 400); Assert.AreEqual(300, old.Best("06")); Assert.IsFalse(old.Cleared("07")); old.Finish("07", 380); Assert.IsTrue(old.Cleared("07")); Assert.AreEqual(380, old.Best("07")); Assert.IsFalse(old.Cleared("08")); Assert.AreEqual("B2", old.ride); old.Finish("08", 200); Assert.IsTrue(old.Cleared("08")); Assert.AreEqual(200, old.Best("08")); Assert.AreEqual(380, old.Best("07")); Assert.AreEqual(300, old.Best("06")); Assert.AreEqual(95, old.Best("05"));
         }
         [Test] public void 고르기의_답은_저장했다_읽어도_남는다()
@@ -114,7 +121,7 @@ namespace Ceasefire.Tests
         }
         [Test] public void 기체에_필요한_관절과_총구가_있다()
         {
-            foreach (var n in new[] { "RX02", "R21", "R22", "R24", "B1", "Walker_Old" })
+            foreach (var n in new[] { "RX02", "R21", "R22", "R24", "R9", "B1", "Walker_Old" })
             {
                 var rig = GameAssets.Prefab(n).GetComponent<MechRig>(); foreach (var j in new[] { "Root", "Core", "Head", "Legs", "HipL", "HipR", "KneeL", "KneeR", "AnkleL", "AnkleR", "ArmL", "ArmR", "ElbowL", "ElbowR", "WristL", "WristR", "ShoulderL", "ShoulderR", "Back" }) Assert.IsNotNull(rig[j], n + "." + j);
                 Assert.IsNotNull(rig.Muzzle, n); Assert.AreEqual(2, rig.PodMuzzles.Length, n); foreach (var z in new[] { Zone.Core, Zone.Head, Zone.ArmL, Zone.ArmR, Zone.Legs }) Assert.IsTrue(rig.Areas.Any(a => a.Zone == z), n + z);

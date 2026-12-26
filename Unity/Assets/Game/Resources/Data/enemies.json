@@ -9,6 +9,10 @@
  "R24": { "Name": "R-24 빔 기체", "HP": 760, "Walk": 22, "Boost": 48, "Keep": 84, "React": 0.5, "Error": 1.0,
    "Parts": { "Head": 0.2, "ArmL": 0.32, "ArmR": 0.42, "Legs": 0.42 },
    "BeamTell": 1.35, "BeamDamage": 165, "BeamRest": 4.4, "VentTime": 3.0, "VentWeak": 1.9, "Guard": 0.85 },
+ "R9": { "_주석": "빌마의 R-9. 거리는 미터. Guard와 Open은 겹판이 닫혔을 때와 열렸을 때 받는 피해 배율",
+   "Name": "R-9 추격기", "HP": 2500, "Walk": 30, "Boost": 60, "Keep": 24, "React": 0.4, "Error": 1.0,
+   "Parts": { "Head": 9, "ArmL": 9, "ArmR": 9, "Legs": 9 }, "Guard": 0.5, "Open": 1.65, "OpenTime": 2.0, "Rest": 0.9,
+   "DashTell": 0.95, "DashReach": 18, "DashTime": 0.42, "DashDamage": 125, "SpinTell": 0.85, "SpinTime": 1.35, "SpinRadius": 6.6, "SpinDamage": 70, "ScatterTell": 0.8, "ScatterCount": 13, "ScatterWide": 15, "ScatterDamage": 17 },
  "Pasu": {
   "_주석": "8번 미션의 파수 연결기(B1-P). 거리는 미터. 세 발의 간격은 mission06.json의 record.gap을 그대로 쓴다. Core는 난이도마다 조종석이 견디는 피해(이야기, 보통, 어려움)",
   "Dome": 200, "Arm": 230, "Legs": 420, "Core": [450, 300, 170],

@@ -89,7 +89,7 @@ namespace Ceasefire
                 };
             }
             Pasu = (JObject)e["Pasu"];
-            foreach (var id in new[] { "R21", "R22", "R24" })
+            foreach (var id in new[] { "R21", "R22", "R24", "R9" })
             {
                 var o = (JObject)e[id];
                 Enemies[id] = new EnemySpec

@@ -44,7 +44,7 @@ namespace Ceasefire.EditorTools
             BuildMech("R22", r22, true, null, null, new Vector3(-0.10f, -0.95f, -0.10f));    // 포탄은 오른 어깨 개틀링, 유도탄은 왼 어깨에서 나간다
             BuildMech("B1", b1, false, "Marksman", null, new Vector3(-0.08f, -0.95f, -0.10f));
             BuildMech("B1_Repair", b1, false, null, null, new Vector3(-0.08f, -0.95f, -0.10f), true); // 다리가 분해된 카야의 B1
-            BuildStandIns(rx02, r22, b1);
+            BuildStandIns(rx02, r21, r22, b1);
         }
 
         // ------------------------------------------------------------ GLB 읽기
@@ -182,7 +182,7 @@ namespace Ceasefire.EditorTools
                 var turn = Quaternion.LookRotation(rig.BarrelAxis, Rbx.Dir(0, 0, -1)); var gun = Mount(right, joints["WristR"], gripR - turn * Rbx.Point(0, -0.70f, 0.78f), turn); rig.Muzzle = Point("Muzzle", gun, Rbx.Point(0, 0.05f, right.StartsWith("BeamRifle") ? -5.6f : -6.35f));
                 joints["ElbowR"].localRotation = Rbx.Rx(MechPose.CarryElbow); // 편집기 사진과 첫 화면에서도 총이 바닥을 뚫지 않는다
             }
-            else if (name == "R21") { rig.BarrelAxis = Rbx.Dir(0.21f, -0.885f, -0.415f).normalized; rig.Muzzle = Point("Muzzle", joints["ElbowR"], Tip(Shape("ElbowR"), rig.BarrelAxis, 0.12f)); }
+            else if (name == "R21" || name == "R9") { rig.BarrelAxis = Rbx.Dir(0.21f, -0.885f, -0.415f).normalized; rig.Muzzle = Point("Muzzle", joints["ElbowR"], Tip(Shape("ElbowR"), rig.BarrelAxis, 0.12f)); }
             else rig.Muzzle = Point("Muzzle", joints["WristR"], gripR);
             if (left != null)
             {
@@ -209,6 +209,7 @@ namespace Ceasefire.EditorTools
             {
                 go.AddComponent<MechPose>(); var cc = go.AddComponent<CharacterController>(); cc.radius = 1.05f; cc.height = b2 ? 4.6f : 5f; cc.center = new Vector3(0, cc.height / 2 + 0.06f, 0); cc.stepOffset = 0.55f; cc.slopeLimit = 40; cc.skinWidth = 0.06f; go.layer = Layers.Mech;
             }
+            if (name == "R9") Wings(joints["ShoulderL"], Shape("ShoulderL").bounds);
             Save(go, name);
         }
         /// <summary>부품마다 단계를 두되 기준 크기를 같게 해 한 기체가 한꺼번에 바뀐다. 떨어져 나간 팔도 그대로 이어받는다</summary>

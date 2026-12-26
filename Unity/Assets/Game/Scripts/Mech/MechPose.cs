@@ -59,6 +59,8 @@ namespace Ceasefire
         float phase, leg, pitch, yaw, aim, air, glide, kneel, down, fall, skid, shuffle, legLength = 4.4f, swingAt = -10, seed, kneelDrop = 1.9f, kneelShin, kneelKnee = -1.35f, carry = 0.25f, hold, clock;
         bool wasAir; int swingKind;
 
+        /// <summary>0 이상이면 베는 동작을 그 순간에 멈춰 둔다. 칼끝을 겨눈 채 서 있을 때 쓴다</summary>
+        [NonSerialized] public float Frozen = -1;
         public bool Slashing { get { float t = Now - swingAt; return t >= SwingWind && t < SwingHit + 0.04f; } }
 
         float Now => Application.isPlaying ? Time.time : clock; // 편집기에서 자세만 찍어 볼 때는 넘겨받은 시간을 쓴다
@@ -176,7 +178,7 @@ namespace Ceasefire
             // 베기
             float arm = 0.26f * amp * Mathf.Sin(phase - 0.35f), steady = hold != 0 ? Mathf.Clamp(0.4f * land, 0, 0.6f) - arm : 0; // 긴 칼은 무거워서 팔이 흔들려도 각이 그대로다. 몸이 내려앉으면 칼끝을 든다
             var calm = new Swing { Arm = Rx(arm - 0.3f * g + 0.2f * skid), Elbow = 0.25f + 0.25f * g + 0.25f * skid, Wrist = (hold + steady) * (1 - kneel) };
-            var swing = calm; float t = Now - swingAt; bool swinging = t >= 0 && t < SwingEnd; Blade(t, dt);
+            var swing = calm; float t = Frozen >= 0 ? Frozen : Now - swingAt; bool swinging = t >= 0 && t < SwingEnd; Blade(t, dt);
             if (swinging)
             {
                 Swing from, to; float k;

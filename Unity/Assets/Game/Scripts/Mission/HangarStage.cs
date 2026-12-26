@@ -60,11 +60,13 @@ namespace Ceasefire
         IEnumerator Before()
         {
             playing = true; var s = Story.Now; if (s.Straight) { Settings.Save.mission = s.Number; Settings.SaveProgress(); Game.Tries = 0; Game.Battle("", s.Go); yield break; } Look("wide"); if (Raining) Sound.Ambience("rain_loop", 0.16f); else Sound.Ambience("hangar_loop", 0.3f); Sound.Music("music_hangar", 0.5f); var card = Card(s.Number, s.Title, s.Place + "\n" + s.Time); yield return new WaitForSecondsRealtime(GameInput.Bot ? 1.2f : 3.2f); yield return FadeOut(card);
-            var v = View(); yield return v.Play(s.Scene("briefing")); Call(true); yield return v.Play(s.Scene("sortie")); Call(false); Sound.Music("music_hangar", 0); Settings.Save.mission = s.Number; Settings.SaveProgress(); Game.Tries = 0; Game.Battle("", s.Go);
+            var v = View(); yield return v.Play(s.Scene("briefing")); bool here = Here(s.Number); if (!here) Call(true); yield return v.Play(s.Scene("sortie")); Call(false); Sound.Music("music_hangar", 0); Settings.Save.mission = s.Number; Settings.SaveProgress(); Game.Tries = 0; Game.Battle("", s.Go);
         }
+        /// <summary>9번부터는 유리가 단말이 아니라 정비고 안에 있다</summary>
+        static bool Here(string number) => string.CompareOrdinal(number, "09") >= 0;
         IEnumerator After()
         {
-            playing = true; bool late = Story.Now.Straight || Story.Now.Number == "08"; /* 8번 뒤에는 유리가 정비고에 와 있다 */ Look(late ? "chest" : "b2"); if (late) Sound.Music("music_hangar", 0.22f); else Call(true); yield return new WaitForSecondsRealtime(late ? 0.1f : 1.4f); /* 7번 뒤에는 유리가 나중에 불려 온다 */ yield return View().Play(Story.Now.Scene("after")); Call(false); yield return Game.Shade(1, 1.2f); yield return new WaitForSecondsRealtime(0.5f); Look("title"); playing = false; Menus.Result(); yield return Game.Shade(0, 1f);
+            playing = true; bool late = Story.Now.Straight || Story.Now.Number == "08" || Here(Story.Now.Number); /* 8번 뒤에는 유리가 정비고에 와 있다 */ Look(late ? "chest" : "b2"); if (late) Sound.Music("music_hangar", 0.22f); else Call(true); yield return new WaitForSecondsRealtime(late ? 0.1f : 1.4f); /* 7번 뒤에는 유리가 나중에 불려 온다 */ yield return View().Play(Story.Now.Scene("after")); Call(false); yield return Game.Shade(1, 1.2f); yield return new WaitForSecondsRealtime(0.5f); Look("title"); playing = false; Menus.Result(); yield return Game.Shade(0, 1f);
         }
         /// <summary>기록 장치를 켠다. 유리의 얼굴도 단말에 떠 있다. 세 발의 간격은 6번의 봉인 기록과 같다</summary>
         IEnumerator Tape()

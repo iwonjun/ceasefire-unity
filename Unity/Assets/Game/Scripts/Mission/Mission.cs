@@ -22,6 +22,8 @@ namespace Ceasefire
         /// <summary>싸움이 없는 미션에서 지금 손으로 할 일(크레인 따위). 자동 시험이 쓴다</summary>
         public virtual GameInput.State? Hands => null; /// <summary>카야가 탄 기체. 장면이 준비되기 전에는 null</summary>
         public Mech Kaya => me;
+        /// <summary>지금은 쏘지 않아야 한다. 자동 시험이 쓴다</summary>
+        public virtual bool Cease => false;
         /// <summary>자동 시험의 기록에 덧붙일 말</summary>
         public virtual string Note => "";
         public float Guarded => Ward.All.Count == 0 ? 1 : Ward.All.Min(w => w.Ratio);
@@ -31,7 +33,7 @@ namespace Ceasefire
         protected bool Alive => !Lost; protected static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
 
         protected virtual void Awake() { I = this; Balance.Load(); }
-        protected virtual void OnDestroy() { if (I == this) I = null; EnemyPilot.OnAim -= Aimed; EnemyPilot.OnOpen -= Opened; }
+        protected virtual void OnDestroy() { if (I == this) I = null; EnemyPilot.OnAim -= Aimed; EnemyPilot.OnOpen -= Opened; EnemyPilot.OnTell -= Told; }
 
         /// <summary>카야의 기체, 화면, 무전을 놓는다. fresh가 아니면 체크포인트 앞의 기록을 이어 센다</summary>
         protected void Enter(Vector3 at, Quaternion look, bool fresh)
@@ -82,11 +84,12 @@ namespace Ceasefire
         void Aimed(EnemyPilot e) { if (Fighting) Radio.Say(e.Spec.Id == "R24" ? "beam" : "cannon", 3, 3, false, Fill("side", Side(e.transform.position))); }
         void Opened(EnemyPilot e) { if (Fighting) OnOpened(e); }
         protected virtual void OnOpened(EnemyPilot e) { }
+        void Told(EnemyPilot e, string id) { if (Fighting) Radio.Say(id, 3, 2.5f); }
         /// <summary>적 하나를 지켜보며 명중 표시와 기록을 맡는다</summary>
         protected void Watch(EnemyPilot e)
         {
             e.Mech.OnStop += d => { if (d.From && EnemyPilot.All.All(x => x.Mech.Stopped)) { finishedByMe = d.From == me; heatAtDown = lastHeat; } };
-            e.Mech.OnHurt += (d, z, a) => { if (d.From != me) return; bool open = e.Mech.VentWeak > 0 && e.Mech.Heat.Venting; hud.Hit(false, open); if (open) { weak++; Radio.Say("beamHit", 1, 2.5f); } };
+            e.Mech.OnHurt += (d, z, a) => { if (d.From != me) return; bool open = e.Open; hud.Hit(false, open); if (open) { weak++; Radio.Say("beamHit", 1, 2.5f); } };
             e.Mech.OnBreak += (z, d) =>
             {
                 if (d.From == me) hud.Hit(true); if (z == Zone.Legs) { legs++; if (d.From == me) Radio.Say("kneel", 1, 4); } else if ((z == Zone.ArmL || z == Zone.ArmR) && d.From == me && Radio.Said("kneel")) Radio.Say("arm", 1, 3);
@@ -94,7 +97,7 @@ namespace Ceasefire
         }
         void Hook()
         {
-            EnemyPilot.OnAim += Aimed; EnemyPilot.OnOpen += Opened; var heat = me.Heat;
+            EnemyPilot.OnAim += Aimed; EnemyPilot.OnOpen += Opened; EnemyPilot.OnTell += Told; var heat = me.Heat;
             Player.OnShot += (percent, power) =>
             {
                 lastHeat = percent; shots++; maxHeat = Mathf.Max(maxHeat, percent); if (power > 1) hotShots++; if (!Fighting) return;

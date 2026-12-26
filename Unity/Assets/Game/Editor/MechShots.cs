@@ -14,7 +14,7 @@ namespace Ceasefire.EditorTools
     /// <summary>게임을 켜지 않고 기체의 크기, 자세, 총구 방향, 삼각형 수를 재고 Captures/mechs에 사진을 남긴다.</summary>
     public static class MechShots
     {
-        static readonly string[] Names = { "RX02", "R24", "Walker_Old", "R22", "R21" };
+        static readonly string[] Names = { "RX02", "R24", "R9", "R22", "R21" };
         const int W = 1920, H = 1000; static string dir;
 
         public static void Run() { try { Shoot(); EditorApplication.Exit(0); } catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(2); } }

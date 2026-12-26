@@ -31,6 +31,8 @@ MonoBehaviour:
     Asset: {fileID: 8110489544792256940, guid: 6b27a195167a9c54d85dee792c941a53, type: 3}
   - Name: Walker_Old
     Asset: {fileID: 2579392164456442811, guid: f59193e0902a88744917974a23ef8348, type: 3}
+  - Name: R9
+    Asset: {fileID: 3013625733732359093, guid: 2c7f3cebc301425469df92ab510f6477, type: 3}
   Clips:
   - Name: beam_fire
     Asset: {fileID: 8300000, guid: f99900f98ea1b9a418811d67b93e42e9, type: 3}
