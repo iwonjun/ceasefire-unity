@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace Ceasefire
 {
@@ -39,8 +40,28 @@ namespace Ceasefire
             glow = new GameObject("Tell").AddComponent<Light>(); glow.type = LightType.Point; glow.range = 7; glow.color = Settings.Enemy; glow.intensity = 0; glow.transform.SetParent(transform, false);
         }
         void OnEnable() => All.Add(this);
-        void OnDisable() { All.Remove(this); tell.Clear(); }
+        void OnDisable() { All.Remove(this); tell.Clear(); if (bar) Destroy(bar); }
 
+        Vector3 slipFrom, jam, barAt; float slipAt, asideUntil, asideTurn; int jams; NavMeshObstacle bar;
+        /// <summary>물러나는 길에 기체나 차에 걸려 나아가지 못하면 앞을 막은 기체를 밀어내고, 그 기체를 피해 다른 길로 돌아 나온다. 막히지 않으면 가던 방향 그대로다</summary>
+        Vector3 Slip(Vector3 way)
+        {
+            const float Look = 0.8f; float now = Time.time; var at = transform.position; if (bar && Flat(bar.transform.position - barAt).magnitude > 4) Destroy(bar); // 비켰으면 다시 그 길로 간다
+            if (way == Vector3.zero || Mech.Kneeling || now - slipAt > Look * 2) { slipAt = now; slipFrom = at; return way; } // 막 걷기 시작했다
+            if (now < asideUntil) { slipAt = now; slipFrom = at; return Quaternion.Euler(0, asideTurn, 0) * way; }
+            if (now - slipAt < Look) return way;
+            bool held = Flat(at - slipFrom).magnitude < 0.8f; slipAt = now; slipFrom = at; if (!held) return way;
+            if (Flat(at - jam).magnitude > 6) jams = 0; jam = at; jams++; // 같은 곳에서 거듭 걸리면 더 크게 돈다
+            asideTurn = (jams % 2 == 0 ? -1 : 1) * (jams % 4 == 1 || jams % 4 == 2 ? 80 : 140); asideUntil = now + 0.7f; if (jams > 2) Mech.Jump(Balance.Jump * 0.7f);
+            foreach (var m in FindObjectsByType<Mech>(FindObjectsSortMode.None)) { var d = Flat(m.transform.position - at); if (m != Mech && !m.Fixed && d.magnitude < 5 && Vector3.Dot(d, way) > 0) { m.Shove(d.normalized * 7); Bar(m); } }
+            return Quaternion.Euler(0, asideTurn, 0) * way;
+        }
+        // 길을 막고 선 기체를 잠시 벽으로 친다
+        void Bar(Mech m)
+        {
+            if (m.GetComponent<NavMeshObstacle>()) return; if (bar) Destroy(bar); // 이미 벽이면 그대로 둔다
+            barAt = m.transform.position; bar = m.gameObject.AddComponent<NavMeshObstacle>(); bar.shape = NavMeshObstacleShape.Capsule; bar.center = Vector3.up * 2; bar.radius = 0.8f; bar.height = 4; bar.carving = true; bar.carveOnlyStationary = false; Destroy(bar, 15);
+        }
         Vector3 TargetPoint(out Mech mech)
         {
             var player = PlayerPilot.I ? PlayerPilot.I.Mech : null; mech = player && !player.Stopped ? player : null;
@@ -59,7 +80,7 @@ namespace Ceasefire
             float dt = Time.deltaTime; if (dt <= 0 || Mech.Stopped) return;
             if (Silent > 0 && Rain.On && (drip -= dt) < 0) { drip = 0.05f; Fx.Splash(Mech.Center + new Vector3(UnityEngine.Random.Range(-1.3f, 1.3f), UnityEngine.Random.Range(0.6f, 2.1f), UnityEngine.Random.Range(-0.9f, 0.9f)), 2); } // 소리 대신 빗물이 튄다
             if (!Active) { Mech.Wish = Vector3.zero; Mech.WantBoost = false; return; }
-            if (Leave is Vector3 home) { if (act != Act.Move) End(0); Mech.Pose.Aiming = false; Mech.WantBoost = false; Mech.Wish = Flat(home - transform.position).magnitude > 3 ? path.Direction(transform.position, home, out _) : Vector3.zero; if (Mech.Wish.sqrMagnitude > 0.01f) { Mech.Facing = Mech.Wish; Mech.AimPoint = Mech.Center + Mech.Wish * 30; } return; }
+            if (Leave is Vector3 home) { if (act != Act.Move) End(0); Mech.Pose.Aiming = false; Mech.WantBoost = false; Mech.Wish = Flat(home - transform.position).magnitude > 3 ? Slip(path.Direction(transform.position, home, out _)) : Vector3.zero; if (Mech.Wish.sqrMagnitude > 0.01f) { Mech.Facing = Mech.Wish; Mech.AimPoint = Mech.Center + Mech.Wish * 30; } return; }
             var aim = TargetPoint(out var target); var to = (target || !ward ? aim : ward.Touch(Mech.Center)) - Mech.Center; float distance = new Vector2(to.x, to.z).magnitude;
             sees = !Physics.Linecast(Mech.Center + Vector3.up * 0.8f, aim, out var block, Layers.WorldMask); if (!sees) { var w = block.collider.GetComponentInParent<Ward>(); sees = w && (!target || w is Generator); } if (sees) lostSight = Time.time; // 사람이 탄 버스 너머로는 쏘지 않는다
             // 조준점은 표적의 조금 앞을 쫓되 정해진 빠르기로만 따라간다. 방향을 바꾸거나 대시하면 빗나간다

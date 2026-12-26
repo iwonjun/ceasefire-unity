@@ -144,6 +144,6 @@ Detailed working notes, editing instructions, and test commands are in [README_K
 ## Known limitations
 
 - Most missions have only been completed by automated tests. There is no record of a person playing the game from start to finish.
-- In mission 4 the fleeing enemy can get stuck on its way, and automated tests often lose missions 4 and 6.
+- Automated tests often lose mission 4. In the v0.4 executable, the fleeing enemy in mission 4 can get stuck on its way (fixed in the code since).
 - The character art and the cockpit warning voice are placeholders, and some characters have no art.
 - No license has been chosen yet. The terms of use for the character art and the warning voice are also unconfirmed, so the game is not distributed publicly.

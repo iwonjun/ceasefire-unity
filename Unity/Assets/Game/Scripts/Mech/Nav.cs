@@ -16,7 +16,8 @@ namespace Ceasefire
             var s = NavMesh.GetSettingsByIndex(0); s.agentRadius = radius; s.agentHeight = height; s.agentClimb = climb; s.agentSlope = 35; s.overrideVoxelSize = true; s.voxelSize = Mathf.Min(0.5f, radius / 3); // P-6 북쪽 경사로가 31도다
             return NavMeshBuilder.BuildNavMeshData(s, sources, area, Vector3.zero, Quaternion.identity);
         }
-        public static bool Snap(Vector3 p, out Vector3 on, float reach = 12) { bool ok = NavMesh.SamplePosition(p, out var h, reach, NavMesh.AllAreas); on = ok ? h.position : p; return ok; }
+        /// <summary>가장 가까운 바닥. 벽에 붙어 서면 머리 위의 지붕이 먼저 잡히므로 발밑 가까이부터 찾는다</summary>
+        public static bool Snap(Vector3 p, out Vector3 on, float reach = 12) { bool ok = NavMesh.SamplePosition(p, out var h, Mathf.Min(2.5f, reach), NavMesh.AllAreas) || NavMesh.SamplePosition(p, out h, reach, NavMesh.AllAreas); on = ok ? h.position : p; return ok; }
     }
 
     /// <summary>목적지까지 가는 길을 가끔만 다시 찾아 다음에 갈 방향을 준다.</summary>
