@@ -30,10 +30,10 @@
  "front": {"name": "볼렌 전선", "full": "볼렌 전선 · 회랑군", "color": "#BDB3A5"},
  "volen": {"name": "볼렌 조종사", "full": "볼렌 조종사 · R-21", "color": "#D9A59B"},
  "log": {"name": "기록", "full": "봉인 상자의 기록 · 협정 11년 10월 9일", "color": "#8FC7BE"},
- "envoyH": {"name": "하르벤 대표", "full": "하르벤 협상 대표", "color": "#A7B4C4"},
- "envoyV": {"name": "볼렌 대표", "full": "볼렌 협상 대표", "color": "#BDB3A5"},
- "dweller": {"name": "주민", "full": "C-7의 주민", "color": "#D9C27E"},
- "lawyer": {"name": "변호인", "full": "변호인", "color": "#B4B9A6"},
- "senior": {"name": "선배", "full": "2번기의 옛 조종사", "color": "#AEBFD8"},
- "examiner": {"name": "조사관", "full": "조사관", "color": "#B4B9A6"}
+ "envoyH": {"name": "하르벤 대표", "full": "협상 대표 · 하르벤", "color": "#A7B4C4"},
+ "envoyV": {"name": "볼렌 대표", "full": "협상 대표 · 볼렌", "color": "#BDB3A5"},
+ "dweller": {"name": "주민", "full": "주민 · C-7 거주구", "color": "#D9C27E"},
+ "lawyer": {"name": "변호인", "full": "변호인 · 에르덴 재판정", "color": "#B4B9A6"},
+ "senior": {"name": "선배", "full": "선배 · 2번기의 옛 조종사", "color": "#AEBFD8"},
+ "examiner": {"name": "조사관", "full": "조사관 · 정전감시단", "color": "#B4B9A6"}
 }

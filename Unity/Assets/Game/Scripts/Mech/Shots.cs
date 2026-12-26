@@ -24,7 +24,7 @@ namespace Ceasefire
             {
                 if (hits[i].distance >= near) continue;
                 var h = hits[i].collider.GetComponent<HitArea>();
-                if (h && (h.Owner == self || !sameSide && self && h.Owner.Hostile == self.Hostile)) continue;
+                if (h && (h.Owner == self || !sameSide && self && !Mech.Foes(h.Owner, self))) continue;
                 if (!h && hits[i].collider.isTrigger) continue;
                 near = hits[i].distance; best = hits[i]; area = h; any = true;
             }
@@ -59,7 +59,7 @@ namespace Ceasefire
             bool any = false;
             foreach (var m in Mech.All.ToArray())
             {
-                if (m == self || m.Stopped || m.Hostile == self.Hostile) continue;
+                if (m == self || m.Stopped || !Mech.Foes(m, self)) continue;
                 var to = m.transform.position - self.transform.position; float up = Mathf.Abs(to.y); to.y = 0;
                 if (to.magnitude > range + 1.2f || up > 4 || Vector3.Angle(self.transform.forward, to) > arc) continue;
                 if (Physics.Linecast(self.Center, m.Center, Layers.WorldMask)) continue;
@@ -81,7 +81,7 @@ namespace Ceasefire
         {
             foreach (var m in Mech.All.ToArray())
             {
-                if (m.Stopped || m.Hostile == hostile) continue;
+                if (m.Stopped || (from ? !Mech.Foes(m, from) : m.Hostile == hostile)) continue;
                 float d = Vector3.Distance(m.Center, at) - 1.2f;
                 if (d > radius || Physics.Linecast(at + Vector3.up * 0.4f, m.Center, Layers.WorldMask)) continue;
                 m.Hurt(m.Grounded && at.y < m.Center.y - 1 ? Zone.Legs : Zone.Core, new Damage { Amount = damage * Mathf.Lerp(1, 0.4f, Mathf.Clamp01(d / radius)), From = from, Point = m.Center, Dir = (m.Center - at).normalized, Heavy = true, PartScale = 0.6f });

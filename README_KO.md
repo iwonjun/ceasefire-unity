@@ -1,6 +1,6 @@
 # 정전 (Ceasefire) — 첫 플레이 조각
 
-5번 「남의 기체」, 6번 「돌아온 도시」, 7번 「10월의 밤」, 8번 「파수」, 9번 「냉각탑」을 이어서 하는 Windows용 Unity 프로젝트다. 12개 미션 가운데 다섯이고 완성된 게임이 아니다. 7번부터 9번까지는 창 없는 자동 시험으로 끝까지 돌려 보았다. 실제 게임 창에서 사람이 해 본 적은 없다(손맛, 소리, 프레임은 미검증).
+5번 「남의 기체」, 6번 「돌아온 도시」, 7번 「10월의 밤」, 8번 「파수」, 9번 「냉각탑」, 10번 「명령 불복」, 11번 「송출」, 12번 「정전」과 결말 「가로등」을 이어서 하는 Windows용 Unity 프로젝트다. 12개 미션 가운데 여덟이고 완성된 게임이 아니다. 7번부터 결말까지는 창 없는 자동 시험으로 끝까지 돌려 보았다. 실제 게임 창에서 사람이 해 본 적은 없다(손맛, 소리, 프레임은 미검증).
 Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않고 복사해 썼다.
 
 ## 실행
@@ -32,6 +32,10 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 | 07 「10월의 밤」 | 3년 전, 카야의 복구 보행기를 운전석에서 몰고 버스를 변전소 앞까지 이끈 뒤 스위치를 올린다. 싸움과 실패가 없다 | 처음, 변전소 |
 | 08 「파수」 | B1과 B2 가운데 골라 타고 피란민 행렬과 함께 걷는다. 불이 일찍 켜져 깨어난 파수 셋 앞에서 90초를 버틴다. 안에 아군이 타고 있어 머리와 팔만 쏜다 | 처음, 불이 켜진 뒤 |
 | 09 「냉각탑」 | 안개 속으로 발전소의 냉각탑까지 혼자 걷고, 탑 안에서 빌마의 R-9와 일대일로 싸운다. 마지막은 쏘지 않고 기다려야 끝난다 | 처음, R-9 앞 |
+| 10 「명령 불복」 | 비 오는 새벽, 정비 트럭을 지키며 CAMP 07을 빠져나간다. 반만 열린 정문은 어깨로 민다 | 처음, 확인반, 정문 |
+| 11 「송출」 | 중계소에서 차량, 발전기, 접시를 지키며 12분짜리 기록을 내보낸다. 확인반과 소각대는 서로도 싸운다 | 처음, 송출 시작, R-9가 돌아간 뒤 |
+| 12 「정전」 | 발전소 마당에서 키 16m의 요새기 R-7의 코어 둘을 멈추고, 스위치를 내린다 | 처음, R-7 앞, 오른쪽 코어가 멎은 뒤 |
+| 13 「가로등」 | 결말. 발전기를 실은 B1로 불 꺼진 골목을 걸으며 가로등 열 개를 켠다. 순서는 마음대로다. 싸움과 실패가 없다 | 처음, 첫 등이 켜진 뒤 |
 
 5번을 끝내면 결과 화면의 「다음 미션」으로 이어진다. 제목의 「미션 고르기」에서는 대화부터 또는 전투부터 고를 수 있다. 6번의 화면은 `Docs/미션06_화면.jpg`에 있다.
 
@@ -119,6 +123,32 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 - 정비고가 아닌 곳의 이야기는 장소 그림 위에서 한다. 대본의 `cam`이 `still:이름`이면 `Resources/Stills`의 그림이 나온다. 그림은 `Tools/StillBuilder/stills.py`(Blender)로 만들고 사람은 넣지 않는다.
 - 9번부터의 대사는 `Tools/ScriptToData/convert.py 09`가 `Docs/이야기/대본`에서 옮긴다. 데이터를 손으로 고친 뒤에 다시 돌리면 고친 것이 지워진다.
 
+### 10번 「명령 불복」, 11번 「송출」, 12번 「정전」
+
+화면은 `Docs/미션10_화면.jpg`, `미션11_화면.jpg`, `미션12_화면.jpg`에 있다. 셋 다 창 없는 자동 시험으로 처음부터 끝까지 깨지는 것만 확인했다. 난이도, 소리, 손맛은 미검증이다.
+
+- **10번**: 상대가 같은 하르벤이다. 05소대의 B1은 팔이나 다리 하나만 부서지면 그만두고, 조종석을 많이 쏘면 실패다. 확인반의 B1-I는 25m보다 멀면 화면에 표시가 나오지 않는다. 냉각 탱크는 한 번뿐이다. 정문은 열린 틈에 서서 문 쪽으로 계속 걸으면 밀린다.
+- **11번**: 셋 가운데 하나라도 부서지면 실패다. 맞지 않는 동안에는 조금씩 고쳐진다. 이야기의 12분은 실제로 4분 남짓이다. `Mech.Side`가 다른 적끼리는 서로 쏜다.
+- **12번**: R-7은 공격하는 동안에만 가슴의 덧문이 열린다. 오른쪽 코어가 멎은 뒤에 왼쪽이 열린다. 그 사이에 열이 96%까지 차고, 방열판을 열면 유리가 숫자를 센다. 머리 위 조종실과 남쪽 담의 온수 배관을 쏘면 실패다. 마지막 스위치는 니나가 말할 때까지 내려가지 않는다.
+
+| R-7의 공격 | 먼저 보이는 것 | 피하는 법 |
+| --- | --- | --- |
+| 총열 | 붉은 선과 도는 소리(2초) | 벽 뒤로 간다 |
+| 망치 | 왼팔이 올라가고 바닥에 원(1.5초) | 뛴다 |
+| 미사일 | 바닥의 작은 원 여섯 | 원에서 벗어난다 |
+| 머리 위 광선 | 바닥의 붉은 호(1.5초) | 앞이나 뒤로 벗어난다 |
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `Scripts/Mission/Mission10.cs`, `Mission11.cs`, `Mission12.cs` | 미션의 차례 |
+| `Scripts/Mech/Fortress.cs`, `HotPipe.cs`, `Truck.cs` | R-7, 온수 배관, 정비 트럭. 수치는 `enemies.json`의 `R7`, `Relay`, `Truck` |
+| `Editor/LateMissions.cs`, `Fortress.cs` | 장면에 임무 물건을 놓고 R-7 프리팹을 조립한다. 화면은 `Snapshot.Escape`, `Snapshot.Relay`, `Snapshot.Dark` |
+| `Art/Generated/Mechs_Blender/R7*.glb` | R-7 모델. 만드는 코드는 Roblox 저장소 폴더의 `outputs/redesign/Ceasefire_Mechs_v1/Mechs_Story`에 있다(Git 제외) |
+
+### 13번 「가로등」 (결말)
+
+화면은 `Docs/미션13_화면.jpg`에 있다. `Scripts/Mission/Mission13.cs`가 차례를, `Editor/LateMissions.cs`의 `Rig13`과 `EndMission`이 발전기를 실은 B1(`B1_End`)과 골목의 물건을 맡는다. 다섯 번째 등부터 카야가 콧노래를 부른다(`hum_song_1~4`, `Tools/SoundBuilder`). 화면은 `Snapshot.End`로 찍는다.
+
 ## 기체 경보
 
 기체가 비행기의 조종석처럼 위험과 상태를 소리, 음성, 화면 글로 알린다. 5번, 6번, 8번에서 나온다. 싸움이 없는 7번에는 없다. 설정의 「기체 경보」에서 끔, 소리만, 소리와 음성을 고른다.
@@ -200,7 +230,7 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 | `City_M06`, `City_M07`, `City_End` | 6 폐허, 7 온전한 밤, 결말 | `city*.hpp` |
 | `Plant_M09`, `Plant_M12` | 9 새벽, 12 눈 내리는 밤 | `plant*.hpp` |
 
-- `City_M06`, `City_M07`, `Factory_M08`, `Plant_M09` 말고는 맵만 있고 임무 진행이 없다. 그런 장면은 빌드 목록에 꺼진 상태로 들어 있고 실행 파일에는 담기지 않는다. `MissionSpec.All`에 미션을 넣으면 다시 만들 때 그 장면이 켜진다.
+- `City_M06`, `City_M07`, `Factory_M08`, `Plant_M09`, `Camp_M10`, `Ridge_M11`, `Plant_M12`, `City_End` 말고는 맵만 있고 임무 진행이 없다. 그런 장면은 빌드 목록에 꺼진 상태로 들어 있고 실행 파일에는 담기지 않는다. `MissionSpec.All`에 미션을 넣으면 다시 만들 때 그 장면이 켜진다.
 - 출발점, 목표, 적이 나오는 자리, 호위 경로는 장면의 `MapMarkers`에 이름으로 들어 있다.
 - 차례로 켜지는 등은 `LampRow`가 맡는다. `Run("street", true, 0.15f)`처럼 부른다. 묶음 이름은 street(7번), alley(결말), power(8번), grid(12번), beacon·tunnel·base·road(R-4)다.
 - 움직이는 물건은 `Map/Movers` 아래에 충돌과 함께 묶여 있다. shutter와 gate(10번), sign·bus(7번), bus·bus2(6번), lever(6번·7번·결말), truck1~4(2번, 4번)다. gate(12번)는 열린 모양이고 충돌이 고정이다.
@@ -272,7 +302,7 @@ RX-02, B1, R-22, R-21은 Blender로 만든 모델(`Art/Generated/Mechs_Blender`)
 | --- | --- | --- |
 | 좌석 아래 배선반 | 모양 `Tools/MapBuilder/src/wiring.hpp`, 움직임 `Scripts/Mission/WiringScene.cs` | `Tools/MapBuilder/build.sh mission05` → 다시 빌드 |
 | 배경 모양·배치 | `Tools/MapBuilder/src/mission05.hpp`, `camp_kit.hpp`, `hangar.hpp` | `Tools/MapBuilder/build.sh mission05` → 다시 빌드 |
-| 대사 | `Unity/Assets/Game/Resources/Data/mission05.json`, `mission06.json`, `mission07.json`, `mission08.json`, `mission09.json` | 다시 빌드 |
+| 대사 | `Unity/Assets/Game/Resources/Data/mission05.json`, `mission06.json`, `mission07.json`, `mission08.json`, `mission09.json`부터 `mission13.json` | 다시 빌드 |
 | 6번의 버스와 길막이 자리 | `Editor/Missions.cs` | `./unity.sh fields -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.Fields -field City_M06` → 다시 빌드 |
 | 7번의 운전석과 임무 물건 | `Editor/OctoberMission.cs` | `./unity.sh october -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.October` → 다시 빌드. 화면은 `Ceasefire.EditorTools.Snapshot.October`(`-quit` 없이)가 `Captures/editor/m07_*.png`로 찍는다 |
 | 8번의 파수와 행렬, 트럭 자리 | `Editor/PasuMission.cs` | `./unity.sh factory -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.Factory` → 다시 빌드. 화면은 `Ceasefire.EditorTools.Snapshot.Pasu`(`-quit` 없이)가 `Captures/editor/m08_*.png`로 찍는다 |
@@ -305,7 +335,7 @@ Build/Windows/Ceasefire.exe -autoplay -shots C:/원하는/폴더
 ./check.sh m06 -mission 06 -speed 2 -skill 0.7
 ```
 
-`check.sh`는 게임 창을 띄우지 않고 편집기 안에서 자동 시험을 돌린다. 기록과 화면은 `Captures/<이름>`에 남는다. `-mission 05~09`는 미션, `-from`은 다시 시작하는 곳(6번 plaza·west, 8번 pasu, 9번 duel), `-ride B1|B2`는 8번에서 탈 기체, `-stand x,z`는 8번에서 일부러 다른 곳에 서 보는 것, `-seed`는 난수, `-skill 0~1`은 시험 조종사의 실력이다. `-alarms`는 기체 경보를 하나씩 일부러 울려 본다(5번은 B2, `-mission 08 -ride B1`은 B1). `-chain`은 결과 화면의 「다음 미션」까지 눌러 이어서 한다. 기록에는 40ms를 넘긴 프레임이 나온 때와 가장 느린 1%의 경계도 남는다. 창이 없으므로 프레임과 키보드 조작은 이것으로 확인할 수 없다.
+`check.sh`는 게임 창을 띄우지 않고 편집기 안에서 자동 시험을 돌린다. 기록과 화면은 `Captures/<이름>`에 남는다. `-mission 05~13`는 미션, `-from`은 다시 시작하는 곳(6번 plaza·west, 8번 pasu, 9번 duel, 10번 inspect·gate, 11번 send·half, 12번 boss·half, 13번 lamps), `-ride B1|B2`는 8번에서 탈 기체, `-stand x,z`는 8번에서 일부러 다른 곳에 서 보는 것, `-seed`는 난수, `-skill 0~1`은 시험 조종사의 실력이다. `-alarms`는 기체 경보를 하나씩 일부러 울려 본다(5번은 B2, `-mission 08 -ride B1`은 B1). `-chain`은 결과 화면의 「다음 미션」까지 눌러 이어서 한다. 기록에는 40ms를 넘긴 프레임이 나온 때와 가장 느린 1%의 경계도 남는다. 창이 없으므로 프레임과 키보드 조작은 이것으로 확인할 수 없다.
 
 `CityTests`는 버스 두 대가 광장에서 서쪽 끝까지 벽에 닿지 않고 가는지, 길이 막혔을 때 비켜 가는지를 본다.
 

@@ -44,7 +44,7 @@ namespace Ceasefire.EditorTools
             BuildMech("R22", r22, true, null, null, new Vector3(-0.10f, -0.95f, -0.10f));    // 포탄은 오른 어깨 개틀링, 유도탄은 왼 어깨에서 나간다
             BuildMech("B1", b1, false, "Marksman", null, new Vector3(-0.08f, -0.95f, -0.10f));
             BuildMech("B1_Repair", b1, false, null, null, new Vector3(-0.08f, -0.95f, -0.10f), true); // 다리가 분해된 카야의 B1
-            BuildStandIns(rx02, r21, r22, b1);
+            BuildStandIns(rx02, r21, r22, b1); BuildFortress();
         }
 
         // ------------------------------------------------------------ GLB 읽기

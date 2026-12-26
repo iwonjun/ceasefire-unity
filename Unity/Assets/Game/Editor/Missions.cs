@@ -19,8 +19,13 @@ namespace Ceasefire.EditorTools
             // R-24: B2의 몸에 볼렌 색을 입힌다. 머리는 R-22 것을 써서 B2와 헷갈리지 않게 한다
             var body = rx02.Where(p => !p.Name.StartsWith("MK2_Head")).Concat(r22.Where(p => p.Name.StartsWith("MK2_Head"))).ToList();
             gear["BeamRifle_R24"] = Dye(gear["BeamRifle"], "R-24", "volen", Volen, new Color(1f, 0.42f, 0.1f)); BuildMech("R24", Dye(body, "R-24", "volen", Volen, new Color(1f, 0.42f, 0.1f)), true, "BeamRifle_R24", null, new Vector3(-0.06f, -0.84f, -0.10f));
+            // 같은 하르벤의 다른 부대: 05소대는 올리브색, 확인반은 표식 없는 짙은 남색
+            foreach (var (id, key, change, glow) in new (string, string, Func<Color, Color>, Color)[] { ("B1_05", "five", Five, new Color(0.9f, 0.75f, 0.35f)), ("B1I", "inspect", Navy, new Color(0.75f, 0.12f, 0.1f)) }) { gear["Marksman_" + id] = Dye(gear["Marksman"], id, key, change, glow); BuildMech(id, Dye(b1, id, key, change, glow), false, "Marksman_" + id, null, new Vector3(-0.08f, -0.95f, -0.10f)); }
+            BuildMech("B1_End", b1, false, null, null, new Vector3(-0.08f, -0.95f, -0.10f)); Rig13(); // 총을 떼고 크레인과 발전기를 단 카야의 B1
             BuildMech("Walker_Old", Dye(b1, "Walker", "rescue2", Rescue, new Color(0.02f, 0.02f, 0.02f)), false, null, null, new Vector3(-0.08f, -0.95f, -0.10f));
         }
+        static Color Five(Color c) { Color.RGBToHSV(c, out _, out float s, out float v); return s > 0.35f && v > 0.25f ? Color.HSVToRGB(0.13f, 0.5f, Mathf.Clamp01(v * 0.9f)) : Color.HSVToRGB(0.2f, 0.3f, Mathf.Clamp01(0.05f + v * 0.8f)); }
+        static Color Navy(Color c) { Color.RGBToHSV(c, out _, out _, out float v); return Color.HSVToRGB(0.61f, 0.42f, Mathf.Clamp01(0.03f + v * 0.36f)); }
         // 진홍은 황토로, 검은 장갑은 회청색으로
         static Color Volen(Color c)
         {

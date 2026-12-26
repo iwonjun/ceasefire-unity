@@ -48,7 +48,8 @@ namespace Ceasefire
         protected void Carry() { carriedTime = baseTime + Time.time - began; carried = Report(); }
         protected Game.Report Report() => new Game.Report { MaxHeat = maxHeat, Overheats = overheats, Hot = hotShots, Shots = shots, Legs = legs, Weak = weak, Reloads = reloads, B1 = Player && Player.B1 };
         protected void Record() { Game.Last = Report(); Game.Last.Time = baseTime + Time.time - began; Game.Last.HP = me.HP / me.MaxHP; Game.Last.Tries = Game.Tries; Game.Last.Guarded = Ward.All.Select(w => (w.Label, $"{Mathf.RoundToInt(w.Ratio * 100)}%")).ToArray(); Settings.Save.Finish(Game.Mission, Game.Last.Time); Settings.SaveProgress(); }
-        protected IEnumerator Lose(string radio, string why, string tip)
+        protected IEnumerator Lose(string radio, string why, string tip) => Fail(radio, why, tip);
+        protected virtual IEnumerator Fail(string radio, string why, string tip)
         {
             if (Over) yield break; Lost = true; Game.Tries++; Radio.Clear(); Radio.Say(radio, 9); Sound.Music(null, 0); Player.Control = false; Time.timeScale = 0.4f; yield return new WaitForSecondsRealtime(1.4f); Time.timeScale = 1; yield return new WaitForSeconds(2.2f); hud.Hidden = true; Menus.Failed(why, tip);
         }
@@ -81,10 +82,23 @@ namespace Ceasefire
         {
             int h = me.Heat.Percent; Radio.Say("last", 2, 4, false, Fill("heat", h.ToString(), "next", Mathf.Min(100, h + Mathf.RoundToInt(Balance.Weapons["BeamRifle"].Heat / Balance.HeatMax * 100)).ToString(), "side", Side(e.transform.position), "meters", Mathf.RoundToInt(Vector3.Distance(e.transform.position, me.transform.position)).ToString()));
         }
-        void Aimed(EnemyPilot e) { if (Fighting) Radio.Say(e.Spec.Id == "R24" ? "beam" : "cannon", 3, 3, false, Fill("side", Side(e.transform.position))); }
+        void Aimed(EnemyPilot e) { if (Fighting) OnAimed(e); }
+        protected virtual void OnAimed(EnemyPilot e) => Radio.Say(e.Spec.Kind == "R24" ? "beam" : "cannon", 3, 3, false, Fill("side", Side(e.transform.position)));
         void Opened(EnemyPilot e) { if (Fighting) OnOpened(e); }
         protected virtual void OnOpened(EnemyPilot e) { }
         void Told(EnemyPilot e, string id) { if (Fighting) Radio.Say(id, 3, 2.5f); }
+        protected struct Foe { public string Id; public Vector3 At, Post; public Quaternion Look; public bool Hunts, Stay; public Foe(string id, MapMarkers.Spot s, Vector3? post = null, bool hunts = false, bool stay = false) { Id = id; At = s.At; Look = s.Look; Post = post ?? s.At; Hunts = hunts; Stay = stay; } }
+        /// <summary>적을 조금씩 틈을 두고 내보낸다</summary>
+        protected IEnumerator Send(List<EnemyPilot> into, params Foe[] who) { foreach (var w in who) { if (!Alive) yield break; var e = EnemyPilot.Spawn(w.Id, w.At + Vector3.up * 0.2f, w.Look, w.Post, w.Hunts, w.Stay); Watch(e); into.Add(e); Sent(e); yield return new WaitForSeconds(0.35f); } }
+        protected virtual void Sent(EnemyPilot e) { }
+        protected static List<EnemyPilot> Left(List<EnemyPilot> of) => of.Where(e => e && !e.Mech.Stopped).ToList();
+        /// <summary>여기까지 한 것을 저장한다. 지켜야 하는 것의 상태는 bus에 남긴다</summary>
+        protected void KeepAt(string point, float ward = 1, float ward2 = 1) { var s = Settings.Save; s.mission = Game.Mission; s.checkpoint = Game.Checkpoint = point; s.bus = ward; s.bus2 = ward2; Settings.SaveProgress(); Carry(); }
+        /// <summary>같은 편의 조종석을 쏘지 않게 한다. 많이 맞으면 임무 실패다</summary>
+        protected void Careful(EnemyPilot e, string why)
+        {
+            var core = e.Spec.Raw["Core"]; float left = core != null ? (float)core[Settings.DifficultyIndex] : 9999; e.Mech.OnHurt += (d, z, a) => { if (d.From != me || z != Zone.Core || Over) return; left -= a; Radio.Say("careful", 4, 3); hud.Hint("조종석이다 — 안에 아는 사람이 있다. 팔이나 다리만 쏜다", 3); if (left <= 0) StartCoroutine(Lose("", why, "조종석은 몸통 한가운데입니다. 팔이나 다리 하나만 부서지면 멈춥니다.")); };
+        }
         /// <summary>적 하나를 지켜보며 명중 표시와 기록을 맡는다</summary>
         protected void Watch(EnemyPilot e)
         {

@@ -15,8 +15,18 @@ MonoBehaviour:
   Prefabs:
   - Name: B1
     Asset: {fileID: 3393189028791189129, guid: 29cbe2eda508ba74294d60c6c04ce5a9, type: 3}
+  - Name: B1_05
+    Asset: {fileID: 4762705389441906572, guid: a2bca2a4e88b0794b99d3fc5de25812d, type: 3}
+  - Name: B1_End
+    Asset: {fileID: 4120874299616748983, guid: c0c4a62c3dcb30940bc9a409753c0f3a, type: 3}
   - Name: B1_Repair
     Asset: {fileID: 5106056000734341209, guid: 3ed730136d1c95e4dac8e8b9d6836d46, type: 3}
+  - Name: B1I
+    Asset: {fileID: 6826030449197313205, guid: 66ee8fc3c4047b844aca6cffc887f686, type: 3}
+  - Name: R7
+    Asset: {fileID: 6820476139901139074, guid: deeb84d136e812e4caf242c441810286, type: 3}
+  - Name: R9
+    Asset: {fileID: 3013625733732359093, guid: 2c7f3cebc301425469df92ab510f6477, type: 3}
   - Name: R21
     Asset: {fileID: 3935267305489132193, guid: f57129e317393454ea56884b7c72bef7, type: 3}
   - Name: R22
@@ -31,8 +41,6 @@ MonoBehaviour:
     Asset: {fileID: 8110489544792256940, guid: 6b27a195167a9c54d85dee792c941a53, type: 3}
   - Name: Walker_Old
     Asset: {fileID: 2579392164456442811, guid: f59193e0902a88744917974a23ef8348, type: 3}
-  - Name: R9
-    Asset: {fileID: 3013625733732359093, guid: 2c7f3cebc301425469df92ab510f6477, type: 3}
   Clips:
   - Name: beam_fire
     Asset: {fileID: 8300000, guid: f99900f98ea1b9a418811d67b93e42e9, type: 3}
@@ -72,6 +80,14 @@ MonoBehaviour:
     Asset: {fileID: 8300000, guid: f72bc5cf75c16de46b63fd638ebe5f68, type: 3}
   - Name: hum_loop
     Asset: {fileID: 8300000, guid: 53eff9661916e184cbd191de81ca9587, type: 3}
+  - Name: hum_song_1
+    Asset: {fileID: 8300000, guid: 767099b02cef22b4ca6db9ddedb2cd4b, type: 3}
+  - Name: hum_song_2
+    Asset: {fileID: 8300000, guid: 41f2d36ea0f112b4f927035a589591a3, type: 3}
+  - Name: hum_song_3
+    Asset: {fileID: 8300000, guid: cc5ffc6d611cf3749b45811aaca463f6, type: 3}
+  - Name: hum_song_4
+    Asset: {fileID: 8300000, guid: a2b919cfa7e6d234391de7b396d6e0bd, type: 3}
   - Name: hurt
     Asset: {fileID: 8300000, guid: 2822ef77a442e7c439f5defdcd961ba1, type: 3}
   - Name: land

@@ -15,7 +15,8 @@ namespace Ceasefire
     public sealed class Mech : MonoBehaviour
     {
         public static readonly List<Mech> All = new List<Mech>();
-        public string Label; public bool Hostile;
+        public string Label; public bool Hostile; /// <summary>적끼리도 편이 다르면 싸운다. 0은 어느 편도 아니다</summary>
+        [NonSerialized] public int Side; public static bool Foes(Mech a, Mech b) => a.Hostile != b.Hostile || a.Side > 0 && b.Side > 0 && a.Side != b.Side;
         public MechRig Rig { get; private set; }
         public MechPose Pose { get; private set; }
         public CharacterController Body { get; private set; }
@@ -55,7 +56,8 @@ namespace Ceasefire
         float spool, turnSpeed, jumpAt = -1, jumpPower, restUntil, legs, lungeFrom, fallSpeed; bool burst, legsTurning, wasBoosting; Vector3 lastFlat, pull;
         Vector3 dashDir; float dashSpeed, dashTime; Vector3 lungeDir; float lungeSpeed, lungeUntil; float vertical;
 
-        public Vector3 Center => transform.position + Vector3.up * 2.6f;
+        /// <summary>몸이 큰 요새기. 스스로 움직이고 자세를 잡으며, 겨눌 곳은 Middle이다</summary>
+        [NonSerialized] public bool Fixed; [NonSerialized] public Transform Middle; public Vector3 Center => Middle ? Middle.position : transform.position + Vector3.up * 2.6f;
         public bool Broken(Zone z) => broken.Contains(z);
         public float PartRatio(Zone z) => partMax.TryGetValue(z, out var m) && m > 0 ? Mathf.Clamp01(partHP[z] / m) : 1;
         public bool Kneeling => Broken(Zone.Legs);
@@ -93,7 +95,7 @@ namespace Ceasefire
             // 팔다리에 맞으면 몸체에는 절반쯤만 들어간다. 부위를 노리면 덜 부수고 멈출 수 있다
             HP -= amount * (zone == Zone.Core ? 1f : zone == Zone.Head ? 1.1f : limb ? 0.5f : 0.75f);
             LastHurt = Time.time;
-            Pose.Flinch(d.Heavy); bool mine = d.From && PlayerPilot.I && d.From == PlayerPilot.I.Mech, me = PlayerPilot.I && this == PlayerPilot.I.Mech;
+            if (Pose) Pose.Flinch(d.Heavy); bool mine = d.From && PlayerPilot.I && d.From == PlayerPilot.I.Mech, me = PlayerPilot.I && this == PlayerPilot.I.Mech;
             if (d.Heavy) { var away = new Vector3(d.Dir.x, 0, d.Dir.z); if (away.sqrMagnitude > 0.01f) Shove(away.normalized * (d.Melee ? Balance.Weight.HitMelee : Balance.Weight.HitHeavy)); }
             if (mine && (d.Heavy || d.Melee)) HitStop.Do(d.Melee ? Balance.Weight.StopSaber : Balance.Weight.StopShot); else if (me && d.Heavy) HitStop.Do(Balance.Weight.StopHurt);
             OnHurt?.Invoke(d, zone, amount);
@@ -163,7 +165,7 @@ namespace Ceasefire
 
         void Update()
         {
-            float dt = Time.deltaTime; if (dt <= 0) return;
+            float dt = Time.deltaTime; if (dt <= 0) return; if (Fixed) { Heat.Step(dt); return; }
             var w = new Vector3(Wish.x, 0, Wish.z); Heat.Step(dt); bool rest = Time.time < restUntil;
             Boosting = WantBoost && !Stopped && !Kneeling && Time.time > BoostBlockedUntil && w.sqrMagnitude > 0.01f && jumpAt < 0;
             if (Boosting && !wasBoosting && DashLeft <= 0) { spool = Mathf.Min(spool, 0.25f); OnBoost?.Invoke(); }

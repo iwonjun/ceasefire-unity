@@ -11,12 +11,13 @@ namespace Ceasefire
         public float EN { get; private set; }
         public bool Drained { get; private set; }
         public bool Control = true, CanFire = true;
-        public float RifleReady => Ready(rifleAt); public float SaberReady => Ready(saberAt, B1 ? "Blade" : "BeamSaber"); public float PodReady => Ready(podAt, "Bazooka"); public float CoolantReady => Ready(coolAt, "Coolant");
+        public float RifleReady => Ready(rifleAt); public float SaberReady => Ready(saberAt, B1 ? "Blade" : "BeamSaber"); public float PodReady => Ready(podAt, "Bazooka"); public float CoolantReady => Tanks == 0 ? 0 : Ready(coolAt, "Coolant");
         /// <summary>B1을 몬다. 탄창에 남은 탄과 갈아 끼운 정도(0~1)</summary>
         public bool B1 { get; private set; } public int Rounds { get; private set; } public int Mag => rifle.Mag; public bool Reloading => reloadAt > 0; public float Loaded => Reloading ? 1 - (reloadAt - Time.time) / rifle.Reload : 1; public event Action OnEmpty, OnReload; float reloadAt;
         /// <summary>바주카가 쫓아갈 적과 부위. 부위를 바로 겨누지 않았으면 몸 가운데로 간다</summary>
         public Mech PodTarget { get; private set; } public Collider PodPart { get; private set; } public Vector3 PodPoint => PodPart ? PodPart.bounds.center : PodTarget.Center;
-        public bool InRepair { get; private set; }
+        public bool InRepair { get; private set; } /// <summary>남은 냉각 탱크. 음수면 세지 않는다</summary>
+        public int Tanks = -1; public event Action OnNoTank;
         public bool LockWarning => Time.time < warnUntil; public Vector3 WarnFrom { get; private set; }
         /// <summary>지금 나를 겨눈 조준이 찬 정도(0~1). 1이면 쏜다. 유도탄은 따로 본다</summary>
         public float Threat => LockWarning && Time.frameCount - threatFrame < 2 ? threat : 0; public bool MissileWarning => Time.time < missileUntil; float threat, missileUntil; int threatFrame;
@@ -91,7 +92,7 @@ namespace Ceasefire
             if (s.Saber && armed && heat.CanFire && Time.time >= saberAt && !Mech.Broken(Zone.ArmL)) StartSlash();
             if (slashAt >= 0 && !slashed && Time.time >= slashAt) { slashed = true; Shots.Slash(Mech, saber.Range, saber.Arc, saber.Damage * (B1 ? 1 : Balance.BeamPower * slashPower)); }
             Lock(cam, armed); if (s.Pod && !B1 && armed && heat.CanFire && Time.time >= podAt) FirePod();
-            if (s.Coolant && !B1 && armed && Time.time >= coolAt && heat.Value > 5) { coolAt = Time.time + coolant.Cooldown; heat.Cool(coolant.Cooling); Sound.At("coolant", Mech.Center, 0.9f); for (int i = 0; i < 14; i++) Fx.Steam(Mech.Center + Vector3.up, UnityEngine.Random.onUnitSphere, 1); }
+            if (s.Coolant && !B1 && armed && Tanks == 0) OnNoTank?.Invoke(); else if (s.Coolant && !B1 && armed && Time.time >= coolAt && heat.Value > 5) { if (Tanks > 0) Tanks--; coolAt = Time.time + coolant.Cooldown; heat.Cool(coolant.Cooling); Sound.At("coolant", Mech.Center, 0.9f); for (int i = 0; i < 14; i++) Fx.Steam(Mech.Center + Vector3.up, UnityEngine.Random.onUnitSphere, 1); }
             if (s.Focus && cam && cam.AimAt && cam.AimAt.Owner.Hostile && !cam.AimAt.Owner.Stopped) OnFocus?.Invoke(cam.AimAt.Owner); else if (s.Focus) OnFocus?.Invoke(null);
             Mech.Pose.Aiming = !Mech.Broken(Zone.ArmR) && !Mech.Stopped && (CanFire || Control);
 
@@ -147,9 +148,10 @@ namespace Ceasefire
             float best = pod.LockAngle; foreach (var e in EnemyPilot.All)
             {
                 if (!e.Active || e.Mech.Stopped || Vector3.Distance(e.Mech.Center, Mech.Center) > pod.LockRange) continue; float off = Vector3.Angle(eye.forward, e.Mech.Center - eye.position);
-                if (off < best && !Physics.Linecast(Mech.Center + Vector3.up, e.Mech.Center, Layers.WorldMask)) { best = off; PodTarget = e.Mech; }
+                if (off < best && !Physics.Linecast(Mech.Center + Vector3.up, e.Mech.Center, Layers.WorldMask)) { best = off; PodTarget = e.Mech; PodPart = e.Own ? Legs(e.Mech) : null; } // 같은 편의 기체는 다리로 보낸다
             }
         }
+        static Collider Legs(Mech m) { foreach (var a in m.Rig.Areas) if (a.Zone == Zone.Legs) return a.Box; return null; }
         // 큰 탄 한 발. 잡은 적을 쫓아가고, 잡은 적이 없으면 조준점으로 곧게 난다. 화약이라 열로 세지지 않는다
         void FirePod()
         {

@@ -5,7 +5,8 @@ namespace Ceasefire
     /// <summary>카메라 둘레에만 내리는 비와 젖은 바닥에 튀는 물방울</summary>
     public sealed class Rain : MonoBehaviour
     {
-        Transform cam; ParticleSystem fall, splash; float carry;
+        Transform cam; ParticleSystem fall, splash; float carry; public static bool On { get; private set; }
+        void OnEnable() => On = true; void OnDisable() => On = false;
         public static Rain Begin(Transform cam) { var r = new GameObject("Rain").AddComponent<Rain>(); r.cam = cam; r.Build(); return r; }
         void Build()
         {

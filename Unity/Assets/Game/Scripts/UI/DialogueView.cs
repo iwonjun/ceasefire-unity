@@ -50,8 +50,11 @@ namespace Ceasefire
         void Photo(string name)
         {
             if (photoOf == name) return; photoOf = name; if (name == null) { if (far) far.gameObject.SetActive(false); return; } var t = Resources.Load<Texture2D>("Stills/" + name); if (!t) { Debug.LogError("장소 그림이 없다: " + name); return; }
-            if (!far) { far = Ui.Canvas("StillCanvas", 10); far.transform.SetParent(transform); photo = Ui.Fill(Ui.Box(far.transform, "Photo", Vector2.zero, Vector2.zero, Vector2.zero)).gameObject.AddComponent<RawImage>(); photo.raycastTarget = false; } far.gameObject.SetActive(true); photo.texture = t; photoAt = Time.unscaledTime; StartCoroutine(Fresh());
+            if (!far) { far = Ui.Canvas("StillCanvas", 10); far.transform.SetParent(transform); photo = Ui.Fill(Ui.Box(far.transform, "Photo", Vector2.zero, Vector2.zero, Vector2.zero)).gameObject.AddComponent<RawImage>(); photo.raycastTarget = false; } far.gameObject.SetActive(true); photo.texture = t; photoAt = Time.unscaledTime; fresh = StartCoroutine(Fresh());
         }
+        /// <summary>연출이 직접 그림을 바꾼다. 천천히 다가가던 자리는 이어 간다</summary>
+        public void Picture(string name) { float since = photoAt; bool cut = photoOf != null; Photo(name); if (cut) { StopAllFresh(); photoAt = since; } }
+        void StopAllFresh() { if (fresh != null) StopCoroutine(fresh); photo.color = Color.white; } Coroutine fresh;
         IEnumerator Fresh() { for (float t = 0; t < 1; t += Time.unscaledDeltaTime * 1.8f) { photo.color = Color.Lerp(Color.black, Color.white, t); yield return null; } photo.color = Color.white; }
         /// <summary>천천히 다가간다. 멈춘 그림처럼 보이지 않게 한다</summary>
         void LateUpdate() { if (photoOf == null || !photo) return; float k = 0.02f + 0.045f * (1 - Mathf.Exp(-(Time.unscaledTime - photoAt) * 0.03f)); photo.uvRect = new Rect(k, k * 0.8f, 1 - 2 * k, 1 - 2 * k); }
@@ -94,7 +97,7 @@ namespace Ceasefire
         IEnumerator Show(Line l)
         {
             Shade(1, 1); LinesShown++; OnLine?.Invoke(l); var who = Story.Now.Who(l.Who); float size = Settings.SubtitleScale; body.fontSize = Mathf.RoundToInt(33 * size);
-            plateBar.gameObject.SetActive(who != null); plate.text = who == null ? "" : $"{who.Full.Split('·')[0].Trim()}  <size=23><color=#D3DBE3>{who.Full.Split('·')[1].Trim()}</color></size>"; if (who != null) plateBar.color = who.Color; act.text = l.Act == null ? "" : $"({l.Act})";
+            plateBar.gameObject.SetActive(who != null); var name = who == null ? null : (who.Full + "·").Split('·'); plate.text = who == null ? "" : $"{name[0].Trim()}  <size=23><color=#D3DBE3>{name[1].Trim()}</color></size>"; if (who != null) plateBar.color = who.Color; act.text = l.Act == null ? "" : $"({l.Act})";
             body.color = who == null ? new Color(0.82f, 0.86f, 0.9f) : Ui.Text; body.fontStyle = who == null ? FontStyle.Italic : FontStyle.Normal; body.rectTransform.anchoredPosition = new Vector2(0, l.Act == null ? -8 : -40);
             string face = who == null || who.Id == OnScreen && cam == "terminal" ? null : who.Id; if (Portraits.Show(bust, face, l.Mood, 236) && bustOf != face) StartCoroutine(Slide()); bustOf = face;
             hint.text = $"{GameInput.Key("next")} 다음    {GameInput.Key("skip")} 길게 눌러 장면 넘기기";

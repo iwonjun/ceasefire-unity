@@ -30,6 +30,8 @@ namespace Ceasefire
             if (on && !Venting && Value > 1f) { Venting = true; OnVentStart?.Invoke(); }
             else if (!on && Venting) { Venting = false; OnVentEnd?.Invoke(); }
         }
+        /// <summary>장면이 정한 만큼으로 맞춘다. 12번의 긴 방열에서만 쓴다</summary>
+        public void Force(float ratio) { Value = Balance.HeatMax * ratio; idle = 0; }
         public void Cool(float amount)
         {
             Value = Math.Max(0, Value - amount);

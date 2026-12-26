@@ -8,9 +8,10 @@ namespace Ceasefire
     public abstract class Ward : MonoBehaviour
     {
         public static readonly List<Ward> All = new List<Ward>();
-        public string Label = ""; public float MaxHP { get; private set; } = 1; public float HP { get; private set; } = 1; public float LastHurt { get; private set; } = -99;
+        public string Label = ""; public float MaxHP { get; private set; } = 1; public float HP { get; private set; } = 1; public float LastHurt { get; private set; } = -99; public Vector3 LastPoint { get; private set; }
         /// <summary>노리지 않은 적의 빗나간 탄이 주는 피해의 배율</summary>
-        protected virtual float Stray => 1;
+        protected virtual float Stray => 1; /// <summary>적이 아니라 카야가 부술 수 있는 것</summary>
+        protected virtual bool Fragile => false;
         public float Scale = 1; public bool Destroyed => HP <= 0; public float Ratio => HP / MaxHP;
         public event Action OnDestroyed, OnHurt; public event Action<Damage, float> OnTake;
         /// <summary>적이 겨누는 곳</summary>
@@ -25,8 +26,8 @@ namespace Ceasefire
         public void Restore(float ratio) => HP = Mathf.Max(HP, MaxHP * ratio);
         public void Hurt(Damage d)
         {
-            if (Destroyed || d.From && !d.From.Hostile) return;
-            float hurt = d.Amount * Scale; if (d.From && d.From.TryGetComponent<EnemyPilot>(out var pilot) && !pilot.Hunts) hurt *= Stray; HP = Mathf.Max(0, HP - hurt); LastHurt = Time.time; OnHurt?.Invoke(); OnTake?.Invoke(d, hurt);
+            if (Destroyed || d.From && d.From.Hostile == Fragile) return;
+            float hurt = d.Amount * Scale; if (d.From && d.From.TryGetComponent<EnemyPilot>(out var pilot) && !pilot.Hunts) hurt *= Stray; HP = Mathf.Max(0, HP - hurt); LastHurt = Time.time; LastPoint = d.Point; OnHurt?.Invoke(); OnTake?.Invoke(d, hurt);
             if (Destroyed) { Fall(); OnDestroyed?.Invoke(); }
         }
         protected abstract void Fall();
@@ -36,6 +37,17 @@ namespace Ceasefire
         {
             Ward best = null; float near = float.MaxValue; foreach (var w in All) { if (w.Destroyed) continue; float d = (w.Aim - from).sqrMagnitude; if (d < near) { near = d; best = w; } } return best;
         }
+    }
+
+    /// <summary>자리에 놓인 설비. 충돌 상자의 크기를 그대로 쓴다. 맞지 않는 동안 마르타가 조금씩 고친다</summary>
+    public sealed class Rack : Ward
+    {
+        Bounds box; public float Repair, Limit = 0.75f;
+        /// <param name="solid">맵에 있는 충돌 상자의 이름</param>
+        public static Rack Take(string solid, string label, float hp) { var c = GameObject.Find(solid).GetComponent<Collider>(); var g = new GameObject(label); g.transform.position = c.bounds.center; var r = g.AddComponent<Rack>(); r.box = c.bounds; r.Label = label; r.Setup(hp); c.transform.SetParent(g.transform, true); return r; }
+        public override Vector3 Aim => box.center; public override Vector3 Touch(Vector3 from) => box.ClosestPoint(from); public override float SlashReach => 1.2f; public override float BlastReach => 0.8f; protected override float Stray => 0.5f;
+        void Update() { if (!Destroyed && Repair > 0 && Time.time - LastHurt > 6 && Ratio < Limit) Restore(Mathf.Min(Limit, Ratio + Repair * Time.deltaTime / MaxHP)); if (Ratio < 0.5f && UnityEngine.Random.value < Time.deltaTime * 6) Fx.Fume(box.center + Vector3.up * box.extents.y, 1 - Ratio); }
+        protected override void Fall() { Fx.Explosion(box.center, 1.2f); Sound.At("explosion", box.center, 1); }
     }
 
     /// <summary>기지 발전기</summary>

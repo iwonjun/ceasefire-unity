@@ -10,28 +10,31 @@ namespace Ceasefire
         public static readonly List<EnemyPilot> All = new List<EnemyPilot>();
         public Mech Mech { get; private set; } public EnemySpec Spec { get; private set; }
         public Vector3 Post; /// <summary>지켜야 하는 것(발전기, 버스)부터 노린다</summary>
-        public bool Hunts; public bool Active = true;
+        public bool Hunts; public bool Active = true; /// <summary>소리가 없고 멀리서는 화면에 표시되지 않는다. 이 거리(m)부터 보인다</summary>
+        public float Silent => Spec.Or("Silent"); /// <summary>같은 하르벤 기체. 팔과 다리만 부순다</summary>
+        public bool Own => Spec.Or("Own") > 0; public Ward Prey => ward; float drip; /// <summary>싸움을 그만두고 이리로 물러난다</summary>
+        public Vector3? Leave; Mech rival; float rivalAt;
         /// <summary>포나 빔의 조준선을 처음 켤 때, 빔 기체가 쏘고 방열판을 열 때</summary>
         public static event Action<EnemyPilot> OnAim, OnOpen;
 
-        enum Act { Move, Shot, Blade, Cannon, Missile, Beam }
+        enum Act { Move, Shot, Blade, Cannon, Missile, Beam, Burst }
         Act act; float actStart, shotAt, bladeAt, cannonAt, missileAt, beamAt, strafeAt, slideUntil, dashAt, seeAt; int strafe = 1; int salvo; float salvoAt; bool struck;
         Vector3 track, locked; readonly PathFollower path = new PathFollower(); readonly Telegraph tell = new Telegraph(); DifficultySpec difficulty; Ward ward; Light glow; bool sees, anchored; float lostSight;
 
         /// <param name="stay">한동안 자리를 지키다가, 상대가 보이지 않으면 내려온다</param>
         public static EnemyPilot Spawn(string id, Vector3 at, Quaternion look, Vector3 post, bool hunts, bool stay = false)
         {
-            var go = Instantiate(GameAssets.Prefab(id), at, look); go.name = id; go.SetActive(true);
+            var go = Instantiate(GameAssets.Prefab(Balance.Enemies[id].Body), at, look); go.name = id; go.SetActive(true);
             var p = go.AddComponent<EnemyPilot>(); p.anchored = stay; p.Begin(Balance.Enemies[id], post, hunts); return p;
         }
         void Begin(EnemySpec spec, Vector3 post, bool hunts)
         {
             Spec = spec; Post = post; Hunts = hunts; difficulty = Settings.Difficulty; Mech = GetComponent<Mech>(); if (!Mech) Mech = gameObject.AddComponent<Mech>();
-            Mech.Setup(spec.Name, true, spec.HP * difficulty.EnemyHP, spec.Parts); Mech.WalkSpeed = spec.Walk; Mech.BoostSpeed = spec.Boost; Mech.TurnRate = Balance.Weight.EnemyTurnSpeed; Mech.TurnTime = Balance.Weight.EnemyTurnTime;
-            if (spec.Id == "R24") { Mech.VentWeak = spec["VentWeak"]; Mech.Shut = spec["Guard"]; Mech.Heat.Quick = Balance.HeatMax / (Balance.VentHotRate * spec["VentTime"]); beamAt = Time.time + UnityEngine.Random.Range(1.8f, 3.2f); Mech.OnBreak += (z, d) => { if (z == Zone.ArmR) Mech.Stop(d); }; } // 빔 라이플을 잃으면 싸움을 멈춘다
-            if (spec.Id == "R9") DuelBegin();
+            Mech.Setup(spec.Name, true, spec.HP * difficulty.EnemyHP, spec.Parts); Mech.Side = (int)spec.Or("Side"); Mech.WalkSpeed = spec.Walk; Mech.BoostSpeed = spec.Boost; Mech.TurnRate = Balance.Weight.EnemyTurnSpeed; Mech.TurnTime = Balance.Weight.EnemyTurnTime;
+            if (spec.Kind == "R24") { Mech.VentWeak = spec["VentWeak"]; Mech.Shut = spec["Guard"]; Mech.Heat.Quick = Balance.HeatMax / (Balance.VentHotRate * spec["VentTime"]); beamAt = Time.time + UnityEngine.Random.Range(1.8f, 3.2f); Mech.OnBreak += (z, d) => { if (z == Zone.ArmR) Mech.Stop(d); }; } // 빔 라이플을 잃으면 싸움을 멈춘다
+            if (spec.Kind == "R9") DuelBegin(); if (spec.Or("Yield") > 0) Mech.OnBreak += (z, d) => { if (z != Zone.Head) Mech.Stop(d); }; if (spec.Kind == "Sniper") beamAt = Time.time + UnityEngine.Random.Range(1.6f, 3);
             track = transform.position + transform.forward * 20; shotAt = Time.time + 1.2f; cannonAt = Time.time + 2.5f; missileAt = Time.time + 4.5f; bladeAt = Time.time + 1; lostSight = Time.time;
-            Mech.Pose.OnStep = () => { Sound.At("step_" + UnityEngine.Random.Range(1, 4), transform.position, 0.8f, Spec.Id == "R22" ? 0.82f : 0); CameraRig.Shake(transform.position, 0.16f, 26); Fx.Step(Mech.Rig, 0.8f); }; Mech.Pose.OnLand = k => { Sound.At("land", transform.position, 0.8f); Fx.Slam(transform.position, 0.8f + k); CameraRig.Shake(transform.position, 0.3f, 35); }; Mech.OnBoost += () => Sound.At("boost_start", Mech.Center, 0.6f);
+            Mech.Pose.OnStep = () => { Sound.At("step_" + UnityEngine.Random.Range(1, 4), transform.position, Silent > 0 ? 0.16f : 0.8f, Spec.Kind == "R22" ? 0.82f : 0); CameraRig.Shake(transform.position, 0.16f, 26); Fx.Step(Mech.Rig, 0.8f); }; Mech.Pose.OnLand = k => { Sound.At("land", transform.position, 0.8f); Fx.Slam(transform.position, 0.8f + k); CameraRig.Shake(transform.position, 0.3f, 35); }; Mech.OnBoost += () => { if (Silent <= 0) Sound.At("boost_start", Mech.Center, 0.6f); };
             Mech.OnHurt += (d, z, a) => { if (d.From && d.From.GetComponent<PlayerPilot>()) seeAt = Time.time; }; Mech.OnBreak += (z, d) => { if (act != Act.Move) End(0.7f); }; Mech.OnStop += _ => { tell.Clear(); if (glow) glow.enabled = false; };
             glow = new GameObject("Tell").AddComponent<Light>(); glow.type = LightType.Point; glow.range = 7; glow.color = Settings.Enemy; glow.intensity = 0; glow.transform.SetParent(transform, false);
         }
@@ -43,29 +46,36 @@ namespace Ceasefire
             var player = PlayerPilot.I ? PlayerPilot.I.Mech : null; mech = player && !player.Stopped ? player : null;
             ward = Ward.Closest(transform.position); float dp = mech ? Vector3.Distance(mech.transform.position, transform.position) : 999, dg = ward ? Vector3.Distance(ward.Touch(transform.position), transform.position) : 999;
             bool provoked = Time.time - seeAt < 5; // 카야가 쏘면 카야를 본다
-            if (ward && !provoked && (mech == null || (Hunts ? dp > 16 : dg < 34 && dp > 40))) { mech = null; return ward.Aim; }
-            return mech ? mech.Center : ward ? ward.Aim : transform.position + transform.forward * 10;
+            if (Mech.Side > 0 && !provoked) // 다른 편의 적이 더 가까우면 그쪽과 싸운다
+            {
+                if (Time.time > rivalAt || rival && rival.Stopped) { rivalAt = Time.time + 1; rival = null; float near = Mathf.Min(38, dp * 0.8f); foreach (var o in All) if (o != this && !o.Mech.Stopped && o.Leave == null && Mech.Foes(o.Mech, Mech)) { float d = Vector3.Distance(o.transform.position, transform.position); if (d < near) { near = d; rival = o.Mech; } } }
+                if (rival) { mech = rival; return rival.Center; }
+            }
+            if (ward && Spec.Or("Spare") <= 0 && !provoked && (mech == null || (Hunts ? dp > 16 : dg < 34 && dp > 40))) { mech = null; return ward.Aim; }
+            return mech ? mech.Center : ward && Spec.Or("Spare") <= 0 ? ward.Aim : transform.position + transform.forward * 10;
         }
         void Update()
         {
             float dt = Time.deltaTime; if (dt <= 0 || Mech.Stopped) return;
-            if (!Active) { Mech.Wish = Vector3.zero; return; }
+            if (Silent > 0 && Rain.On && (drip -= dt) < 0) { drip = 0.05f; Fx.Splash(Mech.Center + new Vector3(UnityEngine.Random.Range(-1.3f, 1.3f), UnityEngine.Random.Range(0.6f, 2.1f), UnityEngine.Random.Range(-0.9f, 0.9f)), 2); } // 소리 대신 빗물이 튄다
+            if (!Active) { Mech.Wish = Vector3.zero; Mech.WantBoost = false; return; }
+            if (Leave is Vector3 home) { if (act != Act.Move) End(0); Mech.Pose.Aiming = false; Mech.WantBoost = false; Mech.Wish = Flat(home - transform.position).magnitude > 3 ? path.Direction(transform.position, home, out _) : Vector3.zero; if (Mech.Wish.sqrMagnitude > 0.01f) { Mech.Facing = Mech.Wish; Mech.AimPoint = Mech.Center + Mech.Wish * 30; } return; }
             var aim = TargetPoint(out var target); var to = (target || !ward ? aim : ward.Touch(Mech.Center)) - Mech.Center; float distance = new Vector2(to.x, to.z).magnitude;
             sees = !Physics.Linecast(Mech.Center + Vector3.up * 0.8f, aim, out var block, Layers.WorldMask); if (!sees) { var w = block.collider.GetComponentInParent<Ward>(); sees = w && (!target || w is Generator); } if (sees) lostSight = Time.time; // 사람이 탄 버스 너머로는 쏘지 않는다
             // 조준점은 표적의 조금 앞을 쫓되 정해진 빠르기로만 따라간다. 방향을 바꾸거나 대시하면 빗나간다
             var lead = target ? aim + Flat(target.Velocity) * Balance.AimLead : aim; bool freeze = act == Act.Cannon && Progress > 0.62f || act == Act.Beam && Progress > 0.72f;
             if (!freeze) track = Vector3.MoveTowards(track, lead, (Vector3.Distance(track, lead) * 2.4f + Balance.AimTrack * 0.8f) * dt);
-            Mech.AimPoint = track; Mech.Facing = track - transform.position; if (Spec.Id == "R9") { DuelStep(target, aim, distance); return; }
-            Mech.Pose.Aiming = !Mech.Broken(Zone.ArmR) && (Spec.Id == "R21" && distance < 60 || Spec.Id == "R24");
+            Mech.AimPoint = track; Mech.Facing = track - transform.position; if (Spec.Kind == "R9") { DuelStep(target, aim, distance); return; }
+            Mech.Pose.Aiming = !Mech.Broken(Zone.ArmR) && (Spec.Kind == "R21" && distance < 60 || Spec.Kind == "R24" || Spec.Kind == "Gun" || Spec.Kind == "Sniper");
             if (Mech.Heat.Venting) { Glow(transform.position + Vector3.up * 3.6f - transform.forward * 1.2f, 1.3f); foreach (var v in new[] { Mech.Rig["VentL"], Mech.Rig["VentR"] }) if (v) Fx.Steam(v.position + v.up * 0.5f, -transform.forward + Vector3.up * 0.9f, dt * 70); } else if (act == Act.Move && glow.intensity > 0) glow.intensity = 0;
 
             Move(target, aim, distance);
-            switch (act) { case Act.Move: Choose(target, distance); break; case Act.Shot: Shotgun(target); break; case Act.Blade: Blade(distance); break; case Act.Cannon: Cannon(); break; case Act.Missile: Missile(target); break; case Act.Beam: Beam(); break; }
+            switch (act) { case Act.Move: Choose(target, distance); break; case Act.Shot: Shotgun(target); break; case Act.Blade: Blade(distance); break; case Act.Cannon: Cannon(); break; case Act.Missile: Missile(target); break; case Act.Beam: Beam(); break; case Act.Burst: Burst(); break; }
         }
         /// <summary>칼을 들어 올려 곧 벤다</summary>
         public bool Slashing => act == Act.Blade && !struck || duel == Duel.Dash && !cut;
         float Progress => Mathf.Clamp01((Time.time - actStart) / Tell());
-        float Tell() => act == Act.Shot ? Spec["ShotTell"] : act == Act.Blade ? Spec["BladeTell"] : act == Act.Cannon ? Spec["CannonTell"] : act == Act.Beam ? Spec["BeamTell"] : Spec["MissileTell"];
+        float Tell() => act == Act.Shot ? Spec["ShotTell"] : act == Act.Blade ? Spec["BladeTell"] : act == Act.Cannon ? Spec["CannonTell"] : act == Act.Beam ? Spec["BeamTell"] : act == Act.Burst ? Spec["BurstTell"] : Spec["MissileTell"];
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0, v.z);
         void Do(Act a) { act = a; actStart = lastAttack = Time.time; struck = false; }
         // 한꺼번에 몰아치지 않고 번갈아 공격한다. 동시에 공격하는 수는 난이도가 정한다
@@ -81,15 +91,15 @@ namespace Ceasefire
             if (Mech.Kneeling) { Mech.Wish = Vector3.zero; Mech.WantBoost = false; return; }
             Vector3 wish; bool boost = false; var side = Vector3.Cross(Vector3.up, Flat(aim - transform.position)).normalized;
             if (Time.time > strafeAt) { float r = UnityEngine.Random.value; strafe = r < 0.3f ? 0 : r < 0.65f ? -1 : 1; strafeAt = Time.time + (strafe == 0 ? UnityEngine.Random.Range(0.9f, 1.7f) : UnityEngine.Random.Range(2.2f, 4f)); if (strafe != 0 && UnityEngine.Random.value < 0.4f) slideUntil = Time.time + UnityEngine.Random.Range(0.7f, 1.1f); } // 서서 겨누다가 크게 한 번 옮긴다
-            if (Spec.Id == "R21")
+            if (Spec.Kind == "R21" || Spec.Kind == "Gun")
             {
-                bool noGun = Mech.Broken(Zone.ArmR); float keep = noGun ? 4 : target ? Spec.Keep : 13;
+                bool noGun = Mech.Broken(Zone.ArmR) && Spec.Kind != "Gun"; float keep = noGun ? 4 : target ? Spec.Keep : 13;
                 if (distance > keep + 5 || !sees) { wish = path.Direction(transform.position, aim, out _); boost = distance > keep + 14 || noGun; }
                 else if (distance < keep - 5 && !noGun) wish = (-Flat(aim - transform.position).normalized + side * strafe).normalized;
                 else { wish = side * strafe * 0.85f; boost = Time.time < slideUntil; }
-                if (act == Act.Blade) wish = Vector3.zero; else if (act == Act.Shot) wish *= 0.45f;
+                if (act == Act.Blade) wish = Vector3.zero; else if (act == Act.Shot || act == Act.Burst) wish *= 0.45f;
             }
-            else if (Spec.Id == "R24")
+            else if (Spec.Kind == "R24" || Spec.Kind == "Sniper")
             {
                 // 멀리서 한 발씩 쏘고 옮긴다. 가까이 붙으면 물러난다
                 if (anchored && Time.time - lostSight > 6) anchored = false; float off = Flat(Post - transform.position).magnitude;
@@ -115,19 +125,20 @@ namespace Ceasefire
             if (wish.sqrMagnitude > 0.01f && act == Act.Move && Physics.Raycast(Mech.Center, wish, boost ? 9 : 4.5f, Layers.WorldMask)) { strafe = -strafe; strafeAt = Time.time + 1.8f; slideUntil = 0; }
             Mech.Wish = wish; Mech.WantBoost = boost;
             // 돌격기와 빔 기체는 맞은 직후 가끔 옆으로 대시한다. 방열판이 열려 있을 때는 하지 않는다
-            if (Spec.Id != "R22" && !anchored && !Mech.Heat.Venting && act == Act.Move && Time.time > dashAt && Time.time - Mech.LastHurt < 0.25f) { dashAt = Time.time + 5.5f; if (UnityEngine.Random.value < 0.45f) Mech.Dash(side * (strafe == 0 ? 1 : strafe), Balance.DashSpeed * 0.75f); }
+            if (Spec.Kind != "R22" && !anchored && !Mech.Heat.Venting && act == Act.Move && Time.time > dashAt && Time.time - Mech.LastHurt < 0.25f) { dashAt = Time.time + 5.5f; if (UnityEngine.Random.value < 0.45f) Mech.Dash(side * (strafe == 0 ? 1 : strafe), Balance.DashSpeed * 0.75f); }
         }
         void Choose(Mech target, float distance)
         {
             if (!sees || Crowded()) return; float now = Time.time, facing = Vector3.Angle(transform.forward, Flat(track - transform.position)); if (facing > 20) return;
-            if (Spec.Id == "R21")
+            if (Spec.Kind == "Gun") { if (distance < 48 && now > shotAt) Do(Act.Burst); }
+            else if (Spec.Kind == "R21")
             {
                 if (!Mech.Broken(Zone.ArmL) && !Mech.Kneeling && distance < 9.5f && now > bladeAt) Do(Act.Blade);
                 else if (!Mech.Broken(Zone.ArmR) && distance < 33 && now > shotAt) Do(Act.Shot);
             }
-            else if (Spec.Id == "R24")
+            else if (Spec.Kind == "R24" || Spec.Kind == "Sniper")
             {
-                if (now < beamAt || Mech.Heat.Venting) return; foreach (var o in All) if (o != this && !o.Mech.Stopped && o.act == Act.Beam) return; // 둘이면 번갈아 쏜다
+                if (now < beamAt || Mech.Heat.Venting || Mech.Broken(Zone.ArmR)) return; foreach (var o in All) if (o != this && !o.Mech.Stopped && o.act == Act.Beam) return; // 둘이면 번갈아 쏜다
                 Do(Act.Beam); OnAim?.Invoke(this);
             }
             else if (!Mech.Broken(Zone.ArmR) && now > cannonAt) { Do(Act.Cannon); OnAim?.Invoke(this); }
@@ -167,8 +178,20 @@ namespace Ceasefire
             var end = Physics.Raycast(from, dir, out var hit, 200, Layers.WorldMask) ? hit.point : from + dir * 200; tell.Aim(from, end, p); Glow(from, p);
             var player = PlayerPilot.I; if (player && Vector3.Angle(player.Mech.Center - from, dir) < 4 && Vector3.Distance(from, player.Mech.Center) < Vector3.Distance(from, end) + 3) player.Warn(from, p);
             if (p < 1) return;
-            dir = Shots.Scatter(dir, Mech.Broken(Zone.Head) ? 3 : 0.1f); Shots.Beam(Mech, from, dir, Balance.Weapons["BeamRifle"], Spec["BeamDamage"], Fx.Style.Volen, true); Fx.Muzzle(from, dir, Fx.Style.Enemy); Fx.Light(from, new Color(1, .55f, .2f), 620, 30, 0.2f);
+            dir = Shots.Scatter(dir, Mech.Broken(Zone.Head) ? 3 : 0.1f); if (Spec.Kind == "Sniper") { Snipe(from, dir); return; } Shots.Beam(Mech, from, dir, Balance.Weapons["BeamRifle"], Spec["BeamDamage"], Fx.Style.Volen, true); Fx.Muzzle(from, dir, Fx.Style.Enemy); Fx.Light(from, new Color(1, .55f, .2f), 620, 30, 0.2f);
             Sound.At("beam_fire", from, 1, 0.66f); Mech.Pose.Fire("BeamRifle"); CameraRig.Shake(from, 0.4f, 70); Mech.Heat.Fire(Balance.HeatMax); Mech.Heat.Vent(true); Sound.At("vent_open", Mech.Center, 0.9f, 0.85f); End(0.4f); beamAt = Time.time + Mathf.Max(Spec["VentTime"] + 0.6f, Spec["BeamRest"] * difficulty.EnemyRest); OnOpen?.Invoke(this);
+        }
+        // 확인반의 저격. 방열판이 없으니 쏘고 나면 자리를 옮긴다
+        void Snipe(Vector3 from, Vector3 dir)
+        {
+            Shots.Beam(Mech, from, dir, Balance.Weapons["Marksman"], Spec["BeamDamage"], Fx.Style.Bullet, true); Fx.Muzzle(from, dir, Fx.Style.Bullet); Sound.At("gun_fire", from, 0.75f, 0.52f); Mech.Pose.Fire("Marksman"); End(0.4f); beamAt = Time.time + Spec["BeamRest"] * difficulty.EnemyRest; strafe = UnityEngine.Random.value < 0.5f ? -1 : 1; strafeAt = Time.time + 2.4f; slideUntil = Time.time + 1.2f;
+        }
+        // 기관총을 짧게 끊어 쏜다. 총구가 먼저 빛난다
+        void Burst()
+        {
+            var m = Mech.Rig.Muzzle; Glow(m.position, Progress); if (Progress < 1) { salvo = 0; salvoAt = 0; return; } if (Time.time < salvoAt) return; salvoAt = Time.time + Spec["BurstGap"];
+            var dir = Shots.Scatter((track - m.position).normalized, Mech.Broken(Zone.Head) ? 4 : 1.7f); Shots.Beam(Mech, m.position, dir, Balance.Weapons["Marksman"], Spec["BurstDamage"], Fx.Style.Bullet, false, 0.8f); Fx.Muzzle(m.position, dir, Fx.Style.Bullet); Sound.At("gun_fire", m.position, 0.6f, 1.15f); Mech.Pose.Fire("Marksman");
+            if (++salvo >= Spec["BurstCount"]) { End(0.3f); shotAt = Time.time + Spec["BurstRest"] * difficulty.EnemyRest; }
         }
         void Missile(Mech target)
         {

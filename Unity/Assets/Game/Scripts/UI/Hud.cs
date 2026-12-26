@@ -43,7 +43,7 @@ namespace Ceasefire
             var wb = Ui.Panel(root, "Weapons", new Vector2(1, 0), new Vector2(-48, 44), new Vector2(390, 186), Ui.Ink).transform; int row = 0;
             void Weapon(string name, string key, System.Func<float> ready, System.Func<bool> lost) { float y = -14 - row++ * 41; var n = Ui.Label(wb, name, 21, Ui.Text, new Vector2(0, 1), new Vector2(20, y), new Vector2(220, 28), TextAnchor.MiddleLeft); var k = Ui.Label(wb, key, 18, Ui.Dim, new Vector2(1, 1), new Vector2(-20, y), new Vector2(160, 28), TextAnchor.MiddleRight); var b = Ui.Bar(wb, new Vector2(0, 1), new Vector2(20, y - 29), new Vector2(350, 6), Ui.Teal); weapons.Add((n, k, b, ready, lost)); }
             if (b1) { Weapon("마크스맨", "fire", () => player.Rounds > 0 && !player.Reloading ? 1 : 0, () => player.Mech.Broken(Zone.ArmR)); Weapon("블레이드", "saber", () => player.SaberReady, () => player.Mech.Broken(Zone.ArmL)); Weapon("탄창 갈기", "vent", () => player.Loaded, () => false); }
-            else { Weapon("빔 라이플", "fire", () => player.RifleReady, () => player.Mech.Broken(Zone.ArmR)); Weapon("빔 세이버", "saber", () => player.SaberReady, () => player.Mech.Broken(Zone.ArmL)); Weapon("유도 바주카", "pod", () => player.PodReady, () => false); Weapon("냉각 탱크", "coolant", () => player.CoolantReady, () => false); }
+            else { Weapon("빔 라이플", "fire", () => player.RifleReady, () => player.Mech.Broken(Zone.ArmR)); Weapon("빔 세이버", "saber", () => player.SaberReady, () => player.Mech.Broken(Zone.ArmL)); Weapon("유도 바주카", "pod", () => player.PodReady, () => false); Weapon("냉각 탱크", "coolant", () => player.CoolantReady, () => player.Tanks == 0); }
             focusText = Ui.Label(root, "", 20, Ui.Dim, new Vector2(1, 0), new Vector2(-52, 240), new Vector2(420, 30), TextAnchor.MiddleRight);
             // 경고, 안내, 큰 글자
             warn = Ui.Label(root, "", 27, Ui.Red, C, new Vector2(0, -128), new Vector2(700, 40), TextAnchor.MiddleCenter, true); callBack = Ui.Panel(root, "CallBack", C, new Vector2(0, -170), new Vector2(200, 36), new Color(0.02f, 0.03f, 0.045f, 0.78f)); call = Ui.Label(root, "", 23, Ui.Amber, C, new Vector2(0, -170), new Vector2(700, 34), TextAnchor.MiddleCenter, true); warnArrow = Ui.Box(root, "WarnArrow", C, Vector2.zero, new Vector2(300, 300)); Ui.Panel(warnArrow, "A", new Vector2(0.5f, 1), Vector2.zero, new Vector2(54, 6), Ui.Red); warnArrow.gameObject.SetActive(false);
@@ -92,7 +92,7 @@ namespace Ceasefire
             en.fillAmount = 0.2f * player.EN / Balance.EnMax; en.color = player.Drained ? Ui.Red : new Color(0.62f, 0.8f, 1f, 0.95f); enText.color = player.Drained ? Ui.Red : Ui.Dim; dash.fillAmount = player.EN / Balance.EnMax;
             hp.fillAmount = m.HP / m.MaxHP; hp.color = Health(m.HP / m.MaxHP, false); hpText.text = $"{m.Label}  {Mathf.CeilToInt(m.HP)}"; ammo.text = player.InRepair ? "수리 중" : m.Kneeling ? "다리 파손 · 이동 불가" : m.Broken(Zone.ArmR) ? b1 ? "오른팔 파손 · 총 없음" : "오른팔 파손 · 라이플 없음" : m.Broken(Zone.ArmL) ? b1 ? "왼팔 파손 · 칼 없음" : "왼팔 파손 · 세이버 없음" : h.Venting ? "방열 중 · 장갑 약화" : "이상 없음"; ammo.color = player.InRepair ? Ui.Teal : m.LostLimbs > 0 ? Ui.Red : h.Venting ? Ui.Amber : Ui.Dim;
             foreach (var p in parts) p.Value.color = Health(p.Key == Zone.Core ? m.HP / m.MaxHP : m.PartRatio(p.Key), m.Broken(p.Key));
-            foreach (var w in weapons) { bool lost = w.lost(); float r = lost ? 0 : w.ready(); w.bar.fillAmount = r; w.bar.color = r >= 1 ? Ui.Teal : Ui.Dim; w.name.color = lost ? Ui.Red : r >= 1 && h.CanFire ? Ui.Text : Ui.Dim; string k = w.key.text; if (k == "fire" || k == "saber" || k == "pod" || k == "coolant" || k == "vent") w.key.gameObject.name = k; w.key.text = lost ? "파손" : GameInput.Key(w.key.gameObject.name); }
+            foreach (var w in weapons) { bool lost = w.lost(); float r = lost ? 0 : w.ready(); w.bar.fillAmount = r; w.bar.color = r >= 1 ? Ui.Teal : Ui.Dim; w.name.color = lost ? Ui.Red : r >= 1 && h.CanFire ? Ui.Text : Ui.Dim; string k = w.key.text; if (k == "fire" || k == "saber" || k == "pod" || k == "coolant" || k == "vent") w.key.gameObject.name = k; w.key.text = lost ? k == "coolant" || w.key.gameObject.name == "coolant" ? "없음" : "파손" : GameInput.Key(w.key.gameObject.name); }
             var ally = AllyPilot.I; focusText.text = ally && ally.Active ? ally.FocusOn ? "세아 · 집중 공격 중" : ally.FocusReady >= 1 ? $"세아 · {GameInput.Key("focus")} 집중 공격" : $"세아 · 재장전 {Mathf.CeilToInt((1 - ally.FocusReady) * Balance.AllyFocusCooldown)}초" : "";
             for (int i = 0; i < Wards.Count; i++)
             {
@@ -151,7 +151,8 @@ namespace Ceasefire
         // 표시할 상대: 적과 파수. 파수의 막대는 조종석이 견딜 수 있는 정도다
         static IEnumerable<(Mech, string, float)> Foes()
         {
-            foreach (var e in EnemyPilot.All) if (!e.Mech.Stopped && e.Active) yield return (e.Mech, e.Spec.Name, e.Mech.HP / e.Mech.MaxHP);
+            foreach (var e in EnemyPilot.All) if (!e.Mech.Stopped && e.Active && e.Leave == null && !(e.Silent > 0 && PlayerPilot.I && Vector3.Distance(e.transform.position, PlayerPilot.I.transform.position) > e.Silent)) yield return (e.Mech, e.Spec.Name, e.Mech.HP / e.Mech.MaxHP);
+            if (Fortress.I && Fortress.I.Active && Fortress.I.Now < 2) yield return (Fortress.I.Mech, $"R-7 · {(Fortress.I.Now == 0 ? "오른쪽" : "왼쪽")} 코어{(Fortress.I.Open ? "" : " 닫힘")}", Fortress.I.Left);
             foreach (var p in PasuPilot.All) if (!p.Mech.Stopped && !p.Friend) yield return (p.Mech, p.Pilot < 0.999f ? $"파수 · 조종석 {Mathf.CeilToInt(p.Pilot * 100)}%" : "파수", p.Pilot);
         }
         Mark NewMark()

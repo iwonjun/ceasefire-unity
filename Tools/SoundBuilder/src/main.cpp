@@ -103,6 +103,10 @@ int main(int argc,char** argv){
     { Osc a,b; save(out,"tone_evade",make(0.34,[&](double t){ return (a.sin(1480)+0.35*b.sin(2960))*ramp(t,0.002)*(t<0.3?1:dec(t-0.3,120)); }),0.45); }
     { Osc a,b; save(out,"tone_launch",make(0.38,[&](double t){ double hz=std::fmod(t,0.18)<0.09?980:1420; return (a.sin(hz)*0.8+b.sq(hz)*0.3)*ramp(t,0.003)*(t<0.34?1:dec(t-0.34,120)); }),0.45); }
     { Osc a,b; save(out,"tone_recycle",make(0.2,[&](double t){ double u=std::fmod(t,0.1),hz=t<0.1?980:1420; return (a.sin(hz)*0.8+b.sq(hz)*0.25)*ramp(u,0.002)*(u<0.06?1:dec(u-0.06,200)); }),0.42); }
+    // 콧노래: 입을 다문 목소리. 음과 음 사이가 미끄러지고, 마디마다 한 음이 틀린다(반음 남짓 낮거나 높다)
+    { struct Note { double at,len,hz; }; const std::vector<std::vector<Note>> song={{{0,0.55,293.7},{0.6,0.3,329.6},{0.95,0.8,349.2},{1.8,0.8,307}},{{0,0.4,349.2},{0.45,0.4,392},{0.9,0.5,425},{1.45,1.1,392}},{{0,0.55,392},{0.6,0.5,349.2},{1.15,0.4,318},{1.6,1.0,293.7}},{{0,0.5,329.6},{0.55,0.5,349.2},{1.1,0.5,283},{1.7,1.3,293.7}}};
+      for(size_t k=0;k<song.size();k++){ double ph=0,hz=song[k][0].hz; Noise n(70+unsigned(k)); Low mouth,mouth2; Band air; save(out,"hum_song_"+std::to_string(k+1),make(3.2,[&](double t){ double want=hz,e=0; for(auto& q:song[k]) if(t>=q.at&&t<q.at+q.len+0.12){ want=q.hz; double u=t-q.at; e=std::max(e,ramp(u,0.07)*std::clamp((q.len+0.12-u)/0.14,0.0,1.0)); }
+        hz+=(want-hz)*(1-std::exp(-28.0/RATE)); double f=hz*(1+0.006*std::sin(TAU*5.1*t)*ramp(t,0.6)+0.003*std::sin(TAU*1.7*t+k)); ph+=f/RATE; double v=0; for(int h=1;h<=9;h++) v+=std::sin(TAU*ph*h)/std::pow(h,1.25); v=mouth2(mouth(v,620),900); return (v*1.5+air(n(),500,2400)*0.05)*e; }),0.5); } }
     // 배경음: 화음을 길게 깔고 전투용은 낮은 맥박을 더한다
     auto pad=[&](double sec,std::vector<std::vector<double>> chords,double pulse,unsigned seed){
         Noise n(seed); Low l,warm; std::vector<double> ph(64,0); const double each=sec/chords.size();
