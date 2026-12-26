@@ -135,7 +135,7 @@ namespace Ceasefire
 
         IEnumerator Run()
         {
-            var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-what"); var what = (i >= 0 ? a[i + 1] : "hangar,camp").Split(','); yield return new WaitForSecondsRealtime(4); while (!HangarStage.I || Game.Busy) yield return null; Width(Full);
+            AudioListener.volume = 0; Application.runInBackground = true; var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-what"); var what = (i >= 0 ? a[i + 1] : "hangar,camp").Split(','); yield return new WaitForSecondsRealtime(4); while (!HangarStage.I || Game.Busy) yield return null; Width(Full);
             Debug.Log($"[CF] 창 {Screen.width}x{Screen.height}, 안쪽 {Screen.width * urp.renderScale:0}x{Screen.height * urp.renderScale:0}, {SystemInfo.graphicsDeviceType}, {SystemInfo.graphicsDeviceName}, GPU 시간 {FrameTimingManager.IsFeatureEnabled()}");
             if (what.Contains("hangar")) yield return Quietly("hangar", Hangar); if (what.Contains("fields")) { Menus.Close(); yield return Fields(); } if (what.Contains("camp")) yield return Quietly("camp", Camp); /* 전투가 끝나면 게임이 장면을 넘기므로 맨 뒤에 잰다 */ Done("정상", 0);
         }
@@ -155,7 +155,7 @@ namespace Ceasefire
         IEnumerator Battle()
         {
             var m = Mission05.I; var me = m.Player.Mech; var cam = CameraRig.I; var l = new List<Sample>(); var csv = new StringBuilder("time,ms,gpu,cpuMain,cpuRender,x,z,gc\n"); float t0 = Time.realtimeSinceStartup, heal = 0, shot = 5, skip = 0; int gc = GC.CollectionCount(0);
-            while (Mission05.I == m && m.Now != Mission05.Stage.Won && m.Now != Mission05.Stage.Lost && Time.realtimeSinceStartup - t0 < (Application.isEditor ? 8 : 40))
+            while (Mission05.I == m && !m.Over && Time.realtimeSinceStartup - t0 < (Application.isEditor ? 8 : 40))
             {
                 float t = Time.realtimeSinceStartup - t0; var foe = EnemyPilot.All.Where(e => !e.Mech.Stopped).OrderBy(e => Vector3.Distance(e.transform.position, me.transform.position)).FirstOrDefault(); if (t > heal) { heal = t + 1; me.Heal(9999, 9999); }
                 var s = new GameInput.State { Move = new Vector2(Mathf.Sin(t * 0.9f), 0.35f + 0.6f * Mathf.Sin(t * 0.37f)), Boost = Mathf.Sin(t * 0.5f) > 0.2f, Fire = Time.frameCount % 3 == 0 && me.Heat.CanFire, Vent = me.Heat.Ratio > 0.84f, Dash = Mathf.Repeat(t, 5) < 0.02f, Pod = Mathf.Repeat(t, 9) < 0.02f };

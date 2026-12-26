@@ -63,8 +63,8 @@ namespace Ceasefire
         /// <summary>10월에는 여기서 세 발이 났다. 이번에는 아무 일도 일어나지 않는다</summary>
         IEnumerator Listen()
         {
-            now = Stage.Listen; Sound.Ambience(null, 0); yield return new WaitForSeconds(Quietly); Sound.Ambience("wind_loop", 0.3f); var from = Child.position; float far = Vector3.Distance(from, Under), time = far / 1.3f; Child.rotation = Quaternion.LookRotation(Under - from); for (float t = 0; t < 1; t += Time.deltaTime / time) { Child.position = Vector3.Lerp(from, Under, t); Child.rotation = Quaternion.LookRotation(Under - from) * Quaternion.Euler(0, 0, Mathf.Sin(t * time * 6) * 3); yield return null; } Child.rotation = Quaternion.LookRotation(me.transform.position - Under);
-            yield return new WaitForSeconds(1.4f); yield return work.Blink(); yield return new WaitForSeconds(1.2f); Radio.Say("next", 3); while (Radio.Busy) yield return null; held = false;
+            now = Stage.Listen; Sound.Ambience(null, 0); yield return new WaitForSeconds(Quietly); Sound.Ambience("wind_loop", 0.3f); var from = Child.position; float far = Vector3.Distance(from, Under), time = far / 1.3f; Child.rotation = Quaternion.LookRotation(Under - from); for (float t = 0; t < 1; t += Time.deltaTime / time) { Child.position = Vector3.Lerp(from, Under, t); Child.rotation = Quaternion.LookRotation(Under - from); Crowd.Carry(Child, true, Time.deltaTime); yield return null; } Child.rotation = Quaternion.LookRotation(me.transform.position - Under);
+            for (float t = 0; t < 1.4f; t += Time.deltaTime) { Crowd.Carry(Child, false, Time.deltaTime); yield return null; } yield return work.Blink(); yield return new WaitForSeconds(0.6f); var flame = Child.GetChild(0).Find("Glass").gameObject; var shine = Child.GetComponentInChildren<Light>(); flame.SetActive(false); shine.enabled = false; yield return new WaitForSeconds(0.3f); flame.SetActive(true); shine.enabled = true; /* 작업등에 등불이 대답한다 */ yield return new WaitForSeconds(1.2f); Radio.Say("next", 3); while (Radio.Busy) yield return null; held = false;
         }
         IEnumerator Alley()
         {
@@ -91,7 +91,6 @@ namespace Ceasefire
         protected override void Update()
         {
             base.Update(); if (!me || !cam) return; var s = held || Talking || now == Stage.Done ? default : GameInput.Now; var basis = Quaternion.Euler(0, cam.Yaw, 0); me.Wish = basis * new Vector3(s.Move.x, 0, s.Move.y); if (!Talking) me.Facing = me.Wish.sqrMagnitude > 0.04f ? me.Wish.normalized : me.transform.forward; me.AimPoint = me.Center + me.transform.forward * 30;
-            if (People == null) return; for (int i = 0; i < People.Length; i++) if (People[i] && People[i] != Child) People[i].GetChild(0).localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 0.6f + i * 1.9f) * 0.8f);
         }
     }
 }

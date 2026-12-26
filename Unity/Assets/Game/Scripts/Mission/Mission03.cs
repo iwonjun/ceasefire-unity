@@ -11,7 +11,7 @@ namespace Ceasefire
     /// </summary>
     public sealed class Mission03 : Mission
     {
-        public Transform Scaffold, Crawler; // 철골(밑동이 축)과 기어 나오는 조종사
+        public Transform Scaffold, Crawler; // 철골(밑동이 축)과 기어 나오는 조종사의 손전등
         /// <summary>철골의 밑동, 그 아래에 누운 R-21, 카야가 받치는 자리</summary>
         public static readonly Vector3 Hinge = new Vector3(35, 12, 0), Down = new Vector3(30.4f, 12, 0.4f), Under = new Vector3(27.4f, 12, 0), Foot = new Vector3(0, 12, 1.5f); public const float Lean = 55;
         enum Stage { Climb, Tower, Hold, Lift, Rival, End }
@@ -73,7 +73,7 @@ namespace Ceasefire
             {
                 float dt = Time.deltaTime; bool on = GameInput.Now.Move.y > 0.3f; sag = Mathf.Clamp(sag + dt * (on ? -0.8f : 0.34f), 0, 1); if (on && sag < 0.5f) got += dt / 12; if (sag >= 1) { sag = 0.45f; me.Hurt(Zone.Core, new Damage { Amount = 30, Point = me.Center + Vector3.up, Dir = Vector3.left, Heavy = true }); Sound.At("part_break", me.Center, 0.8f); }
                 float shake = Mathf.Sin(Time.time * 29) * 0.3f + Mathf.Sin(Time.time * 11) * 0.4f; Scaffold.localRotation = Tilt(lean + sag * 5 + shake * (on ? 0.7f : 1.2f)); me.Warp(stand + Vector3.right * (shake * 0.02f - sag * 0.25f), Quaternion.Euler(0, 90, 0)); me.AimPoint = Hinge + Vector3.up * 5; strain.volume = (on ? 0.9f : 0.4f) * Settings.Effects; strain.pitch = 0.55f + 0.3f * sag; CameraRig.Shake(me.transform.position, 0.03f, 30);
-                if (got > 0.16f) { if (!Crawler.gameObject.activeSelf) Crawler.gameObject.SetActive(true); float k = Mathf.InverseLerp(0.16f, 1, got); Crawler.position = Vector3.Lerp(from, to, k); Crawler.rotation = Quaternion.LookRotation(to - from) * Quaternion.Euler(k < 0.93f ? 62 : 84, 0, 0); }
+                if (got > 0.16f) { if (!Crawler.gameObject.activeSelf) Crawler.gameObject.SetActive(true); float k = Mathf.InverseLerp(0.16f, 1, got); Crawler.position = Vector3.Lerp(from, to, k); Crawler.rotation = Quaternion.LookRotation(to - from) * Quaternion.Euler(0, k < 0.93f ? Mathf.Sin(got * 70) * 16 : 0, 0); }
                 if ((spark -= dt) < 0) { spark = on ? 0.12f : 0.3f; Fx.Impact(me.Center + new Vector3(0.9f, 1.3f, Random.Range(-1f, 1f)), Vector3.left, Fx.Style.Bullet); Fx.Dust(Hinge + new Vector3(-4, 5, Random.Range(-2f, 2f)), 1); } hud.Hint($"{GameInput.Key("move")} — 앞으로 계속 민다", 0.3f); hud.GoalSub($"조종사가 기어 나온다 · {Mathf.RoundToInt(got * 100)}%"); yield return null;
             }
             hud.Hint(""); hud.Goal("", ""); for (float t = 0; t < 1; t += Time.deltaTime / 3.4f) { Scaffold.localRotation = Tilt(Mathf.Lerp(lean, 79, t * t * (3 - 2 * t))); me.Warp(stand + Vector3.left * 5.5f * t, Quaternion.Euler(0, 90, 0)); strain.volume = 0.8f * (1 - t) * Settings.Effects; yield return null; } // 소리 나지 않게 내려놓는다
@@ -83,7 +83,7 @@ namespace Ceasefire
         // ------------------------------------------------------------ 정해진 패배
         IEnumerator Duel_()
         {
-            if (!saved) { wreck = Wreck(); Scaffold.localRotation = Tilt(79); Crawler.gameObject.SetActive(true); Crawler.SetPositionAndRotation(new Vector3(24.6f, 12.05f, 7.4f), Quaternion.Euler(84, 200, 0)); Hold(Under + Vector3.left * 5.5f, Quaternion.Euler(0, 270, 0)); cam.Snap(); }
+            if (!saved) { wreck = Wreck(); Scaffold.localRotation = Tilt(79); Crawler.gameObject.SetActive(true); Crawler.SetPositionAndRotation(new Vector3(24.6f, 12.05f, 7.4f), Quaternion.Euler(0, 200, 0)); Hold(Under + Vector3.left * 5.5f, Quaternion.Euler(0, 270, 0)); cam.Snap(); }
             now = Stage.Rival; ally.Active = false; ally.Follow = () => new Vector3(-3.5f, 12, -4); Radio.Mute("legLost"); Radio.Mute("lowHP"); rival = EnemyPilot.Spawn("R9", new Vector3(-24, 12.2f, 0), Quaternion.Euler(0, 90, 0), new Vector3(-10, 12, 0), true); rival.Active = false; Watch(rival); hud.Big("R-9", "추격중대장 빌마 라단", 3.4f); hud.Goal("버틴다", "이길 수 있는 상대가 아니다"); Radio.Say("rival", 4, 20); Player.Control = Player.CanFire = true; Sound.Music("music_duel", 0.7f); yield return new WaitForSeconds(4); rival.Active = true; float t0 = Time.time;
             while (Alive && Time.time < t0 + 80 && me.HP > me.MaxHP * 0.32f && !me.Kneeling && rival.Mech.HP > rival.Mech.MaxHP * 0.6f) { hud.GoalSub("붉은 선이 뻗으면 옆으로 비킨다"); if (Time.time > t0 + 22) Radio.Say("rivalLong", 3, 6); yield return null; } if (!Alive) yield break; now = Stage.End; Radio.Clear();
             var at = me.transform.position; if (at.y < 10) at = new Vector3(14, 12.05f, 0); var way = rival.transform.position - at; way.y = 0; way = way.sqrMagnitude > 1 ? way.normalized : Vector3.left; var side = Vector3.Cross(Vector3.up, way); rival.Yield(); yield return Show(new HangarStage.Shot(at + side * 9 + way * 2 + Vector3.up * 2.2f, at + way * 2.2f + Vector3.up * 2.4f, 52, side * -0.7f), Cut_(at, way));
