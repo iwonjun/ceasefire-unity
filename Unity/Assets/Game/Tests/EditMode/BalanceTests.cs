@@ -107,6 +107,11 @@ namespace Ceasefire.Tests
     }
     public sealed class AssetTests
     {
+        [Test] public void 화면과_대본의_모든_글자가_글꼴에_있다()
+        {
+            var miss = new System.Collections.Generic.HashSet<char>(); foreach (var f in new[] { Ui.Font, Ui.Heavy }) { Assert.IsNotNull(f); foreach (var t in Resources.LoadAll<TextAsset>("Data")) foreach (char c in t.text) if (c > ' ' && !f.HasCharacter(c)) miss.Add(c); foreach (char c in "→◀▶▲▼●○×·…—“”‘’「」％°") if (!f.HasCharacter(c)) miss.Add(c); }
+            Assert.AreEqual("", new string(miss.ToArray()));
+        }
         [Test] public void 기체에_필요한_관절과_총구가_있다()
         {
             foreach (var n in new[] { "RX02", "R21", "R22", "R24", "B1", "Walker_Old" })

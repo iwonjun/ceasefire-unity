@@ -10,8 +10,9 @@ namespace Ceasefire
     public static class Ui
     {
         public static readonly Color Ink = new Color(0.03f, 0.045f, 0.065f, 0.82f), Text = new Color(0.93f, 0.95f, 0.97f), Dim = new Color(0.66f, 0.71f, 0.76f), Teal = new Color(0.45f, 0.93f, 0.83f), Amber = new Color(1f, 0.74f, 0.32f), Red = new Color(1f, 0.36f, 0.32f), Line = new Color(1, 1, 1, 0.16f);
-        static Font font; static Sprite white, ring, arc, fade, dot;
-        public static Font Font => font ? font : font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Noto Sans KR", "Segoe UI" }, 32);
+        static Font font, heavy; static Sprite white, ring, arc, fade, dot;
+        /// <summary>게임에 넣은 글꼴(Noto Sans KR, SIL OFL 1.1). 컴퓨터에 깔린 글꼴에 기대지 않는다</summary>
+        public static Font Font => font ? font : font = Resources.Load<Font>("Fonts/NotoSansKR-Regular"); public static Font Heavy => heavy ? heavy : heavy = Resources.Load<Font>("Fonts/NotoSansKR-Bold");
 
         public static Sprite White => white ? white : white = Draw(4, 4, (x, y) => 1);
         /// <summary>안이 빈 얇은 원</summary>
@@ -44,7 +45,7 @@ namespace Ceasefire
         public static Image Panel(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color c, Sprite s = null) => Image(Box(parent, name, anchor, pos, size), c, s);
         public static Text Label(Transform parent, string text, int size, Color c, Vector2 anchor, Vector2 pos, Vector2 box, TextAnchor align = TextAnchor.UpperLeft, bool bold = false, bool shadow = true)
         {
-            var r = Box(parent, "Text", anchor, pos, box); var t = r.gameObject.AddComponent<Text>(); t.font = Font; t.fontSize = size; t.color = c; t.text = text; t.alignment = align; t.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal; t.raycastTarget = false; t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow; t.lineSpacing = 1.12f; t.supportRichText = true;
+            var r = Box(parent, "Text", anchor, pos, box); var t = r.gameObject.AddComponent<Text>(); t.font = bold ? Heavy : Font; t.fontSize = size; t.color = c; t.text = text; t.alignment = align; t.raycastTarget = false; t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow; t.lineSpacing = 1.03f; t.supportRichText = true;
             if (shadow) { var s = r.gameObject.AddComponent<Shadow>(); s.effectColor = new Color(0, 0, 0, 0.75f); s.effectDistance = new Vector2(1.5f, -1.5f); }
             return t;
         }
