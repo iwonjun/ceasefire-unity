@@ -37,8 +37,11 @@ namespace Ceasefire
             track = transform.position + transform.forward * 20; shotAt = Time.time + 1.2f; cannonAt = Time.time + 2.5f; missileAt = Time.time + 4.5f; bladeAt = Time.time + 1; lostSight = Time.time;
             Mech.Pose.OnStep = () => { Sound.At("step_" + UnityEngine.Random.Range(1, 4), transform.position, Silent > 0 ? 0.16f : 0.8f, Spec.Kind == "R22" ? 0.82f : 0); CameraRig.Shake(transform.position, 0.16f, 26); Fx.Step(Mech.Rig, 0.8f); }; Mech.Pose.OnLand = k => { Sound.At("land", transform.position, 0.8f); Fx.Slam(transform.position, 0.8f + k); CameraRig.Shake(transform.position, 0.3f, 35); }; Mech.OnBoost += () => { if (Silent <= 0) Sound.At("boost_start", Mech.Center, 0.6f); };
             Mech.OnHurt += (d, z, a) => { if (d.From && d.From.GetComponent<PlayerPilot>()) seeAt = Time.time; }; Mech.OnBreak += (z, d) => { if (act != Act.Move) End(0.7f); }; Mech.OnStop += _ => { tell.Clear(); if (glow) glow.enabled = false; };
+            if (spec.Kind == "R9") Mech.StunScale = Balance.Ram("Boss"); Mech.OnStun += Knocked;
             glow = new GameObject("Tell").AddComponent<Light>(); glow.type = LightType.Point; glow.range = 7; glow.color = Settings.Enemy; glow.intensity = 0; glow.transform.SetParent(transform, false);
         }
+        // 들이받히면 하던 공격이 끊긴다. R-9는 공격하던 중이었으면 겹판이 바로 열린다
+        void Knocked() { salvo = 0; End(0.5f); if (Spec.Kind == "R9" && Dueling) { salvo = 0; Expose(); } }
         void OnEnable() => All.Add(this);
         void OnDisable() { All.Remove(this); tell.Clear(); if (bar) Destroy(bar); }
 
@@ -80,6 +83,7 @@ namespace Ceasefire
             float dt = Time.deltaTime; if (dt <= 0 || Mech.Stopped) return;
             if (Silent > 0 && Rain.On && (drip -= dt) < 0) { drip = 0.05f; Fx.Splash(Mech.Center + new Vector3(UnityEngine.Random.Range(-1.3f, 1.3f), UnityEngine.Random.Range(0.6f, 2.1f), UnityEngine.Random.Range(-0.9f, 0.9f)), 2); } // 소리 대신 빗물이 튄다
             if (!Active) { Mech.Wish = Vector3.zero; Mech.WantBoost = false; return; }
+            if (Mech.Stunned) { Mech.Wish = Vector3.zero; Mech.WantBoost = false; Mech.Pose.Aiming = false; track = Mech.Center + transform.forward * 20; Mech.AimPoint = Mech.Center + transform.forward * 6 + Vector3.down * 4; if (glow.intensity > 0) glow.intensity = 0; return; }
             if (Leave is Vector3 home) { if (act != Act.Move) End(0); Mech.Pose.Aiming = false; Mech.WantBoost = false; Mech.Wish = Flat(home - transform.position).magnitude > 3 ? Slip(path.Direction(transform.position, home, out _)) : Vector3.zero; if (Mech.Wish.sqrMagnitude > 0.01f) { Mech.Facing = Mech.Wish; Mech.AimPoint = Mech.Center + Mech.Wish * 30; } return; }
             var aim = TargetPoint(out var target); var to = (target || !ward ? aim : ward.Touch(Mech.Center)) - Mech.Center; float distance = new Vector2(to.x, to.z).magnitude;
             sees = !Physics.Linecast(Mech.Center + Vector3.up * 0.8f, aim, out var block, Layers.WorldMask); if (!sees) { var w = block.collider.GetComponentInParent<Ward>(); sees = w && (!target || w is Generator); } if (sees) lostSight = Time.time; // 사람이 탄 버스 너머로는 쏘지 않는다

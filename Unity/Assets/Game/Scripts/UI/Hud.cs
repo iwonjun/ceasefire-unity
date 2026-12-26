@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,7 +15,7 @@ namespace Ceasefire
         Image goalBack, callBack, heat, heatLine, en, hp, dash, hurtShade, repairShade; Text heatText, hpText, enText, goal, goalSub, ammo, hint, big, bigSub, warn, call, radioName, radioText, focusText; RectTransform radioBox, warnArrow; RawImage radioFace; Text radioMark; Image radioTint; CanvasGroup radioGroup, bigGroup, hintGroup;
         readonly Dictionary<Zone, Image> parts = new Dictionary<Zone, Image>(); readonly List<(Text name, Text key, Image bar, System.Func<float> ready, System.Func<bool> lost)> weapons = new List<(Text, Text, Image, System.Func<float>, System.Func<bool>)>();
         sealed class Mark { public RectTransform Box; public Image Frame, Hp; public Text Name; public Image[] Pips; public RectTransform Arrow; public Image Tri; public Vector2 At; public float Far, Lift; } readonly List<Mark> marks = new List<Mark>(); readonly List<(Image i, float until, Vector3 from)> hits = new List<(Image, float, Vector3)>();
-        Image[] hitMarks; float hitUntil; bool hitBreak; float bigUntil, hintUntil; PlayerPilot player; RectTransform cross; public bool Hidden;
+        Image[] ticks, shades = new Image[4]; Text sightText; float struckUntil, struckAt; int struck; Image[] hitMarks; float hitUntil; bool hitBreak; float bigUntil, hintUntil; PlayerPilot player; RectTransform cross; public bool Hidden;
 
         bool plain, b1; RectTransform war;
         /// <param name="plain">싸움이 없는 미션. 조준점, 열, 기체 상태, 무기를 그리지 않는다</param>
@@ -26,7 +27,8 @@ namespace Ceasefire
             hurtShade = Ui.Image(Ui.Fill(Ui.Box(root, "Hurt", C, Vector2.zero, Vector2.zero)), new Color(0.7f, 0.05f, 0.03f, 0), null); repairShade = Ui.Panel(root, "Repair", new Vector2(0.5f, 0), Vector2.zero, new Vector2(4000, 170), new Color(0.2f, 0.9f, 0.7f, 0), Ui.Fade);
             // 조준점과 열
             cross = Ui.Box(root, "Cross", C, Vector2.zero, new Vector2(10, 10)); Ui.Panel(cross, "Dot", C, Vector2.zero, new Vector2(5, 5), Color.white, Ui.Dot);
-            foreach (var d in new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right }) Ui.Panel(cross, "Tick", C, d * 21, d.x == 0 ? new Vector2(2, 11) : new Vector2(11, 2), new Color(1, 1, 1, 0.85f));
+            ticks = new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right }.Select(d => Ui.Panel(cross, "Tick", C, d * 21, d.x == 0 ? new Vector2(2, 11) : new Vector2(11, 2), new Color(1, 1, 1, 0.85f))).ToArray();
+            for (int i = 0; i < 4; i++) { var edge = (Vector2)(Quaternion.Euler(0, 0, 90 * i) * Vector2.down) / 2 + C; shades[i] = Ui.Panel(root, "Scope", edge, Vector2.zero, new Vector2(4000, i % 2 == 0 ? 330 : 520), Color.clear, Ui.Fade); shades[i].rectTransform.pivot = new Vector2(0.5f, 0); shades[i].rectTransform.localRotation = Quaternion.Euler(0, 0, 90 * i); shades[i].transform.SetAsFirstSibling(); } sightText = Ui.Label(root, "", 16, Bright, C, new Vector2(0, -60), new Vector2(240, 26), TextAnchor.MiddleCenter, true);
             hitMarks = new Image[4]; for (int i = 0; i < 4; i++) { hitMarks[i] = Ui.Panel(cross, "Hit", C, Quaternion.Euler(0, 0, 45 + 90 * i) * Vector2.right * 21, new Vector2(15, 3), Color.white); hitMarks[i].rectTransform.localRotation = Quaternion.Euler(0, 0, 45 + 90 * i); hitMarks[i].enabled = false; }
             var ringBox = new Vector2(190, 190); Arc(root, new Color(0, 0, 0, 0.5f), 0.32f, 58, ringBox); heat = Arc(root, Ui.Teal, 0.32f, 58, ringBox); heatLine = Arc(root, Ui.Amber, 0.006f, 58 - 0.32f * 360 * 0.7f, new Vector2(204, 204)); heatLine.enabled = !b1; // B1은 열 대신 탄창을 그린다
             heatText = Ui.Label(root, "0", 25, Ui.Text, C, new Vector2(150, -2), new Vector2(110, 34), TextAnchor.MiddleLeft, true); Ui.Label(root, b1 ? "탄" : "열 %", 16, Ui.Dim, C, new Vector2(150, -26), new Vector2(110, 22), TextAnchor.MiddleLeft);
@@ -75,6 +77,15 @@ namespace Ceasefire
         public void Hint(string text, float time = 6) { hint.text = text; hintUntil = text == "" ? 0 : Time.time + time; }
         /// <param name="weak">방열판이 열린 순간을 맞혔다</param>
         public void Hit(bool broke, bool weak = false) { hitUntil = Time.time + (broke ? 0.32f : weak ? 0.24f : 0.14f); hitBreak = broke || weak; }
+        /// <summary>내가 맞혔다. 머리는 노랗게, 멈추게 한 한 발은 붉고 크게 표시한다</summary>
+        public void Struck(bool down, bool head) { int k = down ? 2 : head ? 1 : 0; if (Time.time < struckUntil && struck > k) return; struck = k; struckAt = Time.time; struckUntil = Time.time + (down ? 0.5f : head ? 0.26f : 0.16f); }
+        // 조준점은 지금 탄이 퍼지는 만큼 벌어진다. 정조준이면 둘레가 어두워지고 거리와 배율이 보인다
+        void Sight()
+        {
+            float s = player.Sights, open = Mathf.Tan(player.Spread * Mathf.Deg2Rad) / Mathf.Tan(CameraRig.I.Cam.fieldOfView / 2 * Mathf.Deg2Rad) * area.rect.height / 2; open = Mathf.Clamp(open, 0, 150) + Mathf.Lerp(12, 7, s);
+            for (int i = 0; i < 4; i++) { var r = ticks[i].rectTransform; var d = r.anchoredPosition.normalized; r.anchoredPosition = d * Mathf.Lerp(r.anchoredPosition.magnitude, open + 5, 1 - Mathf.Exp(-26 * Time.deltaTime)); shades[i].color = new Color(0, 0, 0, 0.6f * s); }
+            sightText.text = s > 0.5f ? $"{Vector3.Distance(CameraRig.I.AimPoint, player.Mech.Center):0}m · {CameraRig.I.Zoom:0.0}×" : "";
+        }
         public void HurtFrom(Vector3 from)
         {
             var b = Ui.Box(canvas.transform, "From", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(430, 430)); var i = Ui.Panel(b, "A", new Vector2(0.5f, 1), Vector2.zero, new Vector2(110, 7), Ui.Red); hits.Add((i, Time.time + 0.9f, from));
@@ -99,7 +110,7 @@ namespace Ceasefire
                 if (i == guard.Count) guard.Add(Guard(-42 - i * 70)); var w = Wards[i]; var g = guard[i]; bool hit = t - w.LastHurt < 0.8f; g.text.text = $"{w.Label} {Mathf.CeilToInt(w.Ratio * 100)}%"; g.text.color = hit ? Ui.Red : Ui.Text; g.bar.fillAmount = w.Ratio; g.bar.color = t - w.LastHurt < 0.4f || w.Ratio <= 0.5f ? Ui.Red : Ui.Amber;
             }
             // 명중, 경고
-            for (int i = 0; i < 4; i++) { hitMarks[i].enabled = t < hitUntil; hitMarks[i].color = hitBreak ? Ui.Amber : Color.white; }
+            Sight(); { bool hot = t < struckUntil; float grow = hot ? Mathf.Lerp(1.5f, 1, (t - struckAt) / 0.09f) * (struck == 2 ? 1.6f : struck == 1 ? 1.2f : 1) : 1; for (int i = 0; i < 4; i++) { hitMarks[i].enabled = hot || t < hitUntil; hitMarks[i].color = hot && struck == 2 ? Ui.Red : hot && struck == 1 || hitBreak && t < hitUntil ? Ui.Amber : Color.white; hitMarks[i].rectTransform.anchoredPosition = Quaternion.Euler(0, 0, 45 + 90 * i) * Vector2.right * 21 * grow; hitMarks[i].rectTransform.sizeDelta = new Vector2(15 * grow, struck == 2 && hot ? 4 : 3); } }
             bool alarm = player.LockWarning; warn.text = alarm ? "조준당함" : h.Overheated ? $"과열 — {GameInput.Key("vent")} 방열" : ""; warnArrow.gameObject.SetActive(alarm); if (alarm) warnArrow.localRotation = Quaternion.Euler(0, 0, -Bearing(player.WarnFrom));
             var alarms = Alarms.I; call.text = alarms ? alarms.Caption : ""; call.color = alarms && alarms.Grave ? Ui.Red : Ui.Amber; callBack.enabled = call.text != ""; callBack.rectTransform.sizeDelta = new Vector2(call.preferredWidth + 36, 36); // 기체가 읽어 주는 경보를 글로도 보여 준다
             hurtShade.color = new Color(0.65f, 0.04f, 0.03f, Mathf.Clamp01(1 - (t - m.LastHurt) * 2.4f) * 0.16f + (m.HP < m.MaxHP * 0.25f ? 0.05f + 0.03f * Mathf.Sin(t * 5) : 0)); repairShade.color = new Color(0.2f, 0.9f, 0.7f, Mathf.MoveTowards(repairShade.color.a, player.InRepair ? 0.16f : 0, Time.deltaTime));
@@ -137,7 +148,7 @@ namespace Ceasefire
             {
                 if (n == marks.Count) marks.Add(NewMark()); var k = marks[n++]; var v = cam.WorldToViewportPoint(mech.Center + Vector3.up * 3.2f); bool seen = v.z > 0 && v.x > 0.02f && v.x < 0.98f && v.y > 0.04f && v.y < 0.97f; k.Box.gameObject.SetActive(seen); k.Arrow.gameObject.SetActive(!seen); var c = Settings.Enemy;
                 if (!seen) { float b = Bearing(mech.transform.position); k.Arrow.localRotation = Quaternion.Euler(0, 0, -b); k.Tri.color = Ui.Alpha(c, 0.8f); continue; }
-                var size = area.rect.size; k.At = new Vector2((v.x - 0.5f) * size.x, (v.y - 0.5f) * size.y); float d = k.Far = Vector3.Distance(mech.transform.position, player.transform.position); onScreen.Add(k); k.Name.text = CameraRig.I.AimAt && CameraRig.I.AimAt.Owner == mech ? $"{title}  {d:0}m" : $"{d:0}m"; k.Name.color = AllyPilot.I && AllyPilot.I.FocusOn == mech ? Ui.Teal : Ui.Text; k.Hp.fillAmount = life; k.Hp.color = c; if (mech.VentWeak > 0 && mech.Heat.Venting) { k.Name.text = $"방열 중  {d:0}m"; k.Name.color = Ui.Amber; }
+                var size = area.rect.size; k.At = new Vector2((v.x - 0.5f) * size.x, (v.y - 0.5f) * size.y); float d = k.Far = Vector3.Distance(mech.transform.position, player.transform.position); onScreen.Add(k); k.Name.text = CameraRig.I.AimAt && CameraRig.I.AimAt.Owner == mech ? $"{title}  {d:0}m" : $"{d:0}m"; k.Name.color = AllyPilot.I && AllyPilot.I.FocusOn == mech ? Ui.Teal : Ui.Text; k.Hp.fillAmount = life; k.Hp.color = c; if (mech.VentWeak > 0 && mech.Heat.Venting) { k.Name.text = $"방열 중  {d:0}m"; k.Name.color = Ui.Amber; } if (mech.Stunned) { k.Name.text = $"스턴  {d:0}m"; k.Name.color = Ui.Amber; }
                 Zone[] z = { Zone.Head, Zone.ArmL, Zone.ArmR, Zone.Legs }; for (int i = 0; i < 4; i++) k.Pips[i].color = mech.Broken(z[i]) ? new Color(0.25f, 0.25f, 0.28f, 0.9f) : Color.Lerp(Ui.Red, Color.white, mech.PartRatio(z[i]));
             }
             // 겹치면 먼 적의 표시를 위로 쌓는다

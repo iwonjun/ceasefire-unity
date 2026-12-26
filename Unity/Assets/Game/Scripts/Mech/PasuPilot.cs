@@ -26,7 +26,7 @@ namespace Ceasefire
         public static PasuPilot Begin(PasuWatch watch, Material red, Vector3 post, bool last)
         {
             var g = watch.gameObject; g.SetActive(true); g.GetComponent<CharacterController>().enabled = true; var p = g.AddComponent<PasuPilot>(); p.Watch = watch; watch.Driven = true; p.Post = post; p.Last = last; p.Mech = g.AddComponent<Mech>(); var m = p.Mech;
-            m.Setup("파수", true, Body, new Dictionary<string, float> { ["Head"] = V("Dome") / Body, ["ArmL"] = V("Arm") / Body, ["ArmR"] = V("Arm") / Body, ["Legs"] = V("Legs") / Body }); m.WalkSpeed = V("Walk"); m.TurnRate = 75; m.TurnTime = 0.3f; if (last) m.TakenScale = 0; p.core = p.coreMax = (float)Balance.Pasu["Core"][Settings.DifficultyIndex]; p.track = m.Center + g.transform.forward * 30;
+            m.Setup("파수", true, Body, new Dictionary<string, float> { ["Head"] = V("Dome") / Body, ["ArmL"] = V("Arm") / Body, ["ArmR"] = V("Arm") / Body, ["Legs"] = V("Legs") / Body }); m.WalkSpeed = V("Walk"); m.TurnRate = 75; m.TurnTime = 0.3f; if (last) { m.TakenScale = 0; m.Steady = true; } p.core = p.coreMax = (float)Balance.Pasu["Core"][Settings.DifficultyIndex]; p.track = m.Center + g.transform.forward * 30;
             m.Pose.OnStep = () => { Sound.At("step_" + UnityEngine.Random.Range(1, 4), g.transform.position, 0.8f); Fx.Step(m.Rig, 0.8f); };
             m.OnHurt += (d, z, a) => { if (z != Zone.Core || p.Friend || a <= 0 || !d.From || d.From.Hostile) return; p.core = Mathf.Max(0, p.core - a); p.OnPilotHurt?.Invoke(); if (p.core <= 0) p.OnPilotLost?.Invoke(); };
             m.OnBreak += (z, d) => { if (z == Zone.Head || z == Zone.ArmR) m.Stop(d); }; m.OnStop += d => { p.tell.Clear(); watch.Sleep(); p.OnPeople = false; p.OnEnd?.Invoke(p); };
@@ -42,6 +42,7 @@ namespace Ceasefire
         void Update()
         {
             float dt = Time.deltaTime; if (dt <= 0 || Friend || Mech.Stopped) return; Mech.Wish = Vector3.zero; var player = PlayerPilot.I;
+            if (Mech.Stunned) { progress = 0; left = 0; OnPeople = false; tell.HideLine(); Mech.Pose.Aiming = false; track = Mech.Center + transform.forward * 20; return; } // 들이받히면 조준을 처음부터 다시 한다
             if (left > 0) { Burst(); return; }
             var to = Post - transform.position; to.y = 0; bool far = to.magnitude > 1.5f && !Mech.Kneeling; if (far) Mech.Wish = path.Direction(transform.position, Post, out _);
             var pick = Choose?.Invoke(this);

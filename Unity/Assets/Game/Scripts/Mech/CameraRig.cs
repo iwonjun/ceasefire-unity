@@ -8,8 +8,10 @@ namespace Ceasefire
         public static CameraRig I { get; private set; }
         public Mech Target; public float Yaw, Pitch = -4; public Camera Cam { get; private set; }
         public Vector3 AimPoint { get; private set; } public HitArea AimAt { get; private set; }
-        static readonly Vector3 Offset = new Vector3(3.2f, 1.6f, -10.6f); const float Focus = 3.0f, Fov = 57, BoostFov = 66;
+        static readonly Vector3 Offset = new Vector3(3.2f, 1.6f, -10.6f); const float Focus = 3.0f, BoostFov = 66; public const float Fov = 57;
         float fov = Fov, kick, distance = 10.6f, dashKick, dip, dipSpeed, push, pushSpeed; Vector3 focus; float trauma;
+        /// <summary>정조준의 배율. 휠로 두 단계를 고른다</summary>
+        public float Zoom => far ? Balance.Gun("ZoomFar") : Balance.Gun("Zoom"); bool far, tight; float climb, sway, climbAt; float Sights => PlayerPilot.I && PlayerPilot.I.Mech == Target ? PlayerPilot.I.Sights : 0; float Calm => Mathf.Lerp(1, 0.4f / (far ? 1.7f : 1), Sights);
 
         void Awake() { I = this; Cam = GetComponent<Camera>(); }
         void OnDestroy() { if (I == this) I = null; }
@@ -25,6 +27,8 @@ namespace Ceasefire
         public void Dip(float meters) => dipSpeed -= meters * 30 * Settings.Shake;
         public void Push(float meters) => pushSpeed -= meters * 34 * Settings.Shake;
         public void Kick(float up) => kick += up;
+        /// <summary>쏠수록 총구가 들린다. 마우스를 내려 누르거나 쏘기를 멈추면 돌아온다</summary>
+        public void Climb(float up, float side) { climb = Mathf.Min(climb + up, 5); sway += side; climbAt = Time.time + 0.22f; }
         public void DashKick() => dashKick = Balance.DashFov * 0.55f;
         public void Snap() { if (Target) { focus = Target.transform.position + Vector3.up * Focus; distance = -Offset.z; Place(0); } }
 
@@ -35,7 +39,8 @@ namespace Ceasefire
             if (dt > 0)
             {
                 var input = GameInput.Now; float slow = Cam.fieldOfView / Fov;
-                Yaw += input.Look.x * slow * Assist(input); Pitch = Mathf.Clamp(Pitch + input.Look.y * slow, -48, 58);
+                Yaw += input.Look.x * slow * Assist(input); float down = input.Look.y * slow; if (down < 0 && climb > 0) { float took = Mathf.Min(climb, -down); climb -= took; down += took; } Pitch = Mathf.Clamp(Pitch + down, -48, 58);
+                if (Mathf.Abs(input.Zoom) > 0.01f && Sights > 0.3f && far != input.Zoom > 0) { far = input.Zoom > 0; Sound.Ui("ui_move", 0.7f); } if (Time.time > climbAt) { climb = Mathf.Lerp(climb, 0, 1 - Mathf.Exp(-7 * dt)); sway = Mathf.Lerp(sway, 0, 1 - Mathf.Exp(-7 * dt)); }
                 kick = Mathf.Lerp(kick, 0, 1 - Mathf.Exp(-6 * dt)); dashKick = Mathf.MoveTowards(dashKick, 0, 15 * dt);
                 // 카메라가 한 박자 늦게 따라가서, 기체가 붙을 때는 앞서 나가고 멈출 때는 다가온다
                 var to = Target.transform.position + Vector3.up * Focus; focus = Vector3.Lerp(focus, to, 1 - Mathf.Exp(-7.5f * dt));
@@ -82,17 +87,18 @@ namespace Ceasefire
         static Vector3 Slide(Vector3 from, Vector3 to) { var d = to - from; float n = d.magnitude; return n > 0.001f && Physics.SphereCast(from, 0.95f, d / n, out var h, n, Layers.WorldMask) ? from + d / n * h.distance : to; }
         void Place(float dt)
         {
-            var look = Quaternion.Euler(-Pitch - kick, Yaw, 0); var side = Fit(Target.transform.position + Vector3.up * Focus, focus, look, out float want);
-            distance = want < distance ? want : Mathf.Lerp(distance, want, 1 - Mathf.Exp(-6 * Mathf.Max(dt, 0.0001f)));
-            transform.SetPositionAndRotation(side + look * Vector3.back * Mathf.Max(Mathf.Min(1, distance), distance - push) + Vector3.up * Mathf.Clamp(dip, -0.9f, 0.5f), look);
-            float gap = Vector3.Distance(transform.position, Target.transform.position + Vector3.up * Focus); Veil(gap < (veiled != null ? 2.4f : 2f));
-            float shake = trauma * trauma * Settings.Shake;
+            var look = Quaternion.Euler(-Pitch - kick - climb, Yaw + sway, 0); var side = Fit(Target.transform.position + Vector3.up * Focus, focus, look, out float want); float sights = Sights; want = Mathf.Min(want, Mathf.Lerp(-Offset.z, Balance.Gun("Near"), sights));
+            var aside = side - Target.transform.position; aside.y = 0; tight = sights > 0.4f && aside.magnitude < (tight ? 2.8f : 2.5f); if (tight) want = Mathf.Min(want, 0.6f); // 벽에 붙어 카메라가 안쪽으로 밀리면 내 어깨가 조준점을 가린다. 앞으로 나와 겨눈다
+            distance = want < distance ? want : Mathf.Lerp(distance, want, 1 - Mathf.Exp(-(sights > 0.02f ? 14 : 6) * Mathf.Max(dt, 0.0001f)));
+            transform.SetPositionAndRotation(side + look * Vector3.back * Mathf.Max(Mathf.Min(1, distance), distance - push * Calm) + Vector3.up * (Mathf.Clamp(dip, -0.9f, 0.5f) * Calm), look);
+            float gap = Vector3.Distance(transform.position, Target.transform.position + Vector3.up * Focus); Veil(tight || gap < (veiled != null ? 2.4f : 2f));
+            float shake = trauma * trauma * Settings.Shake * Calm;
             if (shake > 0)
             {
                 float t = Time.time * 15; transform.position += look * new Vector3(Mathf.PerlinNoise(t, 0) - 0.5f, Mathf.PerlinNoise(0, t) - 0.5f, 0) * (shake * 1.1f);
                 transform.rotation = look * Quaternion.Euler((Mathf.PerlinNoise(t, 9) - 0.5f) * 3.4f * shake, 0, (Mathf.PerlinNoise(9, t) - 0.5f) * 4.5f * shake);
             }
-            fov = Mathf.Lerp(fov, Target.Boosting ? BoostFov : Fov, 1 - Mathf.Exp(-3.2f * Mathf.Max(dt, 0.0001f))); Cam.fieldOfView = fov + dashKick;
+            float to = Target.Boosting ? BoostFov : Fov; if (sights > 0) to = Mathf.Lerp(to, 2 * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(Fov / 2 * Mathf.Deg2Rad) / Zoom), sights); fov = Mathf.Lerp(fov, to, 1 - Mathf.Exp(-(sights > 0 || fov < Fov - 1 ? 16 : 3.2f) * Mathf.Max(dt, 0.0001f))); Cam.fieldOfView = fov + dashKick;
 
             // 조준점: 카메라에서 기체 앞쪽부터 찾는다
             float skip = distance + 1.5f; var from = transform.position + look * Vector3.forward * skip; AimAt = null;

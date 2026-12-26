@@ -86,6 +86,12 @@ MonoBehaviour:
     Asset: {fileID: 8300000, guid: a099b47e94a19e14dbd342e19f3c61a5, type: 3}
   - Name: hangar_loop
     Asset: {fileID: 8300000, guid: f72bc5cf75c16de46b63fd638ebe5f68, type: 3}
+  - Name: hit_down
+    Asset: {fileID: 8300000, guid: 553113b1e15c15948af057a6c07bd67d, type: 3}
+  - Name: hit_head
+    Asset: {fileID: 8300000, guid: 326817eb64474ed4b8cb8ce57610df25, type: 3}
+  - Name: hit_tick
+    Asset: {fileID: 8300000, guid: 712f37bc7ea9174489fe8553fca15ad1, type: 3}
   - Name: hum_loop
     Asset: {fileID: 8300000, guid: 53eff9661916e184cbd191de81ca9587, type: 3}
   - Name: hum_song_1
@@ -136,6 +142,8 @@ MonoBehaviour:
     Asset: {fileID: 8300000, guid: c14c4b4a579b84545b1c3f0fb852280c, type: 3}
   - Name: rain_loop
     Asset: {fileID: 8300000, guid: b7c77d6e1658c2e4fb20b730e58c951c, type: 3}
+  - Name: ram_hit
+    Asset: {fileID: 8300000, guid: 4be586b411bb1c547b126a67eb64bc18, type: 3}
   - Name: ready
     Asset: {fileID: 8300000, guid: 07c06de3de55e5746b4f20102ecfa322, type: 3}
   - Name: relay
@@ -160,6 +168,8 @@ MonoBehaviour:
     Asset: {fileID: 8300000, guid: 7c52daf5d949e1041a8e1c10c6c82214, type: 3}
   - Name: step_3
     Asset: {fileID: 8300000, guid: eaf6c923974e2d043b6d9165b8e3f7c4, type: 3}
+  - Name: stun
+    Asset: {fileID: 8300000, guid: 6cbedb909de308d40825d2d99557b7ba, type: 3}
   - Name: text
     Asset: {fileID: 8300000, guid: aac88c0f967a6fe45aa627e4fcb0465d, type: 3}
   - Name: tone_aim

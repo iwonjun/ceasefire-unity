@@ -89,6 +89,13 @@ namespace Ceasefire
             Emit(I.sparks, 46, at, Vector3.up, 24, 1.5f, new Color(2f, 1.5f, 0.8f)); Emit(I.chips, 16, at, Vector3.up, 9, 1.2f, new Color(0.5f, 0.52f, 0.56f)); Emit(I.fire, 7, at, Vector3.up, 4, 1.2f, new Color(1.8f, 0.9f, 0.4f), 0.8f); Emit(I.smoke, 9, at, Vector3.up, 3, 1, new Color(0.28f, 0.28f, 0.3f, 0.6f));
             Light(at, new Color(1f, 0.7f, 0.4f), 420, 20, 0.25f); CameraRig.Shake(at, 0.5f, 45);
         }
+        /// <summary>들이받힌 기체에서 튀는 전기</summary>
+        public static void Jolt(Vector3 at) { Emit(I.sparks, 7, at, Vector3.up * 0.3f, 13, 1.6f, new Color(0.7f, 1.4f, 2.4f), 0.75f); Light(at, new Color(0.5f, 0.8f, 1f), 110, 11, 0.09f); }
+        /// <summary>쇳덩이끼리 부딪쳤다</summary>
+        public static void Ram(Vector3 at, Vector3 dir)
+        {
+            Emit(I.sparks, 44, at, dir * 0.5f + Vector3.up * 0.4f, 23, 1.3f, new Color(2.2f, 1.5f, 0.7f)); Emit(I.chips, 14, at, dir + Vector3.up * 0.5f, 11, 1, new Color(0.5f, 0.52f, 0.56f)); Emit(I.smoke, 10, at, Vector3.up * 0.4f, 6, 1.4f, new Color(0.5f, 0.52f, 0.56f, 0.4f), 1.2f, 0.6f); Light(at, new Color(1f, 0.75f, 0.45f), 200, 18, 0.14f); CameraRig.Shake(at, 0.45f, 40);
+        }
         public static void Dash(Mech m, Vector3 dir)
         {
             var back = m.Rig["Back"] ? m.Rig["Back"].position : m.Center; Emit(I.fire, 16, back, -dir, 18, 0.3f, new Color(0.5f, 1.2f, 2f), 0.85f, 0.5f); Emit(I.smoke, 11, m.transform.position + Vector3.up * 0.4f, -dir, 9, 0.6f, new Color(0.55f, 0.58f, 0.62f, 0.34f), 1.1f, 0.6f); Emit(I.sparks, 12, m.transform.position + Vector3.up * 0.2f, -dir, 14, 0.4f, new Color(1.6f, 1.1f, 0.6f), 0.8f, 0.5f);

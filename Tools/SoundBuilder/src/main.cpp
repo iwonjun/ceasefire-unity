@@ -70,6 +70,12 @@ int main(int argc,char** argv){
     { Osc a,b; Noise n(38); Band f; save(out,"generator_loop",loop(make(3.0,[&](double t){ double p=std::pow(std::max(0.0,std::sin(TAU*13*t)),3); return a.sin(52)*0.8+b.saw(104)*0.12+f(n(),120,900)*(0.25+0.6*p); }),0.4),0.6,false); }
     { Noise n(39),m(40); Band f; Low l,s; save(out,"rain_loop",loop(make(8.0,[&](double t){ double drop=m(); drop=std::abs(drop)>0.9985?drop:0; return f(n(),1300,9000)*(0.42+0.05*std::sin(TAU*0.25*t))+l(n(),240)*0.35+s(drop,5200)*4; }),1.0),0.5,false); }
     { Noise n(41); Low l; Osc a,b; save(out,"hangar_loop",loop(make(8.0,[&](double t){ return l(n(),210)*1.4+a.sin(60)*0.11+b.sin(119.3)*0.05*(1+std::sin(TAU*0.25*t)); }),1.0),0.4,false); }
+    // 돌진과 명중: 쇳덩이가 부딪는 소리, 전기가 튀는 소리, 맞힌 것을 알리는 짧은 소리 셋
+    { Noise n(61); Band f; Low l; save(out,"ram_hit",tail(make(1.0,[&](double t){ double v=l(n(),200)*dec(t,7)*6.5+std::sin(TAU*(70*dec(t,6)+30)*t)*dec(t,6)*2.2+f(n(),600,4200)*dec(t,18)*1.5; for(int i=0;i<5;i++) v+=std::sin(TAU*(163+91*i+7*i*i)*t)*dec(t,9+2*i)*0.4; return v; }),1.4,0.36,1900,210)); }
+    { Noise n(62),m(63); Band f; Osc a; save(out,"stun",make(1.5,[&](double t){ double z=std::pow(std::max(0.0,std::sin(TAU*(9+4*std::sin(TAU*1.3*t))*t)),4); return (f(n(),1600,7600)*0.9+a.saw(118)*0.35)*(z+0.25*dec(t,9))*dec(t,2.1)+f(m(),2200,6000)*dec(t,30)*0.4; }),0.6); }
+    { Noise n(64); Band f; Osc a; save(out,"hit_tick",make(0.09,[&](double t){ return f(n(),1500,6200)*dec(t,85)*1.2+a.sin(1150)*dec(t,60)*0.55; }),0.5); }
+    { Noise n(65); Band f; Osc a,b; save(out,"hit_head",make(0.26,[&](double t){ return f(n(),2200,8200)*dec(t,70)+a.sin(1760)*dec(t,20)*0.7+b.sin(2637)*dec(t,26)*0.4; }),0.55); }
+    { Noise n(66); Low l; Osc a,b; save(out,"hit_down",make(0.5,[&](double t){ double u=t-0.08; return l(n(),420)*dec(t,20)*3+a.sin(587)*dec(t,16)*0.6+(u>0?b.sin(392)*dec(u,9)*0.9:0); }),0.6); }
     { Osc a; save(out,"ui_move",make(0.06,[&](double t){ return a.sin(620)*dec(t,60); }),0.3); }
     { Osc a,b; save(out,"ui_ok",make(0.2,[&](double t){ return a.sin(t<0.06?660:990)*dec(t,16)+b.sin(1980)*dec(t,40)*0.2; }),0.4); }
     { Osc a; save(out,"text",make(0.028,[&](double t){ return a.sin(480)*dec(t,130); }),0.18); }

@@ -44,7 +44,7 @@ namespace Ceasefire
             Task(Stage.Move, "노란 표시까지 걷는다", "", marks.One("move").At, "여기까지", "move"); while (!Near(4.5f)) { hud.Hint($"{GameInput.Key("move")} 걷기 · {GameInput.Key("look")} 둘러보기", 0.4f); yield return null; }
             Task(Stage.Boost, "흰 선까지 부스트로 간다", "파란 막대가 전기다", marks.One("boost").At, "흰 선", "boost"); while (!Near(6)) { hud.Hint($"{GameInput.Key("dash")} 누르고 있으면 부스트, 짧게 누르면 대시", 0.4f); yield return null; }
             Player.CanFire = true; foreach (var b in Boards) b.gameObject.SetActive(true); int shots = 0, loads = 0; Player.OnShot += (p, k) => shots++; Player.OnReload += () => loads++; Task(Stage.Target, "표적 셋을 쏜다", "", marks.One("boost").At + new Vector3(0, 0, 4), null, "target"); hud.Point(null, "");
-            while (Next) { int left = Boards.Count(b => !b.Destroyed); hud.Goal("표적 셋을 쏜다", $"남은 표적 {left}"); if (left < 3) Radio.Say("hit", 2, 20); hud.Hint($"{GameInput.Key("fire")} 저격총 — 가운데 점을 표적에 맞춘다", 0.4f); yield return null; }
+            while (Next) { int left = Boards.Count(b => !b.Destroyed); hud.Goal("표적 셋을 쏜다", $"남은 표적 {left}"); if (left < 3) Radio.Say("hit", 2, 20); hud.Hint($"{GameInput.Key("fire")} 저격총 · {GameInput.Key("aim")} 누르고 있으면 정조준", 0.4f); yield return null; }
             hud.Goal("탄창을 간다", $"{GameInput.Key("vent")}"); Radio.Say("reload", 2, 30); while (loads == 0) { hud.Hint($"{GameInput.Key("vent")} 장전 — 탄창은 열 발이다", 0.4f); yield return null; }
             Task(Stage.Climb, "오름대 위로 올라간다", "뛴 다음 누르고 있으면 떠오른다", marks.One("platform").At, "오름대", "platform"); float high = 0; while (!(Near(8.5f) && me.Grounded && me.transform.position.y > 8)) { hud.Hint($"{GameInput.Key("jump")} 뛰기 · 누르고 있으면 뜬다", 0.4f); high = me.Grounded ? high : Mathf.Max(high, me.transform.position.y); if (high > 5 && me.Grounded && me.transform.position.y < 1) { high = 0; Radio.Say("fall", 2, 6); } yield return null; }
             while (Radio.Busy) yield return null; Task(Stage.Repair, "수리 구역에 선다", "서쪽 초록 원", RepairZone.I.transform.position, "수리 구역", "repair"); float stood = 0; while (stood < 2.5f) { stood = Player.InRepair ? stood + Time.deltaTime : 0; hud.Hint("초록 원 안에 서 있으면 체력과 부서진 팔다리가 돌아온다", 0.4f); yield return null; }
@@ -53,7 +53,7 @@ namespace Ceasefire
 
         IEnumerator Raid()
         {
-            now = Stage.Fight; foreach (var b in Boards) b.enabled = false; Player.CanFire = true; gate.enabled = true; hud.Wards.Clear(); hud.Wards.Add(gate); ally.Active = true; enemySeen = true; Sound.Music("music_battle", 0.55f); hud.Big("훈련 끝", "정비고 앞을 지킨다", 3); Radio.Say("wave1", 3, 20); hud.Hint($"{GameInput.Key("focus")} 겨눈 적의 다리를 세아가 친다 · {GameInput.Key("saber")} 칼", 8); hud.Point(Yard + Vector3.up * 2, "정비고 앞");
+            now = Stage.Fight; foreach (var b in Boards) b.enabled = false; Player.CanFire = true; gate.enabled = true; hud.Wards.Clear(); hud.Wards.Add(gate); ally.Active = true; enemySeen = true; Sound.Music("music_battle", 0.55f); hud.Big("훈련 끝", "정비고 앞을 지킨다", 3); Radio.Say("wave1", 3, 20); hud.Hint($"{GameInput.Key("focus")} 겨눈 적의 다리를 세아가 친다 · {GameInput.Key("dash")} 부스트로 들이받으면 적이 잠깐 멈춘다", 8); hud.Point(Yard + Vector3.up * 2, "정비고 앞");
             var from = marks.All("wave1"); var hold = marks.All("hold"); yield return Send(foes, new Foe("R21", from[0], hold[0].At), new Foe("R21", from[1], hold[1].At, true)); foreach (var e in foes) e.Mech.OnBreak += (z, d) => Radio.Say("part", 2, 8); float t0 = Time.time, whole = foes.Sum(e => e.Mech.MaxHP);
             while (Alive)
             {

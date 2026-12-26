@@ -43,6 +43,8 @@ namespace Ceasefire
             public static float WalkAccel, WalkBrake, BoostAccel, BoostBrake, AirAccel, Spool, StepSurge, TurnTime, TurnSpeed, EnemyTurnTime, EnemyTurnSpeed, LegTurn, LegHold, FireAngle;
             public static float Gravity, JumpWind, HoverAccel, LandRest, DashWind, DashRest, HitHeavy, HitMelee, Recoil, StopShot, StopSaber, StopBreak, StopKill, StopHurt;
         }
+        /// <summary>정조준과 탄 퍼짐, 돌진 충돌(weight.json의 Gun과 Ram)</summary>
+        static JObject gun, ram; public static float Gun(string key) => (float)gun[key]; public static float Ram(string key) => (float)ram[key];
         public static readonly Dictionary<string, WeaponSpec> Weapons = new Dictionary<string, WeaponSpec>();
         public static readonly Dictionary<string, EnemySpec> Enemies = new Dictionary<string, EnemySpec>();
         public static readonly List<DifficultySpec> Difficulties = new List<DifficultySpec>();
@@ -65,6 +67,7 @@ namespace Ceasefire
             var e = JObject.Parse(Resources.Load<TextAsset>("Data/enemies").text);
             float N(string path) => (float)b.SelectToken(path, true);
             var weight = JObject.Parse(Resources.Load<TextAsset>("Data/weight").text); float G(string path) => (float)weight.SelectToken(path, true);
+            gun = (JObject)weight["Gun"]; ram = (JObject)weight["Ram"];
             PlayerHP = N("Mech.MaxHP") * N("B2.HP"); Armor = N("B2.ArmorR08");
             Walk = N("Mech.WalkSpeed") * N("B2.Walk") * U * G("Speed.Walk"); Boost = N("Mech.BoostSpeed") * N("B2.Boost") * U * G("Speed.Boost"); Jump = Mathf.Sqrt(2 * G("Air.Gravity") * G("Air.JumpHeight"));
             B1HP = N("Mech.MaxHP"); B1Walk = N("Mech.WalkSpeed") * U * G("Speed.Walk"); B1Boost = N("Mech.BoostSpeed") * U * G("Speed.Boost");

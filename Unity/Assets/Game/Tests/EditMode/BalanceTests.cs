@@ -12,7 +12,7 @@ namespace Ceasefire.Tests
         [Test] public void 여섯번째_발에서_과열된다()
         {
             var h = new HeatGauge(); var w = Balance.Weapons["BeamRifle"]; var seen = new List<int>(); int hot = 0; h.OnOverheat += () => hot++;
-            for (int i = 0; i < 6; i++) { Assert.IsTrue(h.CanFire, $"{i + 1}번째 발을 쏠 수 있어야 한다"); h.Fire(w.Heat); seen.Add(h.Percent); for (int k = 0; k < 75; k++) h.Step(0.01f); }
+            for (int i = 0; i < 6; i++) { Assert.IsTrue(h.CanFire, $"{i + 1}번째 발을 쏠 수 있어야 한다"); h.Fire(w.Heat); seen.Add(h.Percent); for (int k = 0; k < Mathf.RoundToInt(w.Interval * 100); k++) h.Step(0.01f); }
             Debug.Log("[CF] 열: " + string.Join(", ", seen)); Assert.AreEqual(1, hot); Assert.IsTrue(h.Overheated); Assert.AreEqual(100, seen[5]);
         }
         [Test] public void 칠십퍼센트를_넘기면_위력이_오른다()
@@ -29,6 +29,11 @@ namespace Ceasefire.Tests
         [Test] public void 과열되면_다_식을_때까지_못_쏜다()
         {
             var h = new HeatGauge(); h.Fire(Balance.HeatMax); Assert.IsFalse(h.CanFire); h.Step(0.2f); Assert.IsFalse(h.CanFire); h.Cool(10); Assert.IsTrue(h.CanFire, "냉각 탱크는 과열을 바로 푼다");
+        }
+        [Test] public void 정조준하면_탄이_모이고_돌진은_잇달아_걸리지_않는다()
+        {
+            var w = Balance.Weapons["BeamRifle"]; Assert.Less((w.Spread + Balance.Gun("Walk") + Balance.Gun("BloomMax")) * Balance.Gun("Sights"), 0.35f, "정조준이면 60미터에서 몸통을 벗어나지 않아야 한다"); Assert.Greater(w.BoostSpread, w.Spread + Balance.Gun("Walk")); Assert.Greater(Balance.Gun("ZoomFar"), Balance.Gun("Zoom")); Assert.Less(Balance.Gun("SightsMove"), 1);
+            Assert.Greater(Balance.Ram("Again"), Balance.Ram("Stun"), "멈춘 적을 계속 묶어 둘 수 없어야 한다"); Assert.Less(Balance.Ram("Boss"), 1); Assert.Greater(Balance.Ram("Weak"), 1); Assert.Less(Balance.Ram("Damage"), Balance.Weapons["BeamSaber"].Damage, "들이받기는 멈추게 하는 것이고, 끝내는 것은 칼과 총이다");
         }
         [Test] public void 기체가_무겁게_움직인다()
         {

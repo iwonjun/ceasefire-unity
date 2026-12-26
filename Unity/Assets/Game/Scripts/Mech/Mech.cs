@@ -37,6 +37,18 @@ namespace Ceasefire
         public event Action<Zone, Damage> OnBreak;
         public event Action<Damage> OnStop;
 
+        /// <summary>들이받혀 잠깐 움직이지 못한다. 그동안 더 아프게 맞는다</summary>
+        public bool Stunned => !Stopped && Time.time < stunUntil; public event Action OnStun; [NonSerialized] public bool Steady; [NonSerialized] public float StunScale = 1; float stunUntil, stunSafe; bool stunWeak;
+        /// <summary>방금 풀렸거나 버티는 기체면 false</summary>
+        /// <param name="weak">멈춘 동안 더 아프게 맞는가. 조종사를 살려야 하는 기체는 아니다</param>
+        public bool Stun(float time, bool weak = true)
+        {
+            if (Stopped || Fixed || Steady || Time.time < stunSafe) return false; stunWeak = weak; stunUntil = Time.time + time * StunScale; stunSafe = stunUntil + Balance.Ram("Again"); Wish = Vector3.zero; WantBoost = WantHover = false; DashLeft = 0; lungeUntil = 0; jumpAt = -1; spool = 0;
+            Pose.Impulse("BodyP", 0.5f); Pose.Impulse("BodyR", UnityEngine.Random.value < 0.5f ? -0.3f : 0.3f); Pose.Impulse("Land", 1.2f); Sound.At("stun", Center, 1); OnStun?.Invoke(); return true;
+        }
+        /// <summary>부딪혀 튕겨 나온다. 대시와 부스트가 끊긴다</summary>
+        public void Rebound(Vector3 v) { DashLeft = 0; lungeUntil = 0; spool = 0.2f; BoostBlockedUntil = Time.time + 0.35f; Velocity = new Vector3(v.x, Velocity.y, v.z); }
+
         // ---- 움직임. 조종하는 쪽이 매 프레임 채운다
         [NonSerialized] public Vector3 Wish;      // 월드, 길이 0~1
         [NonSerialized] public bool WantBoost, WantHover;
@@ -91,12 +103,13 @@ namespace Ceasefire
             if (Stopped) return 0;
             float amount = d.Amount / Armor * TakenScale;
             if (Time.time < DashGuardUntil) amount *= Balance.DashDamage;
+            if (Stunned && stunWeak) amount *= Balance.Ram("Weak"); bool mine = d.From && PlayerPilot.I && d.From == PlayerPilot.I.Mech, me = PlayerPilot.I && this == PlayerPilot.I.Mech;
             amount *= Heat.Venting ? VentWeak > 0 ? VentWeak : Balance.VentWeak : Shut;
             bool limb = partHP.ContainsKey(zone) && !broken.Contains(zone), tough = zone == Tough;
             // 팔다리에 맞으면 몸체에는 절반쯤만 들어간다. 부위를 노리면 덜 부수고 멈출 수 있다
-            HP -= amount * (zone == Zone.Core ? 1f : zone == Zone.Head ? 1.1f : limb ? 0.5f : 0.75f);
+            HP -= amount * (zone == Zone.Core ? 1f : zone == Zone.Head ? mine && !d.Melee ? Balance.Gun("Head") : 1.1f : limb ? 0.5f : 0.75f);
             LastHurt = Time.time;
-            if (Pose) Pose.Flinch(d.Heavy); bool mine = d.From && PlayerPilot.I && d.From == PlayerPilot.I.Mech, me = PlayerPilot.I && this == PlayerPilot.I.Mech;
+            if (Pose) Pose.Flinch(d.Heavy);
             if (d.Heavy) { var away = new Vector3(d.Dir.x, 0, d.Dir.z); if (away.sqrMagnitude > 0.01f) Shove(away.normalized * (d.Melee ? Balance.Weight.HitMelee : Balance.Weight.HitHeavy)); }
             if (mine && (d.Heavy || d.Melee)) HitStop.Do(d.Melee ? Balance.Weight.StopSaber : Balance.Weight.StopShot); else if (me && d.Heavy) HitStop.Do(Balance.Weight.StopHurt);
             OnHurt?.Invoke(d, zone, amount);
@@ -106,6 +119,7 @@ namespace Ceasefire
                 if (partHP[zone] <= 0) BreakPart(zone, d);
             }
             if (!Stopped && (HP <= 0 || Hostile && LostLimbs >= 2)) Stop(d);
+            if (mine && Hostile && amount > 0) PlayerPilot.I.Struck(this, zone, d);
             return amount;
         }
         void BreakPart(Zone zone, Damage d)
@@ -148,14 +162,14 @@ namespace Ceasefire
         // ---------------------------------------------------------------- 이동
         public bool Dash(Vector3 dir, float speed)
         {
-            if (Stopped || Kneeling || dir.sqrMagnitude < 0.01f) return false;
+            if (Stopped || Stunned || Kneeling || dir.sqrMagnitude < 0.01f) return false;
             dashDir = dir.normalized; dashSpeed = speed; dashTime = Balance.DashTime; DashLeft = dashTime + Balance.Weight.DashWind; DashGuardUntil = Time.time + Balance.DashGuard; burst = false; jumpAt = -1;
             Sound.At("dash", Center, 0.95f); Pose.Impulse("Land", 0.5f); // 먼저 몸을 낮춘다
             return true;
         }
         public void Lunge(Vector3 dir, float speed, float time, float delay = 0) { lungeDir = new Vector3(dir.x, 0, dir.z).normalized; lungeSpeed = speed; lungeFrom = Time.time + delay; lungeUntil = lungeFrom + time; }
         /// <summary>무릎을 굽혔다가 뛴다</summary>
-        public bool Jump(float power) { if (!Grounded || Stopped || Kneeling || jumpAt >= 0 || DashLeft > 0) return false; jumpAt = Time.time + Balance.Weight.JumpWind; jumpPower = power; Pose.Impulse("Land", 0.75f); return true; }
+        public bool Jump(float power) { if (!Grounded || Stopped || Stunned || Kneeling || jumpAt >= 0 || DashLeft > 0) return false; jumpAt = Time.time + Balance.Weight.JumpWind; jumpPower = power; Pose.Impulse("Land", 0.75f); return true; }
         /// <summary>맞거나 쏘아서 몸이 밀린다</summary>
         public void Shove(Vector3 v) => Velocity += v;
         public void Warp(Vector3 at, Quaternion look)
@@ -168,7 +182,8 @@ namespace Ceasefire
         {
             float dt = Time.deltaTime; if (dt <= 0) return; if (Fixed) { Heat.Step(dt); return; }
             var w = new Vector3(Wish.x, 0, Wish.z); Heat.Step(dt); bool rest = Time.time < restUntil;
-            Boosting = WantBoost && !Stopped && !Kneeling && Time.time > BoostBlockedUntil && w.sqrMagnitude > 0.01f && jumpAt < 0;
+            if (Stunned && UnityEngine.Random.value < dt * 16) Fx.Jolt(Center + UnityEngine.Random.insideUnitSphere * 1.6f);
+            Boosting = WantBoost && !Stopped && !Stunned && !Kneeling && Time.time > BoostBlockedUntil && w.sqrMagnitude > 0.01f && jumpAt < 0;
             if (Boosting && !wasBoosting && DashLeft <= 0) { spool = Mathf.Min(spool, 0.25f); OnBoost?.Invoke(); }
             wasBoosting = Boosting;
             var flat = Walk(new Vector3(Velocity.x, 0, Velocity.z), w, rest, dt);
@@ -204,7 +219,7 @@ namespace Ceasefire
             }
             if (Time.time < lungeUntil) return Time.time < lungeFrom ? Vector3.MoveTowards(flat, Vector3.zero, 26 * dt) : lungeDir * (lungeSpeed * Mathf.Lerp(0.3f, 1.15f, (lungeUntil - Time.time) / Mathf.Max(0.01f, lungeUntil - lungeFrom))); // 튀어나갔다가 발을 디디며 잦아든다
             float top = (Boosting ? BoostSpeed : WalkSpeed * (1 + Balance.Weight.StepSurge * Pose.Surge)) * MoveScale * (Heat.Venting ? Balance.VentMove : 1) * (rest && Grounded ? 0.45f : 1);
-            var target = Stopped || Kneeling || Bow || jumpAt >= 0 ? Vector3.zero : wish * top; float now = flat.magnitude, going = target.magnitude;
+            var target = Stopped || Stunned || Kneeling || Bow || jumpAt >= 0 ? Vector3.zero : wish * top; float now = flat.magnitude, going = target.magnitude;
             spool = Mathf.MoveTowards(spool, going > 0.1f ? 1 : 0, dt / Balance.Weight.Spool * (going > 0.1f ? 1 : 2));
             bool brake = going < now - 0.4f || now > 2 && Vector3.Dot(flat, target) < 0; Skidding = brake && Grounded && now > WalkSpeed * 1.35f;
             float rate = !Grounded ? Balance.Weight.AirAccel : brake ? (now > WalkSpeed * 1.2f ? Balance.Weight.BoostBrake : Balance.Weight.WalkBrake) : (Boosting ? Balance.Weight.BoostAccel : Balance.Weight.WalkAccel) * Mathf.Lerp(0.25f, 1, spool);
@@ -213,7 +228,7 @@ namespace Ceasefire
         // 몸통이 먼저 돌고 다리는 뒤따라 디딘다
         void Turn(Vector3 flat, float dt)
         {
-            if (Stopped) return;
+            if (Stopped || Stunned) return;
             float yaw = transform.eulerAngles.y; var face = new Vector3(Facing.x, 0, Facing.z);
             if (face.sqrMagnitude > 0.001f) { yaw = Mathf.SmoothDampAngle(yaw, Quaternion.LookRotation(face).eulerAngles.y, ref turnSpeed, TurnTime, TurnRate, dt); transform.rotation = Quaternion.Euler(0, yaw, 0); }
             float want = legs; bool moving = flat.sqrMagnitude > 1.5f && !Kneeling && (Wish.sqrMagnitude > 0.01f || Skidding);
@@ -233,7 +248,7 @@ namespace Ceasefire
         {
             pull = Vector3.Lerp(pull, Vector3.ClampMagnitude((flat - lastFlat) / dt, 40), 1 - Mathf.Exp(-14 * dt)); lastFlat = flat;
             if (Skidding) foreach (var n in new[] { "AnkleL", "AnkleR" }) if (Rig[n]) Fx.Skid(Rig[n].position + Vector3.down * 0.35f, flat, dt);
-            var p = Pose; p.Velocity = Velocity; p.Pull = pull; p.Airborne = !Grounded; p.Boosting = Boosting || DashLeft > 0 && burst; p.Skidding = Skidding; p.Venting = Heat.Venting; p.Overheated = Heat.Overheated; p.Kneeling = Kneeling || Bow; p.Stopped = Stopped;
+            var p = Pose; p.Velocity = Velocity; p.Pull = pull; p.Airborne = !Grounded; p.Boosting = Boosting || DashLeft > 0 && burst; p.Skidding = Skidding; p.Venting = Heat.Venting; p.Overheated = Heat.Overheated; p.Kneeling = Kneeling || Bow || Stunned; p.Stopped = Stopped;
             p.LegYaw = Mathf.DeltaAngle(transform.eulerAngles.y, legs); p.Shuffle = legsTurning;
             var to = AimPoint - (transform.position + Vector3.up * 3.3f);
             p.AimPitch = Mathf.Clamp(Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg, -60, 65);
