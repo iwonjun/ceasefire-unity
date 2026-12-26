@@ -43,6 +43,17 @@ namespace Ceasefire.EditorTools
             Debug.Log($"[CF] 만들기 끝: 재질 {materials.Count}, 프리팹 {prefabs.Count}, 색 {paint.Count}, 자산 목록 {assets.Prefabs.Length}");
         }
 
+        /// <summary>기체와 무기의 프리팹만 다시 만든다. 장면은 프리팹을 가리키므로 그대로 둔다</summary>
+        [MenuItem("Ceasefire/기체만 다시 만들기")]
+        public static void Mechs()
+        {
+            Reload(); ProjectSetup.Apply(); BuildWeapons(); BuildMechs(); SaveAssets(); AssetDatabase.SaveAssets(); Debug.Log($"[CF] 기체 프리팹 {prefabs.Count}");
+        }
+        static void Reload()
+        {
+            materials.Clear(); prefabs.Clear(); foreach (var g in AssetDatabase.FindAssets("t:Material", new[] { Root + "/Materials" })) { var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(g)); materials[m.name] = m; }
+            foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { Root + "/Prefabs" })) { var p = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g)); prefabs[p.name] = p; }
+        }
         /// <summary>5번 미션의 정비고와 CAMP 07 장면만 다시 만든다. 기체와 무기는 이미 만든 것을 쓴다. -field Hangar 또는 Camp07로 하나만 고를 수 있다</summary>
         [MenuItem("Ceasefire/정비고와 CAMP 07만 다시 만들기")]
         public static void Stages()

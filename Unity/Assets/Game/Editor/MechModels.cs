@@ -21,7 +21,7 @@ namespace Ceasefire.EditorTools
         sealed class Piece { public string Name; public Mesh Mesh; public Material[] Materials; public Vector3 Pivot; public List<Piece> Far = new List<Piece>(); }
 
         // ------------------------------------------------------------ 손에 드는 무기
-        static readonly string[] Weapons = { "BeamRifle", "Marksman", "BeamSaber", "Blade" };
+        static readonly string[] Weapons = { "BeamRifle", "Marksman", "BeamSaber", "Blade", "Bazooka" };
         static readonly Dictionary<string, List<Piece>> gear = new Dictionary<string, List<Piece>>();
         static void BuildWeapons() { gear.Clear(); foreach (var n in Weapons) gear[n] = LoadMech(n); }
         static Transform Mount(string id, Transform joint, Vector3 at, Quaternion turn)
@@ -192,6 +192,7 @@ namespace Ceasefire.EditorTools
             // 어깨 무장은 기체 모양에 들어 있다. 쏘는 자리만 잡는다: 개틀링은 총구, 나머지는 어깨 앞쪽 위
             rig.PodMuzzles = new[] { "ShoulderL", "ShoulderR" }.Select(sh =>
             {
+                if (name == "RX02" && sh == "ShoulderL") { var s = Shape(sh).bounds; var tube = Mount("Bazooka", joints[sh], new Vector3(s.center.x, s.max.y + 0.02f, s.center.z), Quaternion.identity); return Point("PodPoint", tube, Rbx.Point(0, 0.86f, -2.76f)); } // 유도 바주카는 왼 어깨 윗면에 얹는다
                 var b = Shape(sh).bounds; bool barrel = name == "R22" && sh == "ShoulderR"; return Point("PodPoint", joints[sh], barrel ? Tip(Shape(sh), Vector3.forward) : name == "R22" ? new Vector3(b.center.x, b.max.y, 0) : new Vector3(b.center.x, b.max.y - 0.08f, b.max.z - 0.1f));
             }).ToArray();
 

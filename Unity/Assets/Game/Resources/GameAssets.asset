@@ -13,24 +13,24 @@ MonoBehaviour:
   m_Name: GameAssets
   m_EditorClassIdentifier: Ceasefire::Ceasefire.GameAssets
   Prefabs:
-  - Name: RX02
-    Asset: {fileID: 2937377336400775401, guid: 93b0e078c1abc3c47bfc6683e97a9dee, type: 3}
-  - Name: R21
-    Asset: {fileID: 3935267305489132193, guid: f57129e317393454ea56884b7c72bef7, type: 3}
-  - Name: R22
-    Asset: {fileID: 884106136336292880, guid: 9818ebed4da67d042a2fdd3d82f02d91, type: 3}
   - Name: B1
     Asset: {fileID: 3393189028791189129, guid: 29cbe2eda508ba74294d60c6c04ce5a9, type: 3}
   - Name: B1_Repair
     Asset: {fileID: 5106056000734341209, guid: 3ed730136d1c95e4dac8e8b9d6836d46, type: 3}
+  - Name: R21
+    Asset: {fileID: 3935267305489132193, guid: f57129e317393454ea56884b7c72bef7, type: 3}
+  - Name: R22
+    Asset: {fileID: 884106136336292880, guid: 9818ebed4da67d042a2fdd3d82f02d91, type: 3}
   - Name: R24
     Asset: {fileID: 6982295020560831122, guid: 60da036c6388c4c40ace656a4f7c06bc, type: 3}
-  - Name: Walker_Old
-    Asset: {fileID: 2579392164456442811, guid: f59193e0902a88744917974a23ef8348, type: 3}
-  - Name: Shell
-    Asset: {fileID: 8110489544792256940, guid: 6b27a195167a9c54d85dee792c941a53, type: 3}
   - Name: Rocket
     Asset: {fileID: 3594950993953524092, guid: 39b58a16c50196a45a1833b801901fee, type: 3}
+  - Name: RX02
+    Asset: {fileID: 2937377336400775401, guid: 93b0e078c1abc3c47bfc6683e97a9dee, type: 3}
+  - Name: Shell
+    Asset: {fileID: 8110489544792256940, guid: 6b27a195167a9c54d85dee792c941a53, type: 3}
+  - Name: Walker_Old
+    Asset: {fileID: 2579392164456442811, guid: f59193e0902a88744917974a23ef8348, type: 3}
   Clips:
   - Name: beam_fire
     Asset: {fileID: 8300000, guid: f99900f98ea1b9a418811d67b93e42e9, type: 3}
@@ -192,23 +192,23 @@ MonoBehaviour:
   Materials:
   - Name: FxBeam
     Asset: {fileID: 2100000, guid: 4adf0b85f6e2e204f9a54800c42c22ff, type: 2}
-  - Name: FxSpark
-    Asset: {fileID: 2100000, guid: 771fdbadfd348cd48a9366711813cd15, type: 2}
+  - Name: FxCall
+    Asset: {fileID: 2100000, guid: a3ca901af7f179248b8c72927a8386bf, type: 2}
+  - Name: FxChip
+    Asset: {fileID: 2100000, guid: 9ad5c6ab16660e04e82637a7ae9680ae, type: 2}
   - Name: FxFire
     Asset: {fileID: 2100000, guid: 1d8d1fa1a8d45c644bc94d5aef08da6b, type: 2}
-  - Name: FxSmoke
-    Asset: {fileID: 2100000, guid: c86c0b1b403b7764fa60b3876bd96e73, type: 2}
   - Name: FxFlare
     Asset: {fileID: 2100000, guid: 9a94d67334aa10349bec5d10bb49eb1b, type: 2}
   - Name: FxPuff
     Asset: {fileID: 2100000, guid: fcfaf3d62db55d54481945a8b9a4af59, type: 2}
-  - Name: FxChip
-    Asset: {fileID: 2100000, guid: 9ad5c6ab16660e04e82637a7ae9680ae, type: 2}
   - Name: FxRain
     Asset: {fileID: 2100000, guid: 80185b10c0e0f5c419af16f6f6daeca3, type: 2}
   - Name: FxRing
     Asset: {fileID: 2100000, guid: 0d8e188dd6d32a847b49d84c5684ff3c, type: 2}
-  - Name: FxCall
-    Asset: {fileID: 2100000, guid: a3ca901af7f179248b8c72927a8386bf, type: 2}
+  - Name: FxSmoke
+    Asset: {fileID: 2100000, guid: c86c0b1b403b7764fa60b3876bd96e73, type: 2}
+  - Name: FxSpark
+    Asset: {fileID: 2100000, guid: 771fdbadfd348cd48a9366711813cd15, type: 2}
   BattleLook: {fileID: 11400000, guid: 2e0b7beb480ddef4e88c6ca7fc9f2b36, type: 2}
   HangarLook: {fileID: 11400000, guid: e5802b037b440464c8e161cb2652710a, type: 2}
