@@ -38,7 +38,7 @@ namespace Ceasefire
             Mech.Pose.OnStep = () => { Sound.At("step_" + UnityEngine.Random.Range(1, 4), transform.position, Silent > 0 ? 0.16f : 0.8f, Spec.Kind == "R22" ? 0.82f : 0); CameraRig.Shake(transform.position, 0.16f, 26); Fx.Step(Mech.Rig, 0.8f); }; Mech.Pose.OnLand = k => { Sound.At("land", transform.position, 0.8f); Fx.Slam(transform.position, 0.8f + k); CameraRig.Shake(transform.position, 0.3f, 35); }; Mech.OnBoost += () => { if (Silent <= 0) Sound.At("boost_start", Mech.Center, 0.6f); };
             Mech.OnHurt += (d, z, a) => { if (d.From && d.From.GetComponent<PlayerPilot>()) seeAt = Time.time; }; Mech.OnBreak += (z, d) => { if (act != Act.Move) End(0.7f); }; Mech.OnStop += _ => { tell.Clear(); if (glow) glow.enabled = false; };
             if (spec.Kind == "R9") Mech.StunScale = Balance.Ram("Boss"); Mech.OnStun += Knocked;
-            BrawlBegin(); glow = new GameObject("Tell").AddComponent<Light>(); glow.type = LightType.Point; glow.range = 7; glow.color = Settings.Enemy; glow.intensity = 0; glow.transform.SetParent(transform, false);
+            BrawlBegin(); glow = new GameObject("Tell").AddComponent<Light>(); glow.type = LightType.Point; glow.range = Balance.Of("Lamp.TellRange"); glow.intensity = 0; Glare.Give(glow); glow.transform.SetParent(transform, false);
         }
         // 들이받히면 하던 공격이 끊긴다. R-9는 공격하던 중이었으면 겹판이 바로 열린다
         void Knocked() { salvo = 0; End(0.5f); if (Spec.Kind == "R9" && Dueling) { salvo = 0; Expose(); } }
@@ -171,7 +171,8 @@ namespace Ceasefire
             else if (!Mech.Broken(Zone.ArmR) && now > cannonAt) { Do(Act.Cannon); OnAim?.Invoke(this); }
             else if (!Mech.Broken(Zone.ArmL) && now > missileAt && target) Do(Act.Missile);
         }
-        void Glow(Vector3 at, float k) { glow.transform.position = at; glow.color = Settings.Enemy; glow.intensity = 90 * k; }
+        /// <summary>공격 예고. 쏘거나 벨 자리 하나만 달아오른다. 기체 전체를 물들이지 않는다</summary>
+        void Glow(Vector3 at, float k) { glow.transform.position = at; glow.color = Settings.BlueEnemies ? new Color(0.55f, 0.82f, 1) : new Color(1, 0.7f, 0.4f); glow.intensity = Balance.Of("Lamp.Tell") * k; }
 
         void Shotgun(Mech target)
         {

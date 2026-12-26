@@ -59,7 +59,7 @@ namespace Ceasefire.Tests
         }
         [Test] public void 어두운_전장은_밝게_덧씌운다()
         {
-            Assert.Greater(Balance.Night("Factory_M08", "Lift"), Balance.Night("City_M06", "Lift"), "가장 어두운 곳을 가장 많이 든다"); Assert.Greater(Balance.Night("Factory_M08", "Rim"), 0); Assert.AreEqual(0, Balance.Night("Camp_M01", "Rim")); Assert.NotNull(UnityEngine.Resources.Load<UnityEngine.Shader>("Fx/Rim"));
+            Assert.Greater(Balance.Night("Factory_M08", "Lift"), Balance.Night("City_M06", "Lift"), "가장 어두운 곳을 가장 많이 든다"); Assert.Greater(Balance.Night("Factory_M08", "Rim"), 0); Assert.AreEqual(0, Balance.Night("Camp_M01", "Rim")); Assert.NotNull(UnityEngine.Resources.Load<UnityEngine.Shader>("Fx/Rim")); Assert.LessOrEqual(Balance.Of("Lamp.Tell"), 10, "공격 예고가 기체 전체를 물들이지 않는다"); Assert.Greater(Balance.Of("Lamp.Moon"), 0); Assert.Greater(Balance.Of("Lamp.Eye"), Balance.Of("Lamp.Haze"));
         }
         [Test] public void 기체가_무겁게_움직인다()
         {

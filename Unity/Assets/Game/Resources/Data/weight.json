@@ -34,5 +34,6 @@
     "City_M06": { "Exposure": 0.1, "Lift": 0.08, "Ambient": 0.2, "Fog": 0, "Rim": 0.4 },
     "Ridge_M11": { "Exposure": 0.05, "Lift": 0.08, "Ambient": 0.15, "Fog": 0, "Rim": 0.4 }
   },
+  "Lamp": { "Moon": 0.42, "Eye": 1.1, "EyeSize": 0.22, "Haze": 0.05, "Tell": 5, "TellRange": 3 },
   "Feel": { "Flash": 0.07, "StopLight": 0.02, "StopCut": 0.075, "StopLast": 0.13, "StopFinish": 0.16, "KillSlow": 0.3, "KillTime": 0.34, "LastSlow": 0.22, "LastTime": 0.9 }
 }
