@@ -20,7 +20,7 @@ namespace Ceasefire
             if (second && Settings.Save.checkpoint == "wave2") generator.Set(Mathf.Max(0.35f, Settings.Save.generator));
             var rz = marks.One("repair"); new GameObject("RepairZone").AddComponent<RepairZone>().transform.position = rz.At;
             var start = marks.One("start"); Enter(second ? rz.At + new Vector3(4, 0.3f, 0) : start.At + Vector3.up * 0.2f, start.Look, !second);
-            var post = marks.One("ally"); var b1 = Instantiate(GameAssets.Prefab("B1"), post.At + Vector3.up * 0.1f, post.Look); b1.name = "B1_Sea"; ally = b1.AddComponent<AllyPilot>(); // 2번기
+            var post = marks.One("ally"); var b1 = Instantiate(GameAssets.Prefab("B1_S"), post.At + Vector3.up * 0.1f, post.Look); b1.name = "B1_Sea"; ally = b1.AddComponent<AllyPilot>(); // 2번기
             View(second ? 28 : 0); Rain.Begin(cam.transform); Sound.Ambience("rain_loop", 0.42f);
             generator.OnHurt += () => { if (generator.Ratio < 0.5f && now != Stage.Prep) Radio.Say("genHalf", 3, 6); }; generator.OnDestroyed += () => StartCoroutine(Lose("failGen", "발전기 정지", "돌격기 한 대는 늘 발전기를 노립니다. 쏘아 맞히면 이쪽을 봅니다."));
             if (second) foreach (var id in new[] { "fast", "hot", "graze", "vent", "vented", "cannon" }) Radio.Mute(id);
@@ -53,7 +53,7 @@ namespace Ceasefire
         }
         IEnumerator Repair()
         {
-            now = Stage.Repair; Sound.Music("music_battle", 0.22f); hud.Big("전방 적 정지", "수리 구역에서 정비하십시오", 3); hud.Goal("수리 구역에서 정비", "서쪽 보급차 옆 초록 원"); var z = RepairZone.I.transform.position; hud.Point(z, "수리 구역"); Radio.Say("clear1", 2, 20); generator.Restore(0.55f);
+            now = Stage.Repair; Sound.Music("music_tension", 0.45f); hud.Big("전방 적 정지", "수리 구역에서 정비하십시오", 3); hud.Goal("수리 구역에서 정비", "서쪽 보급차 옆 초록 원"); var z = RepairZone.I.transform.position; hud.Point(z, "수리 구역"); Radio.Say("clear1", 2, 20); generator.Restore(0.55f);
             Settings.Save.mission = "05"; Settings.Save.checkpoint = "wave2"; Settings.Save.generator = generator.Ratio; Settings.SaveProgress(); Game.Checkpoint = "wave2"; Carry();
             float end = Time.time + 55, done = 0; while (Time.time < end && Alive) { hud.GoalSub($"서쪽 보급차 옆 초록 원 · 다음 적까지 {Mathf.CeilToInt(end - Time.time)}초"); bool fixedUp = me.HP >= me.MaxHP - 1 && me.LostLimbs == 0; done = fixedUp && !Radio.Busy ? done + Time.deltaTime : 0; if (done > 1.5f) break; yield return null; } hud.Point(null, "");
         }

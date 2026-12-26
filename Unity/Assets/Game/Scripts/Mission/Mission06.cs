@@ -38,7 +38,7 @@ namespace Ceasefire
             if (!front.Route(road, GoalFront) | !back.Route(road, GoalBack)) Debug.LogError("버스가 갈 길이 없다");
             if (!fresh) { front.Place(Stop); back.Place(Stop + Behind); var s = Settings.Save; if (s.checkpoint == from) { front.Set(Mathf.Max(0.6f, s.bus)); back.Set(Mathf.Max(0.6f, s.bus2)); } }
             var start = marks.One("start"); var beside = front.transform.position + new Vector3(-9, 0.3f, 6.5f); var west = Quaternion.LookRotation(Vector3.left); Enter(fresh ? start.At + Vector3.up * 0.2f : from == "west" ? Before(Walker.transform, 9) : beside, fresh ? start.Look : west, fresh);
-            var b1 = Instantiate(GameAssets.Prefab("B1"), back.transform.position + (fresh ? new Vector3(13, 0.2f, 1.5f) : new Vector3(13, 0.2f, 0)), west); b1.name = "B1_Sea"; ally = b1.AddComponent<AllyPilot>(); ally.Mech.TakenScale = 0; ally.Follow = () => back.transform.position - back.transform.forward * 13;
+            var b1 = Instantiate(GameAssets.Prefab("B1_S"), back.transform.position + (fresh ? new Vector3(13, 0.2f, 1.5f) : new Vector3(13, 0.2f, 0)), west); b1.name = "B1_Sea"; ally = b1.AddComponent<AllyPilot>(); ally.Mech.TakenScale = 0; ally.Follow = () => back.transform.position - back.transform.forward * 13;
             View(me.transform.eulerAngles.y); Sound.Ambience("wind_loop", 0.3f); if (!fresh) { foreach (var id in new[] { "beam", "beamVent", "vent", "cannon" }) Radio.Mute(id); }
             while (Game.Busy) yield return null; began = Time.time;
             if (fresh)
@@ -78,7 +78,7 @@ namespace Ceasefire
             {
                 var left = mine.Where(e => !e.Mech.Stopped).ToList(); hud.Goal("버스를 지킨다", $"남은 적 {left.Count}"); if (left.Count == 0) break; if (left.Any(e => Vector3.Distance(e.transform.position, me.transform.position) < 75)) enemySeen = true; if (!told && left.Count == 1 && !Radio.Busy) { told = true; LastOne(left[0]); } yield return null;
             }
-            ally.Active = false; if (!Alive) yield break; Sound.Music("music_battle", 0.2f); yield return new WaitForSeconds(1.2f);
+            ally.Active = false; if (!Alive) yield break; Sound.Music("music_tension", 0.35f); yield return new WaitForSeconds(1.2f);
             // 쓰러진 기체를 돌아서 가도록 길을 다시 찾는다. 길이 없으면 있던 길로 가며 천천히 민다
             foreach (var e in mine) { road.Block(e.transform.position, 1.6f); var o = e.gameObject.AddComponent<NavMeshObstacle>(); o.shape = NavMeshObstacleShape.Capsule; o.radius = 1.4f; o.height = 4; o.center = Vector3.up * 2; o.carving = true; }
             if (front.Blocked(road) || back.Blocked(road)) { System.Threading.Tasks.Task Find(Bus b, Vector3 goal) => b.Blocked(road) ? System.Threading.Tasks.Task.Run(() => b.Route(road, goal)) : System.Threading.Tasks.Task.CompletedTask; var find = System.Threading.Tasks.Task.WhenAll(Find(front, GoalFront), Find(back, GoalBack)); while (!find.IsCompleted) yield return null; if (find.IsFaulted) Debug.LogException(find.Exception); } // 1초까지도 걸려서 화면이 멈추지 않게 뒤에서 찾는다
@@ -125,7 +125,7 @@ namespace Ceasefire
         }
         IEnumerator Roll()
         {
-            now = Stage.Roll; foreach (var b in Buses) b.Restore(0.6f); Keep("west"); hud.Point(null, ""); hud.Big("서쪽 교차로로", "버스가 다시 움직입니다", 3); hud.Goal("앞장서서 서쪽 교차로로 간다"); Radio.Say("roll", 2, 20); Sound.Music("music_battle", 0.2f);
+            now = Stage.Roll; foreach (var b in Buses) b.Restore(0.6f); Keep("west"); hud.Point(null, ""); hud.Big("서쪽 교차로로", "버스가 다시 움직입니다", 3); hud.Goal("앞장서서 서쪽 교차로로 간다"); Radio.Say("roll", 2, 20); Sound.Music("music_tension", 0.45f);
             for (float end = Time.time + 14; Alive && Time.time < end;) { hud.GoalSub($"광장의 초록 원에서 고칠 수 있다 · 출발까지 {Mathf.CeilToInt(end - Time.time)}초"); if (me.HP >= me.MaxHP - 1 && me.LostLimbs == 0 && !Radio.Busy) break; yield return null; }
             yield return Drive(front.Until(West), back.Until(West + Behind));
         }

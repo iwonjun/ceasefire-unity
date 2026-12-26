@@ -86,7 +86,7 @@ namespace Ceasefire
             now = Stage.Done; held = true; hud.Goal(""); hud.Point(null, ""); hud.Hint(""); Game.Last = new Game.Report { Time = Time.time - began, HP = 1, Tries = Game.Tries, Guarded = new[] { ("켠 등", $"{lamps.Length}개") } }; Settings.Save.Finish(Game.Mission, Game.Last.Time); Settings.SaveProgress(); yield return new WaitForSeconds(1.5f);
             cam.enabled = false; var eye = cam.transform; Vector3 a = eye.position, b = Above; var from = eye.rotation; var to = Quaternion.LookRotation(Below - b); float fov = cam.Cam.fieldOfView; Sound.Ui("hum_song_4", 0.4f);
             for (float t = 0; t < 1; t += Time.deltaTime / 13) { float k = Mathf.SmoothStep(0, 1, t); eye.SetPositionAndRotation(Vector3.Lerp(a, b, k * k), Quaternion.Slerp(from, to, Mathf.SmoothStep(0, 1, t * 1.6f))); cam.Cam.fieldOfView = Mathf.Lerp(fov, 50, k); yield return null; }
-            hud.Big("정전", "", 5); yield return new WaitForSeconds(5.5f); Won = true; yield return Game.Shade(1, 1.6f); Game.Hangar(Game.HangarPart.After, Story.Now.Back);
+            Sound.Music("music_end", 0.6f); hud.Big("정전", "", 5); yield return new WaitForSeconds(5.5f); Won = true; yield return Game.Shade(1, 1.6f); Game.Hangar(Game.HangarPart.After, Story.Now.Back);
         }
         protected override void Update()
         {

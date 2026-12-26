@@ -72,13 +72,13 @@ namespace Ceasefire
         int weakHits;
         IEnumerator Heart(int side)
         {
-            now = side == 0 ? Stage.Right : Stage.Left; if (side == 0) { hud.Big("R-7 모노리스", "회랑군 사령관 헬가 도른", 4); Radio.Say("boss", 3, 30); } boss.Calm = side == 0 ? 1 : 0.8f; Sound.Music("music_battle", 0.68f); hud.Goal(side == 0 ? "오른쪽 코어를 멈춘다" : "왼쪽 코어를 멈춘다", "공격할 때 가슴이 열린다"); yield return new WaitForSeconds(side == 0 ? 3 : 1); boss.Active = true; Player.CanFire = true;
+            now = side == 0 ? Stage.Right : Stage.Left; if (side == 0) { hud.Big("R-7 모노리스", "회랑군 사령관 헬가 도른", 4); Radio.Say("boss", 3, 30); } boss.Calm = side == 0 ? 1 : 0.8f; Sound.Music("music_fortress", 0.72f); hud.Goal(side == 0 ? "오른쪽 코어를 멈춘다" : "왼쪽 코어를 멈춘다", "공격할 때 가슴이 열린다"); yield return new WaitForSeconds(side == 0 ? 3 : 1); boss.Active = true; Player.CanFire = true;
             while (Alive && boss.Now == side) { hud.GoalSub(boss.Open ? "지금이다 — 열린 코어" : "조종실과 배관은 쏘지 않는다"); yield return null; }
         }
         /// <summary>열이 96%까지 찼다. 방열판을 열면 유리가 숫자를 센다. 다 식을 때까지 쏘지 못한다</summary>
         IEnumerator Cool()
         {
-            now = Stage.Cool; boss.Calm = 1.7f; Radio.Clear(); Sound.Music("music_battle", 0.3f); Radio.Say("core1", 5, 30); Radio.Say("heat96", 5, 60); hud.Goal($"{GameInput.Key("vent")} — 방열판을 연다", "벽 뒤에서"); Player.CanFire = false; float heat = 0.96f, since = Time.time;
+            now = Stage.Cool; boss.Calm = 1.7f; Radio.Clear(); Sound.Music("music_fortress", 0.35f); Radio.Say("core1", 5, 30); Radio.Say("heat96", 5, 60); hud.Goal($"{GameInput.Key("vent")} — 방열판을 연다", "벽 뒤에서"); Player.CanFire = false; float heat = 0.96f, since = Time.time;
             while (Alive && !me.Heat.Venting && Time.time - since < 45) { me.Heat.Force(0.96f); hud.Hint($"{GameInput.Key("vent")} — 방열판을 연다. 벽 뒤에서", 0.4f); if (GameInput.Bot) me.Heat.Vent(true); yield return null; }
             hud.Goal("식을 때까지 버틴다", "쏘지 않는다"); float want = 0.96f, coldAt = 0; bool begun = false; while (Alive && coldAt == 0)
             {

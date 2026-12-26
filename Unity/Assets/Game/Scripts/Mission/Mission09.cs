@@ -43,7 +43,7 @@ namespace Ceasefire
         };
         IEnumerator Fight()
         {
-            now = Stage.Duel; Truck.gameObject.SetActive(false); Shots.Ricochet = true; Shots.Bounced += Back; vilma.Mech.Bow = false; Player.CanFire = true; StartCoroutine(Shut(true)); Sound.Music("music_battle", 0.62f); hud.Big("R-9", "추격중대장 빌마 라단", 3); hud.Goal("R-9의 공격을 피하고 틈을 쏜다", "왼 어깨의 겹판이 열릴 때"); hud.Hint("붉은 선은 옆으로 · 바닥 원은 뒤로 · 어깨가 벌어지면 상자 뒤로", 8); yield return new WaitForSeconds(0.8f); vilma.Active = true; enemySeen = true; bool told = false; var foe = vilma.Mech;
+            now = Stage.Duel; Truck.gameObject.SetActive(false); Shots.Ricochet = true; Shots.Bounced += Back; vilma.Mech.Bow = false; Player.CanFire = true; StartCoroutine(Shut(true)); Sound.Music("music_duel", 0.68f); hud.Big("R-9", "추격중대장 빌마 라단", 3); hud.Goal("R-9의 공격을 피하고 틈을 쏜다", "왼 어깨의 겹판이 열릴 때"); hud.Hint("붉은 선은 옆으로 · 바닥 원은 뒤로 · 어깨가 벌어지면 상자 뒤로", 8); yield return new WaitForSeconds(0.8f); vilma.Active = true; enemySeen = true; bool told = false; var foe = vilma.Mech;
             foe.OnHurt += (d, z, a) => { if (now == Stage.Duel && foe.HP <= foe.MaxHP * 0.5f) foe.TakenScale = 0; if (!told && d.From == me && foe.HP < foe.MaxHP * 0.86f) { told = true; Radio.Say("hit", 2, 10); } };
             while (Alive && foe.HP > foe.MaxHP * 0.5f) yield return null;
         }

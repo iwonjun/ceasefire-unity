@@ -59,7 +59,7 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 - 맵 생성기의 출력은 그대로 두고 `Editor/Missions.cs`가 임무 장면에서만 북서쪽 매점, 방벽 하나, 뒤 버스의 출발 자리를 옮긴다. 원래 자리로는 12.6m 버스가 시계탑을 돌지 못한다. 맵 배치를 바꾸면 이 값도 함께 본다.
 - 버스 차체는 원래 크기의 78%다.
 - 버스를 노리지 않은 적의 빗나간 탄은 버스에 35%만 피해를 준다.
-- R-24는 B2를 다시 칠하고 R-22의 머리를 단 임시 기체다. 카야의 옛 보행기는 B1을 다시 칠한 것이다. 두 기체에 있던 07소대의 흰 번호는 `Missions.cs`의 `Hide`가 옆 장갑 색으로 덧칠한다.
+- 05소대의 B1과 4번의 화물(RX-02)은 색만 바꾼 것이다. 그 기체에 있던 07소대의 흰 번호는 `Missions.cs`의 `Hide`가 옆 장갑 색으로 덧칠한다.
 - 사미라와 마르타는 그림이 없어 이름과 글만 나온다.
 
 ### 7번 「10월의 밤」
@@ -77,8 +77,8 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 
 - 버스는 보행기 뒤에서 동쪽 변전소 앞까지 간다. 틈이 있는 벽은 스위치 옆으로 옮겼고, 표지판은 남쪽으로 2.4m 당겨 길 양옆을 막았다. 매점과 방벽은 6번과 같은 까닭으로 비켰다. 자리는 `Mission07.cs`와 `OctoberMission.cs`에 있다.
 - 버스 정류장은 시계탑을 지난 동쪽에 있어, 무전은 시계 다음에 정류장 순서로 나온다.
-- 파수는 B1의 몸에 육각판을 붙인 둥근 머리를 얹은 임시 모습이다. 진짜 모델(B1-P)이 아니다.
-- 어머니와 파벨의 보행기는 6번의 옛 보행기와 같은 모델이다. 오르한과 마노는 사람 모형이 없어 등불과 목소리만 있다.
+- 파수(B1-P)의 둥근 머리에서 켜지는 육각 판은 게임이 모델의 판 자리마다 얹는다(`OctoberMission.cs`의 `Pasu`). 꺼진 판은 숨는다.
+- 어머니와 파벨의 보행기는 6번의 옛 보행기와 같은 모델(B1-C)이다. 오르한과 마노는 사람 모형이 없어 등불과 목소리만 있다.
 - 어머니, 파벨, 오르한, 마노, 파수는 그림이 없어 이름과 글만 나온다. 종, 변압기, 함성, 숨소리, 망치는 합성한 임시 음이다.
 
 ### 8번 「파수」
@@ -125,7 +125,7 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 - 공격이 끝날 때마다 겹판이 2초 동안 열리고, 그동안만 피해가 크게 들어간다. 팔다리는 부서지지 않는다.
 - 탑의 벽은 두껍다. 빗나간 빔이 한 번 튕겨 나오고 쏜 쪽도 맞는다(`Shots.Ricochet`). 싸우는 동안 네 문의 셔터가 닫힌다.
 - R-9의 내구가 절반이 되면 둘 다 멈춘다. 방아쇠와 칼, 바주카를 5초 동안 건드리지 않고 무전이 끝나야 넘어간다. 쏘면 다시 센다.
-- R-9는 R-21의 뼈대에 뼈빛 회색과 어깨 겹판 셋을 얹은 임시 모델이다. 수치는 `enemies.json`의 `R9`, 움직임은 `EnemyPilot.R9.cs`에 있다.
+- R-9의 어깨 겹판 셋은 모델에서 따로 나뉜 부품(`WingPlate1~3`)이고 뿌리의 핀을 축으로 벌어진다. 수치는 `enemies.json`의 `R9`, 움직임은 `EnemyPilot.R9.cs`에 있다.
 - 정비고가 아닌 곳의 이야기는 장소 그림 위에서 한다. 대본의 `cam`이 `still:이름`이면 `Resources/Stills`의 그림이 나온다. 그림은 `Tools/StillBuilder/stills.py`(Blender)로 만들고 사람은 넣지 않는다.
 - 9번부터의 대사는 `Tools/ScriptToData/convert.py 09`가 `Docs/이야기/대본`에서 옮긴다. 데이터를 손으로 고친 뒤에 다시 돌리면 고친 것이 지워진다.
 
@@ -163,6 +163,22 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 - 고르기와 기록은 `Scripts/Mission/Talks.cs`, 화면은 `Menus.cs`의 `Stories`, `Got`, `Gallery`, `Wardrobe`, 재생은 `HangarStage.cs`의 `Tell`이 맡는다. 이야기마다 그때의 정비고(어느 기체가 서 있는지)를 차려 놓는다.
 - 도색은 `Editor/PaintJobs.cs`가 기체의 색 그림을 바꿔 만든다. 마크 그림과 붉은 연필 글씨는 `Tools/PaintBuilder/paint.py`가 그린다. 마크는 어깨 장갑의 굴곡을 따라 만든 `MarkSpot` 메시에 붙는다.
 - `-talks [-only marta1,nina2]`로 켜면 이야기를 자동으로 끝까지 넘기고 도색과 마크를 차례로 입혀 사진을 남긴다.
+
+### 음악
+
+아홉 곡을 `Tools/SoundBuilder/src/music.cpp`가 악보에서 만든다. 곡이 바뀌면 앞 곡이 줄어들며 겹친다. 주제 가락은 카야의 콧노래를 제 음정으로 고친 것이다.
+
+| 곡 | 쓰는 곳 |
+| --- | --- |
+| `music_title` | 제목 화면 |
+| `music_hangar` | 미션 앞뒤의 정비고 |
+| `music_talk` | 정비고 이야기 |
+| `music_tension` | 싸움 사이의 이동과 기다림 |
+| `music_battle` | 보통 싸움 |
+| `music_duel` | 3, 9번의 R-9와 4번의 RX-02 |
+| `music_sorrow` | 아군과 싸우는 8, 10번과 11번의 송출 |
+| `music_fortress` | 12번의 요새기 |
+| `music_end` | 13번의 끝과 그 뒤의 정비고 |
 
 ## 기체 경보
 
@@ -224,7 +240,7 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 | 위치 | 내용 |
 | --- | --- |
 | `Tools/MapBuilder` | 배경 생성기(C++). 모듈 모양과 배치, 충돌 상자, 조명, 적이 나오는 자리를 모두 여기에서 정한다 |
-| `Tools/SoundBuilder` | 임시 소리 합성기(C++) |
+| `Tools/SoundBuilder` | 효과음 합성기(`main.cpp`)와 음악 작곡·합성기(`music.cpp`), C++ |
 | `Tools/VoiceBuilder` | 기체 경보 음성을 만드는 도구. Windows 음성으로 읽고 조종석 스피커 소리로 바꾼다 |
 | `Tools/PortraitBuilder` | 인물 그림의 회색 배경을 지우는 도구(Python). 예전 코드 그림은 `old`에 보관 |
 | `Art/Characters` | 인물 그림 원본. 지금은 받은 그림 다섯 장을 임시로 쓴다. 마르타는 아직 없다 |
@@ -250,7 +266,7 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 - 차례로 켜지는 등은 `LampRow`가 맡는다. `Run("street", true, 0.15f)`처럼 부른다. 묶음 이름은 street(7번), alley(결말), power(8번), grid(12번), beacon·tunnel·base·road(R-4)다.
 - 움직이는 물건은 `Map/Movers` 아래에 충돌과 함께 묶여 있다. shutter와 gate(10번), sign·bus(7번), bus·bus2(6번), lever(6번·7번·결말), truck1~4(2번, 4번)다. gate(12번)는 열린 모양이고 충돌이 고정이다.
 - 비와 눈, 젖은 바닥, 쌓인 눈은 `MapWeather`가 맡는다. 지붕 밑에는 내리거나 쌓이지 않는다.
-- 카야의 옛 보행기(6번)는 B1을 다시 칠한 임시 모델을 `kaya` 자리에 세웠다. 파수 기체(7번, 8번)는 모델이 없어 B1로 만든 임시 모습을 쓴다.
+- 카야의 옛 보행기(6번)는 `kaya` 자리에 세웠다.
 
 ### 표면과 부품
 
@@ -289,6 +305,18 @@ Tools/MapBuilder/build.sh fields
 ## 기체
 
 RX-02, B1, R-22, R-21은 Blender로 만든 모델(`Art/Generated/Mechs_Blender`)을 쓴다. 화면은 `Docs/기체_화면.jpg`, 자세는 `Docs/기체_자세.jpg`에 있다. 모양은 Roblox 저장소의 `outputs/redesign/Ceasefire_Mechs_v1/Mechs_Blender`에서 고치고, 여기에는 결과 파일만 복사한다.
+
+이야기에 나오는 다른 기체 일곱은 같은 폴더의 `Mechs_Variants`에서 만든다. 화면은 `Docs/기체_화면2.jpg`에 있다.
+
+| 모델 | 프리팹 | 나오는 곳 |
+| --- | --- | --- |
+| B1-S | `B1_S` | 세아의 2번기. 1~6, 8, 11번과 정비고 |
+| B1-P | `B1_P` | 파수. 7, 8번 |
+| B1-C | `Walker_Old` | 복구반의 보행기. 6, 7, 8번 |
+| B1-I | `B1I` | 확인반. 10, 11번 |
+| R-24 | `R24` | 오른 손목부터가 빔포다. 방열할 때 등의 판이 벌어진다 |
+| R-23 | `R23` | 능선의 저격기. 3번 |
+| R-9 | `R9` | 빌마의 추격기. 두 아래팔에 접는 칼이 있다. 3, 9, 11번 |
 
 | 파일 | 하는 일 |
 | --- | --- |
@@ -329,7 +357,8 @@ RX-02, B1, R-22, R-21은 Blender로 만든 모델(`Art/Generated/Mechs_Blender`)
 | 기체의 무게감(가속, 제동, 회전, 점프, 대시, 반동) | `Resources/Data/weight.json` | 다시 빌드 |
 | 무기 수치 | `Resources/Data/balance.json` | 다시 빌드 |
 | 유도 바주카의 피해, 속도, 꺾는 힘, 잡는 각도 | `Resources/Data/enemies.json`의 `Weapons` | 다시 빌드 |
-| 소리 | `Tools/SoundBuilder/src/main.cpp` | `Tools/SoundBuilder/build.sh` → 다시 빌드 |
+| 효과음 | `Tools/SoundBuilder/src/main.cpp` | `Tools/SoundBuilder/build.sh` → 다시 빌드 |
+| 음악 | `Tools/SoundBuilder/src/music.cpp` | `Tools/SoundBuilder/build.sh music [곡 이름]` → 다시 빌드 |
 | 인물 그림 | `Art/Characters/이름_표정.png`(또는 webp)를 바꾼다. 표정은 calm, hard, soft, shock이고 없으면 calm이 나온다. 얼굴 자리는 `Resources/Data/portraits.json` | `python Tools/PortraitBuilder/cutout.py` → 다시 빌드 |
 
 다시 빌드는 Git Bash에서 한다. Unity 편집기에서 이 프로젝트를 열어 두었으면 먼저 닫는다.
@@ -383,7 +412,7 @@ Tools/FrameTest/run.sh "$PWD/Captures/perf/last" fields,camp
 ## 출시 전에 바꿔야 하는 것
 
 - R-21의 이마 뿔, 두 눈, 방패 조합은 기존 유명 로봇 작품과 인상이 가깝다. 판매 전에 권리 검토나 디자인 변경이 필요하다.
-- 인물 그림은 받은 그림을 임시로 넣은 것이다. 판매 전에 사용 조건을 확인하거나 새 그림으로 바꿔야 한다. 소리는 코드로 만든 임시 자료다.
+- 인물 그림은 받은 그림을 임시로 넣은 것이다. 판매 전에 사용 조건을 확인하거나 새 그림으로 바꿔야 한다. 소리와 음악은 녹음이나 남의 음원 없이 코드로 만들었다. 권리 문제는 없지만 사람이 만든 소리보다 단순하다.
 - 기체 경보의 음성(`vws_*.wav`)은 Windows의 영어 음성(Zira)으로 만든 임시 자료다. 판매할 게임에 넣어도 되는지 확인하지 않았다. 녹음하거나 사용 조건이 분명한 음성으로 바꾼다. 같은 파일 이름으로 바꿔 넣으면 된다.
 - 글꼴은 재배포할 수 있는 Noto Sans KR(SIL OFL)을 넣었다. 라이선스 글은 글꼴과 같은 폴더에 있다. 배포할 때 함께 넣는다.
 - B2의 바주카 발사기 모델은 Blender로 새로 만들었다(Roblox 저장소의 `Weapons_Bazooka`).

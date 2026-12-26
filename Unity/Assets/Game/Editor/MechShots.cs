@@ -14,7 +14,8 @@ namespace Ceasefire.EditorTools
     /// <summary>게임을 켜지 않고 기체의 크기, 자세, 총구 방향, 삼각형 수를 재고 Captures/mechs에 사진을 남긴다.</summary>
     public static class MechShots
     {
-        static readonly string[] Names = { "RX02", "R24", "R9", "R22", "R21" };
+        // 다섯 대씩 세워 찍는다. 사진 이름 앞의 숫자가 묶음이다
+        static readonly string[][] Sets = { new[] { "RX02", "R24", "R9", "R23", "R22" }, new[] { "R21", "B1_S", "B1_P", "B1I", "Walker_Old" } }; static string[] Names = Sets[0]; static int set;
         const int W = 1920, H = 1000; static string dir;
 
         public static void Run() { try { Shoot(); EditorApplication.Exit(0); } catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(2); } }
@@ -51,8 +52,9 @@ namespace Ceasefire.EditorTools
                 ["7_방열"] = (p, t) => p.Venting = true,
                 ["8_뛰기"] = (p, t) => p.Airborne = true,
             };
-            foreach (var pose in poses)
+            for (set = 0; set < Sets.Length; set++) foreach (var pose in poses)
             {
+                Names = Sets[set];
                 var group = new List<GameObject>(); float until = pose.Key == "6_베기" ? 2.34f : pose.Key == "2_걷기" ? 2.62f : 2.4f;
                 for (int n = 0; n < Names.Length; n++)
                 {
@@ -71,13 +73,13 @@ namespace Ceasefire.EditorTools
                 Snap(pose.Key + "_앞", new Vector3(3.2f, 3.4f, -15.5f), new Vector3(0, 2.35f, 0), 40);
                 if (pose.Key != "8_뛰기") Snap(pose.Key + "_옆", new Vector3(-15.5f, 3.0f, -7.5f), new Vector3(0.6f, 2.35f, 0), 40);
                 if (pose.Key == "1_서기" || pose.Key == "7_방열") Snap(pose.Key + "_뒤", new Vector3(-3.2f, 3.8f, 15.5f), new Vector3(0, 2.35f, 0), 40);
-                if (pose.Key == "1_서기") for (int n = 0; n < 4; n++) Snap("얼굴_" + Names[n], group[n].transform.position + new Vector3(-1.1f, 4.5f, -3.4f), group[n].transform.position + new Vector3(0, 4.1f, 0), 38);
+                if (pose.Key == "1_서기") for (int n = 0; n < Names.Length; n++) Snap("얼굴_" + Names[n], group[n].transform.position + new Vector3(-1.1f, 4.5f, -3.4f), group[n].transform.position + new Vector3(0, 4.1f, 0), 38);
                 if (pose.Key == "1_서기")
                 {
                     var rs = group.SelectMany(g => g.GetComponentsInChildren<LODGroup>()).ToArray(); for (int l = 0; l < 3; l++) { foreach (var r in rs) r.ForceLOD(l); Snap("단계_" + l, new Vector3(3.2f, 3.4f, -15.5f), new Vector3(0, 2.35f, 0), 40); }
                     foreach (var r in rs) r.ForceLOD(-1);
                 }
-                if (pose.Key == "1_서기" || pose.Key == "3_조준") for (int n = 0; n < 4; n++) { var h = group[n].GetComponent<MechRig>().HandR.position; Snap($"손_{pose.Key}_{Names[n]}", h + new Vector3(-1.9f, 0.7f, -2.2f), h, 38); }
+                if (pose.Key == "1_서기" || pose.Key == "3_조준") for (int n = 0; n < Names.Length; n++) { var h = group[n].GetComponent<MechRig>().HandR.position; Snap($"손_{pose.Key}_{Names[n]}", h + new Vector3(-1.9f, 0.7f, -2.2f), h, 38); }
                 foreach (var n in new[] { 0, 3 }) if (pose.Key == "1_서기" || pose.Key == "6_베기") { var h = group[n].GetComponent<MechRig>().HandL.position; Snap($"왼손_{pose.Key}_{Names[n]}", h + new Vector3(3.4f, 1.0f, -4.2f), h + new Vector3(0, 0, -0.6f), 42); }
                 if (pose.Key == "1_서기" || pose.Key == "2_걷기" || pose.Key == "5_무릎" || pose.Key == "6_베기") foreach (var n in new[] { 0, 1, 3 }) { var g = group[n]; foreach (var w in new[] { "BeamRifle", "Marksman", "BeamSaber", "Blade" }) { var at = g.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == w && !t.GetComponent<MeshFilter>()); if (at) log.AppendLine($"   {pose.Key} {Names[n]} {w}: 바닥에서 {Extent(at.gameObject, null).min.y:0.00}~{Extent(at.gameObject, null).max.y:0.00}m"); } }
                 foreach (var g in group) Object.DestroyImmediate(g);
@@ -92,7 +94,7 @@ namespace Ceasefire.EditorTools
         static void Snap(string name, Vector3 from, Vector3 to, float fov)
         {
             var cam = Camera.main; cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from)); cam.fieldOfView = fov; var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; cam.targetTexture = rt; cam.Render(); cam.Render();
-            RenderTexture.active = rt; var t = new Texture2D(W, H, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, W, H), 0, 0); t.Apply(); File.WriteAllBytes(Path.Combine(dir, name + ".jpg"), t.EncodeToJPG(90)); cam.targetTexture = null; RenderTexture.active = null; Object.DestroyImmediate(rt); Object.DestroyImmediate(t);
+            RenderTexture.active = rt; var t = new Texture2D(W, H, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, W, H), 0, 0); t.Apply(); File.WriteAllBytes(Path.Combine(dir, $"{set}_{name}.jpg"), t.EncodeToJPG(90)); cam.targetTexture = null; RenderTexture.active = null; Object.DestroyImmediate(rt); Object.DestroyImmediate(t);
         }
     }
 }

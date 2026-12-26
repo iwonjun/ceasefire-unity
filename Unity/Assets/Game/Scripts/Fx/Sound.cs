@@ -9,7 +9,7 @@ namespace Ceasefire
         static Sound it;
         static readonly Dictionary<string, float> last = new Dictionary<string, float>();
         readonly List<AudioSource> pool = new List<AudioSource>(); int next;
-        AudioSource ui, music, ambience, voice, rwr; float duckUntil, duck = 1; float musicTarget, ambienceTarget; string musicName; float level;
+        AudioSource ui, music, past, ambience, voice, rwr; float duckUntil, duck = 1; float musicTarget, ambienceTarget; string musicName; float level;
 
         static Sound I
         {
@@ -17,7 +17,7 @@ namespace Ceasefire
             {
                 if (it) return it;
                 var go = new GameObject("Sound"); DontDestroyOnLoad(go); it = go.AddComponent<Sound>();
-                it.ui = it.Make(false); it.ui.ignoreListenerPause = true; it.music = it.Make(false); it.music.loop = true; it.ambience = it.Make(false); it.ambience.loop = true; it.voice = it.Make(false); it.rwr = it.Make(false);
+                it.ui = it.Make(false); it.ui.ignoreListenerPause = true; it.music = it.Make(false); it.music.loop = true; it.past = it.Make(false); it.past.loop = true; it.ambience = it.Make(false); it.ambience.loop = true; it.voice = it.Make(false); it.rwr = it.Make(false);
                 for (int i = 0; i < 28; i++) it.pool.Add(it.Make(true));
                 return it;
             }
@@ -56,7 +56,7 @@ namespace Ceasefire
         {
             var s = I; s.musicTarget = volume;
             if (s.musicName == name) return;
-            s.musicName = name; s.music.clip = name == null ? null : GameAssets.Clip(name); s.music.volume = s.level = 0; if (s.music.clip) s.music.Play();
+            (s.music, s.past) = (s.past, s.music); s.musicName = name; s.music.clip = name == null ? null : GameAssets.Clip(name); s.music.volume = s.level = 0; if (s.music.clip) s.music.Play(); // 앞 곡은 past에서 줄어들며 끝난다
         }
         public static void Ambience(string name, float volume)
         {
@@ -66,7 +66,7 @@ namespace Ceasefire
         }
         void Update()
         {
-            duck = Mathf.MoveTowards(duck, Time.unscaledTime < duckUntil ? 0.5f : 1, Time.unscaledDeltaTime * 4); level = Mathf.MoveTowards(level, musicTarget * Settings.Music, Time.unscaledDeltaTime * 0.35f); music.volume = level * duck;
+            duck = Mathf.MoveTowards(duck, Time.unscaledTime < duckUntil ? 0.5f : 1, Time.unscaledDeltaTime * 4); level = Mathf.MoveTowards(level, musicTarget * Settings.Music, Time.unscaledDeltaTime * 0.35f); music.volume = level * duck; if (past.isPlaying) { past.volume = Mathf.MoveTowards(past.volume, 0, Time.unscaledDeltaTime * 0.3f); if (past.volume <= 0) past.Stop(); }
             ambience.volume = Mathf.MoveTowards(ambience.volume, ambienceTarget * Settings.Effects, Time.unscaledDeltaTime * 0.6f);
         }
     }

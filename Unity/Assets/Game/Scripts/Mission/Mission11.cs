@@ -28,7 +28,7 @@ namespace Ceasefire
             yield return Send_(300, 612, new[] { (320f, "A", 2), (440f, "B", 2), (520f, "A", 1) }, new[] { (420f, "t7"), (510f, "t8"), (600f, "t10") }); if (!Alive) yield break; yield return Final(); if (Alive) yield return Win();
         }
         /// <summary>세아의 2번기. 단말 창 앞에 서서 쏜다</summary>
-        void Sea() { here = true; var b = Instantiate(GameAssets.Prefab("B1"), SeaAt, Quaternion.Euler(0, 40, 0)); b.name = "B1_Sea"; ally = b.AddComponent<AllyPilot>(); ally.Mech.TakenScale = 0; ally.Active = true; }
+        void Sea() { here = true; var b = Instantiate(GameAssets.Prefab("B1_S"), SeaAt, Quaternion.Euler(0, 40, 0)); b.name = "B1_Sea"; ally = b.AddComponent<AllyPilot>(); ally.Mech.TakenScale = 0; ally.Active = true; }
         protected override void OnAimed(EnemyPilot e) { }
         Foe From(string road, int i, bool hunts) { var s = marks.All(road == "A" ? "waveA" : "waveB")[i % 4]; string id = road == "A" ? "B1I" : road == "H" ? "R22" : "R21B"; return new Foe(id, s, road == "A" ? new Vector3(-34 + 7 * (i % 2), 12, i % 2 == 0 ? 3 : -3) : new Vector3(33, 12, i % 2 == 0 ? 3 : -3), hunts); }
         IEnumerator Wave(string road, int count) { for (int i = 0; i < count && Left(foes).Count < 6; i++) yield return Send(foes, From(road, sent++, i == 0)); }
@@ -48,12 +48,12 @@ namespace Ceasefire
         IEnumerator Code()
         {
             now = Stage.Code; Sea(); var prey = Left(foes).OrderBy(e => Vector3.Distance(e.transform.position, power.transform.position)).FirstOrDefault(); if (prey) { var muzzle = ally.Mech.Rig.Muzzle.position; var at = prey.Mech.Center + Vector3.down * 1.4f; Fx.Beam(muzzle, at, Fx.Style.Ally); ally.Mech.Pose.Fire("Marksman"); prey.Mech.Hurt(Zone.Legs, new Damage { Amount = 9999, From = ally.Mech, Point = at, Dir = (at - muzzle).normalized, PartScale = 1 }); } Sound.At("gun_fire", SeaAt, 1, 0.62f);
-            Radio.Say("sea", 4, 30); hud.Big("2번기", "세아 반", 3); hud.Goal("코드를 부르는 동안 버틴다"); Sound.Music("music_battle", 0.25f); yield return null; while (Alive && Radio.Busy) yield return null; if (!Alive) yield break; hud.Goal("코드 입력", "숫자 열두 개"); for (int i = 0; i < 12 && Alive; i++) { Sound.Ui("signal", 0.4f); hud.GoalSub(string.Join(" ", Enumerable.Range(0, 12).Select(k => k <= i ? "■" : "·"))); yield return new WaitForSeconds(0.32f); } Sound.Ui("ready", 0.8f); KeepAt("send");
+            Radio.Say("sea", 4, 30); hud.Big("2번기", "세아 반", 3); hud.Goal("코드를 부르는 동안 버틴다"); Sound.Music("music_tension", 0.45f); yield return null; while (Alive && Radio.Busy) yield return null; if (!Alive) yield break; hud.Goal("코드 입력", "숫자 열두 개"); for (int i = 0; i < 12 && Alive; i++) { Sound.Ui("signal", 0.4f); hud.GoalSub(string.Join(" ", Enumerable.Range(0, 12).Select(k => k <= i ? "■" : "·"))); yield return new WaitForSeconds(0.32f); } Sound.Ui("ready", 0.8f); KeepAt("send");
         }
         /// <summary>이야기의 시계를 돌리며 정한 때에 적과 말을 내보낸다</summary>
         IEnumerator Send_(float from, float to, (float At, string Road, int Count)[] waves, (float At, string Id)[] words)
         {
-            now = Stage.Send; clock = from; int w = 0, r = 0; Sound.Music("music_battle", 0.5f); if (from == 0) hud.Big("송출 시작", "12분", 3); hud.Hint("중요한 말이 나오는 동안에도 적은 온다", 0.1f);
+            now = Stage.Send; clock = from; int w = 0, r = 0; Sound.Music("music_sorrow", 0.6f); if (from == 0) hud.Big("송출 시작", "12분", 3); hud.Hint("중요한 말이 나오는 동안에도 적은 온다", 0.1f);
             while (Alive && (clock < to || Radio.Busy))
             {
                 float next = r < words.Length ? words[r].At : to; float pace = Radio.Busy && next - clock < 24 ? 0.25f : Pace; clock = Mathf.Min(clock + pace * Time.deltaTime, to);

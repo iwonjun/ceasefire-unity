@@ -11,7 +11,7 @@ namespace Ceasefire
         public static WalkerMate Make(string label, Vector3 at, Quaternion look, float speed, GameObject lamp)
         {
             var g = Instantiate(GameAssets.Prefab("Walker_Old"), at, look); g.name = label; var m = g.AddComponent<WalkerMate>(); m.Mech = g.AddComponent<Mech>(); m.Mech.Setup(label, false, 900, new System.Collections.Generic.Dictionary<string, float>()); m.Mech.WalkSpeed = speed; m.Mech.TurnRate = 90; m.Mech.TakenScale = 0; m.Mech.Facing = look * Vector3.forward;
-            m.Mech.Pose.OnStep = () => { Sound.At("step_" + UnityEngine.Random.Range(1, 4), g.transform.position, 0.55f); Fx.Step(m.Mech.Rig, 0.5f); }; if (lamp) { var l = Instantiate(lamp, g.transform); l.SetActive(true); l.transform.localPosition = lamp.transform.localPosition; l.transform.localRotation = lamp.transform.localRotation; l.transform.SetParent(m.Mech.Rig["Root"], true); } return m;
+            m.Mech.Pose.OnStep = () => { Sound.At("step_" + UnityEngine.Random.Range(1, 4), g.transform.position, 0.55f); Fx.Step(m.Mech.Rig, 0.5f); }; if (lamp) { var l = Instantiate(lamp, g.transform); l.SetActive(true); l.transform.localPosition = lamp.transform.localPosition; l.transform.localRotation = lamp.transform.localRotation; l.transform.SetParent(m.Mech.Rig["Head"], true); } return m;
         }
         void Update()
         {

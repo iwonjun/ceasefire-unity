@@ -65,7 +65,7 @@ namespace Ceasefire.EditorTools
         /// <summary>11번 미션의 철문 앞 그림과 비탈의 추격중대를 찍는다</summary>
         public static void Relay() => Run("Ridge_M11", () =>
         {
-            foreach (var g in Mission11.Company().ToArray()) Posed(g, p => { }); var rival = GameObject.Find("R9(Clone)").transform; var me = Put("RX02", Mission11.Watch_, 0); Posed(me, p => { }); var sea = Put("B1", Mission11.SeaAt, 40); Posed(sea, p => { }); foreach (var s in Mission11.Shots11(rival, me.transform)) Shoot("m11_" + s.Key, s.Value.From, s.Value.To, s.Value.Fov); Shoot("m11_top", new Vector3(-16, 21, -13), new Vector3(3, 12, 3), 58);
+            foreach (var g in Mission11.Company().ToArray()) Posed(g, p => { }); var rival = GameObject.Find("R9(Clone)").transform; var me = Put("RX02", Mission11.Watch_, 0); Posed(me, p => { }); var sea = Put("B1_S", Mission11.SeaAt, 40); Posed(sea, p => { }); foreach (var s in Mission11.Shots11(rival, me.transform)) Shoot("m11_" + s.Key, s.Value.From, s.Value.To, s.Value.Fov); Shoot("m11_top", new Vector3(-16, 21, -13), new Vector3(3, 12, 3), 58);
             var t = new GameObject("Beam").AddComponent<Light>(); t.type = LightType.Spot; t.transform.SetPositionAndRotation(new Vector3(-126, 2.2f, -60), Quaternion.Euler(-8, 270, 0)); t.spotAngle = 60; t.range = 40; t.intensity = 900; t.color = new Color(1, 0.86f, 0.62f); RenderSettings.ambientIntensity = 0.4f; Still("m11_door", new Vector3(-124, 2.3f, -66.5f), new Vector3(-145, 5.2f, -57.5f), 56);
         });
         /// <summary>12번 미션의 마당 그림과 R-7의 자세를 찍는다</summary>

@@ -27,8 +27,10 @@ namespace Ceasefire
             foreach (var p in FindObjectsByType<MechPose>(FindObjectsSortMode.None)) if (p.name == "RX02") b2 = p;
             foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Spot && Mathf.Abs(l.transform.position.x) < 0.5f) { lamp = l; lampPower = l.intensity; }
             var t = GameObject.Find("HGR_Terminal").transform; callQuad = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(callQuad.GetComponent<Collider>()); callQuad.transform.SetPositionAndRotation(t.TransformPoint(Rbx.Point(0, 6.97f, 0.42f)), t.rotation * Rbx.Rx(-6 * Mathf.Deg2Rad)); callQuad.transform.localScale = new Vector3(4.9f, 3.1f, 1) * Rbx.Unit; call = new Material(GameAssets.Mat("FxCall")); callQuad.GetComponent<MeshRenderer>().sharedMaterial = call; callQuad.SetActive(false);
-            if (Raining) Sound.Ambience("rain_loop", 0.16f); else Sound.Ambience("hangar_loop", 0.3f); Sound.Music("music_hangar", 0.5f); Play(Game.Part); Dress();
+            if (Raining) Sound.Ambience("rain_loop", 0.16f); else Sound.Ambience("hangar_loop", 0.3f); Tune(0.5f); Play(Game.Part); Dress();
         }
+        /// <summary>결말 뒤에는 마지막 곡이 이어진다</summary>
+        static void Tune(float volume) => Sound.Music(Game.Mission == "13" && Game.Part == Game.HangarPart.After ? "music_end" : "music_hangar", volume);
         static bool Raining => Game.Mission == "05" || Game.Mission == "04"; // 6번은 비가 그친 새벽에 시작한다
         /// <summary>이름 없는 자리를 비춘다. fresh가 아니면 흐르던 카메라를 이어 간다</summary>
         public void Hold(Shot shot, bool fresh = false) { now = shot; if (fresh) at = 0; }
@@ -43,22 +45,22 @@ namespace Ceasefire
         public void Play(Game.HangarPart part)
         {
             Game.Part = part; if (playing) return; Legs();
-            if (part == Game.HangarPart.Title) { Look("title"); Menus.Title(); return; }
+            if (part == Game.HangarPart.Title) { Sound.Music("music_title", 0.55f); Look("title"); Menus.Title(); return; }
             Game.Mouse(false); StartCoroutine(part == Game.HangarPart.Briefing ? Before() : After());
         }
         /// <summary>카야의 기체에 고른 도색과 마크를 입힌다. 왼쪽에 온전한 B1이 서 있으면 7번까지는 세아의 것이다</summary>
         public void Dress()
         {
-            if (b2) Paints.Dress(b2.GetComponent<MechRig>()); if (bull) Paints.Dress(bull.GetComponent<MechRig>()); if (whole && string.CompareOrdinal(Game.Mission, "08") >= 0) Paints.Dress(whole.GetComponent<MechRig>());
+            if (b2) Paints.Dress(b2.GetComponent<MechRig>()); if (bull) Paints.Dress(bull.GetComponent<MechRig>()); if (whole && whole.name.StartsWith("B1_H")) Paints.Dress(whole.GetComponent<MechRig>());
             foreach (var r in FindObjectsByType<MechRig>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (r.name == "B1_Repair") Paints.Dress(r);
         }
         /// <summary>정비고 이야기 한 편. 이야기의 때에 맞는 정비고를 차려 놓고, 끝나면 목록으로 돌아간다</summary>
         public void Tell(Talk t) { if (playing) return; Game.Mouse(false); StartCoroutine(Telling(t)); }
         IEnumerator Telling(Talk t)
         {
-            playing = true; string was = Game.Mission; bool had = t.Heard; yield return Game.Shade(1, 0.5f); Game.Mission = t.Stage.Substring(0, 2); Game.Part = t.Stage.EndsWith("after") ? Game.HangarPart.After : Game.HangarPart.Briefing; Legs(); Dress(); Look("wide"); Sound.Music("music_hangar", 0.3f); if (t.Lines[0].Cam is string c && !c.StartsWith("still:")) Look(c);
+            playing = true; string was = Game.Mission; bool had = t.Heard; yield return Game.Shade(1, 0.5f); Game.Mission = t.Stage.Substring(0, 2); Game.Part = t.Stage.EndsWith("after") ? Game.HangarPart.After : Game.HangarPart.Briefing; Legs(); Dress(); Look("wide"); Sound.Music("music_talk", 0.42f); if (t.Lines[0].Cam is string c && !c.StartsWith("still:")) Look(c);
             yield return Game.Shade(0, 0.6f); var card = Card(t.Lines.Count > 0 ? Story.Now.Who(t.Who).Name : "", t.Title, t.Time); yield return new WaitForSecondsRealtime(GameInput.Bot ? 0.6f : 2.6f); yield return FadeOut(card); yield return View().Play(t.Lines);
-            Talks.Hear(t); yield return Game.Shade(1, 0.6f); Game.Mission = was; Game.Part = Game.HangarPart.Title; Legs(); Dress(); Look("title"); View().Clear(); Sound.Music("music_hangar", 0.5f); playing = false; Game.Mouse(true); if (had) Menus.Stories(); else Menus.Got(t); yield return Game.Shade(0, 0.6f);
+            Talks.Hear(t); yield return Game.Shade(1, 0.6f); Game.Mission = was; Game.Part = Game.HangarPart.Title; Legs(); Dress(); Look("title"); View().Clear(); Sound.Music("music_title", 0.55f); playing = false; Game.Mouse(true); if (had) Menus.Stories(); else Menus.Got(t); yield return Game.Shade(0, 0.6f);
         }
         GameObject whole, bull, cargo; Vector3 side; Quaternion turned;
         static bool Early(string number) => string.CompareOrdinal(number, "05") < 0; // 유리가 07소대에 오기 전
@@ -74,7 +76,7 @@ namespace Ceasefire
             foreach (var r in FindObjectsByType<MechRig>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (r.name == "B1_Repair")
                 {
                     if (side == default) { side = r.transform.position; turned = r.transform.rotation; } bool sound = early && !caught || !early && string.CompareOrdinal(n, "08") >= 0; r.gameObject.SetActive(cut || !sound); r.transform.SetPositionAndRotation(cut ? new Vector3(mid.position.x, side.y, mid.position.z) : side, cut ? mid.rotation : turned);
-                    if (sound && !whole) whole = Stand("B1", side, turned); if (whole) whole.SetActive(sound);
+                    if (sound && !whole) whole = Stand(early ? "B1_S" : "B1", side, turned); if (whole) { if (sound && early != whole.name.StartsWith("B1_S")) { Destroy(whole); whole = Stand(early ? "B1_S" : "B1", side, turned); } whole.SetActive(sound); }
                 }
         }
         void Call(bool on) { callQuad.SetActive(on); View().OnScreen = on ? "yuri" : null; if (on) Face("calm"); }
@@ -91,7 +93,7 @@ namespace Ceasefire
         static bool Here(string number) => string.CompareOrdinal(number, "09") >= 0;
         IEnumerator After()
         {
-            playing = true; bool late = Early(Story.Now.Number) || Story.Now.Straight || Story.Now.Number == "08" || Here(Story.Now.Number); /* 8번 뒤에는 유리가 정비고에 와 있다 */ Look(late ? "chest" : "b2"); if (late) Sound.Music("music_hangar", 0.22f); else Call(true); yield return new WaitForSecondsRealtime(late ? 0.1f : 1.4f); /* 7번 뒤에는 유리가 나중에 불려 온다 */ yield return View().Play(Story.Now.Scene("after")); Call(false); yield return Game.Shade(1, 1.2f); yield return new WaitForSecondsRealtime(0.5f); Look("title"); playing = false; Menus.Result(); yield return Game.Shade(0, 1f);
+            playing = true; bool late = Early(Story.Now.Number) || Story.Now.Straight || Story.Now.Number == "08" || Here(Story.Now.Number); /* 8번 뒤에는 유리가 정비고에 와 있다 */ Look(late ? "chest" : "b2"); if (late) Tune(0.3f); else Call(true); yield return new WaitForSecondsRealtime(late ? 0.1f : 1.4f); /* 7번 뒤에는 유리가 나중에 불려 온다 */ yield return View().Play(Story.Now.Scene("after")); Call(false); yield return Game.Shade(1, 1.2f); yield return new WaitForSecondsRealtime(0.5f); if (Game.Mission != "13") Sound.Music("music_title", 0.55f); Look("title"); playing = false; Menus.Result(); yield return Game.Shade(0, 1f);
         }
         /// <summary>기록 장치를 켠다. 유리의 얼굴도 단말에 떠 있다. 세 발의 간격은 6번의 봉인 기록과 같다</summary>
         IEnumerator Tape()

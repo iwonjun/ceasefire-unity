@@ -13,30 +13,23 @@ namespace Ceasefire.EditorTools
     public static partial class ContentBuilder
     {
         // ------------------------------------------------------------ 임시 기체. 진짜 모델이 오면 BuildMechs에서 바꾸고 여기를 지운다
-        static void BuildStandIns(List<Piece> rx02, List<Piece> r21, List<Piece> r22, List<Piece> b1)
+        static void BuildVariants(List<Piece> rx02, List<Piece> b1)
         {
-            gear["Blade_R9"] = Dye(gear["Blade"], "R-9", "bone", Bone, new Color(1f, 0.5f, 0.2f)); BuildMech("R9", Dye(r21, "R-9", "bone", Bone, new Color(1f, 0.5f, 0.2f)), true, null, "Blade_R9", new Vector3(-0.05f, -0.82f, -0.08f)); // R-21의 뼈대에 뼈빛 회색과 어깨 겹판
-            // R-24: B2의 몸에 볼렌 색을 입힌다. 머리는 R-22 것을 써서 B2와 헷갈리지 않게 한다
-            var body = rx02.Where(p => !p.Name.StartsWith("MK2_Head")).Concat(r22.Where(p => p.Name.StartsWith("MK2_Head"))).ToList();
-            gear["BeamRifle_R24"] = Dye(gear["BeamRifle"], "R-24", "volen", Volen, new Color(1f, 0.42f, 0.1f)); BuildMech("R24", Dye(body, "R-24", "volen", Volen, new Color(1f, 0.42f, 0.1f)), true, "BeamRifle_R24", null, new Vector3(-0.06f, -0.84f, -0.10f));
-            BuildMech("RX02_0", Dye(rx02, "RX02_0", "plain", c => c, new Color(1f, 0.1f, 0.06f)), true, "BeamRifle", null, new Vector3(-0.06f, -0.84f, -0.10f)); // 4번의 화물: 아직 07소대의 번호를 받지 않았다
-            // 같은 하르벤의 다른 부대: 05소대는 올리브색, 확인반은 표식 없는 짙은 남색
-            foreach (var (id, key, change, glow) in new (string, string, Func<Color, Color>, Color)[] { ("B1_05", "five", Five, new Color(0.9f, 0.75f, 0.35f)), ("B1I", "inspect", Navy, new Color(0.75f, 0.12f, 0.1f)) }) { gear["Marksman_" + id] = Dye(gear["Marksman"], id, key, change, glow); BuildMech(id, Dye(b1, id, key, change, glow), false, "Marksman_" + id, null, new Vector3(-0.08f, -0.95f, -0.10f)); }
-            BuildMech("B1_End", b1, false, null, null, new Vector3(-0.08f, -0.95f, -0.10f)); Rig13(); // 총을 떼고 크레인과 발전기를 단 카야의 B1
-            BuildMech("Walker_Old", Dye(b1, "Walker", "rescue2", Rescue, new Color(0.02f, 0.02f, 0.02f)), false, null, null, new Vector3(-0.08f, -0.95f, -0.10f));
+            var gripB1 = new Vector3(-0.08f, -0.95f, -0.10f); var gripB2 = new Vector3(-0.06f, -0.84f, -0.10f); var gripR21 = new Vector3(-0.05f, -0.82f, -0.08f); void Gun(string id, string key, Func<Color, Color> change) => gear["Marksman_" + id] = Dye(gear["Marksman"], id, key, change, new Color(0.9f, 0.75f, 0.35f));
+            BuildMech("R9", LoadMech("R-9"), true, null, null, gripR21); BuildMech("R24", LoadMech("R-24"), true, null, null, gripB2); Gun("R23", "ridge", Ridge); BuildMech("R23", LoadMech("R-23"), true, "Marksman_R23", null, gripR21);
+            BuildMech("B1_S", LoadMech("B1-S"), false, "Marksman", null, gripB1); BuildMech("B1_P", LoadMech("B1-P"), false, "Marksman", null, gripB1); Gun("B1I", "inspect", Navy); BuildMech("B1I", LoadMech("B1-I"), false, "Marksman_B1I", null, gripB1);
+            BuildMech("Walker_Old", Unlit(LoadMech("B1-C")), false, null, null, gripB1); // 카야가 타던 복구반의 보행기
+            BuildMech("RX02_0", Dye(rx02, "RX02_0", "plain", c => c, new Color(1f, 0.1f, 0.06f)), true, "BeamRifle", null, gripB2); // 4번의 화물: 아직 07소대의 번호를 받지 않았다
+            Gun("B1_05", "five", Five); BuildMech("B1_05", Dye(b1, "B1_05", "five", Five, new Color(0.9f, 0.75f, 0.35f)), false, "Marksman_B1_05", null, gripB1); // 이웃 05소대의 올리브색 B1
+            BuildMech("B1_End", b1, false, null, null, gripB1); Rig13(); // 총을 떼고 크레인과 발전기를 단 카야의 B1
         }
+        /// <summary>전기가 끊긴 기체. 빛나던 곳을 어두운 유리로 둔다</summary>
+        static Material Unlit() => Make("Mech_Unlit", "Universal Render Pipeline/Lit", x => { x.SetColor("_BaseColor", new Color(0.13f, 0.13f, 0.12f)); x.SetFloat("_Smoothness", 0.85f); x.SetFloat("_Metallic", 0.1f); });
+        static List<Piece> Unlit(List<Piece> parts) { var off = Unlit(); foreach (var p in parts.Concat(parts.SelectMany(p => p.Far))) p.Materials = p.Materials.Select(m => m.name.Contains("_Glow") ? off : m).ToArray(); return parts; }
         static Color Five(Color c) { Color.RGBToHSV(c, out _, out float s, out float v); return s > 0.35f && v > 0.25f ? Color.HSVToRGB(0.13f, 0.5f, Mathf.Clamp01(v * 0.9f)) : Color.HSVToRGB(0.2f, 0.3f, Mathf.Clamp01(0.05f + v * 0.8f)); }
         static Color Navy(Color c) { Color.RGBToHSV(c, out _, out _, out float v); return Color.HSVToRGB(0.61f, 0.42f, Mathf.Clamp01(0.03f + v * 0.36f)); }
-        // 진홍은 황토로, 검은 장갑은 회청색으로
-        static Color Volen(Color c)
-        {
-            Color.RGBToHSV(c, out float h, out float s, out float v); bool red = (h > 0.9f || h < 0.06f) && s > 0.35f; return red ? Color.HSVToRGB(0.1f, 0.62f, Mathf.Clamp01(v * 1.05f)) : Color.HSVToRGB(0.57f, Mathf.Clamp01(s * 0.4f + 0.13f), Mathf.Clamp01(0.1f + v * 0.95f));
-        }
-        // 큰 장갑은 바랜 공사 장비의 노랑으로, 어두운 골격은 그대로. 위에 먼지를 얹는다
-        static Color Rescue(Color c)
-        {
-            Color.RGBToHSV(c, out _, out _, out float v); v = Mathf.Min(v, 0.6f); var paint = Color.HSVToRGB(0.115f, 0.74f, Mathf.Clamp01(0.16f + v * 0.86f)); var dust = new Color(0.56f, 0.53f, 0.47f) * Mathf.Lerp(0.5f, 1.05f, v); return Color.Lerp(Color.Lerp(c * 0.8f, paint, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.2f, 0.42f, v))), dust, 0.24f);
-        }
+        // R-23의 옅은 회색에 맞춘 긴 총
+        static Color Ridge(Color c) { Color.RGBToHSV(c, out _, out _, out float v); return Color.HSVToRGB(0.56f, 0.07f, Mathf.Clamp01(0.05f + v * 1.05f)); }
         /// <summary>07소대의 흰 번호와 글씨를 옆 장갑과 같은 색으로 덧칠한다. 볼렌과 복구반의 기체이기 때문이다. 번호는 장갑 위에 얹힌 얇고 흰 면이라, 이어진 면 묶음의 색과 평평한 정도로 찾는다</summary>
         static void Hide(List<Piece> parts, Texture map, Color32[] px, int w, int h)
         {

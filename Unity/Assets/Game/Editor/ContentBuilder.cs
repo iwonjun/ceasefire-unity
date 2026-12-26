@@ -204,7 +204,9 @@ namespace Ceasefire.EditorTools
                 tr.startColor = shell ? new Color(2.2f, 1.1f, 0.4f, 1) : new Color(1.6f, 0.9f, 0.5f, 0.8f); tr.endColor = new Color(0.8f, 0.25f, 0.1f, 0); Save(go, n);
             }
         }
-        static void Clips(GameAssets a) => a.Clips = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Game/Audio" }).Select(AssetDatabase.GUIDToAssetPath).Select(p => new GameAssets.NamedClip { Name = Path.GetFileNameWithoutExtension(p), Asset = AssetDatabase.LoadAssetAtPath<AudioClip>(p) }).ToArray();
+        /// <summary>긴 음악은 풀지 않고 흘려 읽는다</summary>
+        static void MusicImport() { foreach (var path in AssetDatabase.FindAssets("music_ t:AudioClip", new[] { "Assets/Game/Audio" }).Select(AssetDatabase.GUIDToAssetPath)) { var i = (AudioImporter)AssetImporter.GetAtPath(path); var d = i.defaultSampleSettings; if (d.loadType == AudioClipLoadType.Streaming) continue; d.loadType = AudioClipLoadType.Streaming; d.compressionFormat = AudioCompressionFormat.Vorbis; d.quality = 0.75f; i.defaultSampleSettings = d; i.SaveAndReimport(); } }
+        static void Clips(GameAssets a) { MusicImport(); a.Clips = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Game/Audio" }).Select(AssetDatabase.GUIDToAssetPath).Select(p => new GameAssets.NamedClip { Name = Path.GetFileNameWithoutExtension(p), Asset = AssetDatabase.LoadAssetAtPath<AudioClip>(p) }).ToArray(); }
         /// <summary>소리만 다시 넣는다. SoundBuilder나 VoiceBuilder를 돌린 뒤에 쓴다</summary>
         [MenuItem("Ceasefire/소리만 다시 넣기")]
         public static void Sounds() { AssetDatabase.Refresh(); var a = AssetDatabase.LoadAssetAtPath<GameAssets>("Assets/Game/Resources/GameAssets.asset"); Clips(a); EditorUtility.SetDirty(a); AssetDatabase.SaveAssets(); Debug.Log($"[CF] 소리 {a.Clips.Length}개"); }

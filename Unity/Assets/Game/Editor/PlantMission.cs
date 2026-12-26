@@ -8,30 +8,11 @@ using Object = UnityEngine.Object;
 
 namespace Ceasefire.EditorTools
 {
-    /// <summary>발전소에서 하는 9번 미션에 필요한 것: R-9의 어깨 겹판과 지휘 트럭</summary>
+    /// <summary>발전소에서 하는 9번 미션에 필요한 것: 지휘 트럭과 셔터</summary>
     public static partial class ContentBuilder
     {
         // 뼈빛 회색과 검정
         static Color Bone(Color c) { Color.RGBToHSV(c, out float h, out float s, out float v); bool red = (h > 0.9f || h < 0.06f) && s > 0.35f; return red ? Color.HSVToRGB(0.105f, 0.13f, Mathf.Clamp01(0.2f + v * 0.86f)) : Color.HSVToRGB(0.09f, 0.08f, Mathf.Clamp01(v * 0.62f)); }
-        /// <summary>긴 육각 판. 위가 붙은 자리이고 아래로 내려온다</summary>
-        static Mesh Plate()
-        {
-            string file = $"{Root}/Meshes/WingPlate.asset"; var m = AssetDatabase.LoadAssetAtPath<Mesh>(file); bool made = !m; if (made) m = new Mesh { name = "WingPlate" }; m.Clear(); var line = new[] { new Vector2(-0.2f, 0.12f), new Vector2(0.22f, 0.12f), new Vector2(0.34f, -0.35f), new Vector2(0.3f, -1.5f), new Vector2(0.02f, -2.15f), new Vector2(-0.2f, -1.6f), new Vector2(-0.3f, -0.4f) }; const float T = 0.035f, B = 0.045f; int n = line.Length; var mid = line.Aggregate(Vector2.zero, (a, b) => a + b) / n; var v = new List<Vector3>(); var f = new List<int>();
-            void Ring(float x, float cut) { foreach (var p in line) { var q = p + (mid - p).normalized * cut; v.Add(new Vector3(x, q.y, q.x)); } } void Band(int a, int b) { for (int i = 0; i < n; i++) { int j = (i + 1) % n; int s = v.Count; v.Add(v[a + i]); v.Add(v[a + j]); v.Add(v[b + i]); v.Add(v[b + j]); f.AddRange(new[] { s, s + 1, s + 2, s + 1, s + 3, s + 2 }); } } void Cap(int a, bool flip) { int s = v.Count; for (int i = 0; i < n; i++) v.Add(v[a + i]); for (int i = 1; i + 1 < n; i++) f.AddRange(flip ? new[] { s, s + i + 1, s + i } : new[] { s, s + i, s + i + 1 }); }
-            Ring(-T, B); Ring(-T + 0.02f, 0); Ring(T - 0.02f, 0); Ring(T, B); Band(0, n); Band(n, 2 * n); Band(2 * n, 3 * n); Cap(0, false); Cap(3 * n, true); m.SetVertices(v); m.SetTriangles(f, 0); m.RecalculateNormals(); var c = m.bounds.center; // 법선이 안쪽을 보면 뒤집는다
-            var nn = m.normals; float outward = 0; for (int i = 0; i < v.Count; i++) outward += Vector3.Dot(nn[i], v[i] - c); if (outward < 0) { f.Reverse(); m.SetTriangles(f, 0); m.RecalculateNormals(); } m.RecalculateBounds(); m.RecalculateTangents(); if (made) AssetDatabase.CreateAsset(m, file); else EditorUtility.SetDirty(m); return m;
-        }
-        /// <summary>왼 어깨에 날개처럼 긴 겹판 셋을 얹는다. 저마다 땜질한 흉터가 하나씩 있고 네 번째 자리는 비어 있다</summary>
-        static void Wings(Transform shoulder, Bounds b)
-        {
-            Material Paint(string n, Color c, float smooth, float metal) => Make("R9_" + n, "Universal Render Pipeline/Lit", x => { x.SetColor("_BaseColor", c); x.SetFloat("_Smoothness", smooth); x.SetFloat("_Metallic", metal); }); Material bone = Paint("Plate", new Color(0.58f, 0.545f, 0.48f), 0.42f, 0.5f), dark = Paint("Dark", new Color(0.06f, 0.06f, 0.065f), 0.5f, 0.7f), weld = Paint("Weld", new Color(0.26f, 0.2f, 0.16f), 0.62f, 0.85f); var mesh = Plate();
-            var bar = Shape(PrimitiveType.Cube, "WingBar", shoulder, new Vector3(b.min.x - 0.02f, b.max.y - 0.12f, b.center.z - 0.02f), new Vector3(0.16f, 0.16f, 0.95f), dark); for (int i = 0; i < 4; i++) Shape(PrimitiveType.Cylinder, "WingPin", shoulder, new Vector3(b.min.x - 0.1f - 0.075f * i, b.max.y - 0.12f, b.center.z + 0.12f - 0.13f * i), new Vector3(0.15f, 0.045f, 0.15f), weld, Quaternion.Euler(0, 0, 90));
-            for (int i = 0; i < 3; i++)
-            {
-                var t = new GameObject("WingPlate" + (i + 1)).transform; t.SetParent(shoulder, false); t.localPosition = new Vector3(b.min.x - 0.1f - 0.075f * i, b.max.y - 0.1f, b.center.z + 0.12f - 0.13f * i); t.localRotation = Quaternion.Euler(10 + 13 * i, 0, -3); t.localScale = new Vector3(1, 0.94f + 0.05f * i, 1); t.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh; t.gameObject.AddComponent<MeshRenderer>().sharedMaterial = bone;
-                for (int k = 0; k < 7; k++) Shape(PrimitiveType.Sphere, "Weld", t, new Vector3(-0.038f, -0.62f - 0.12f * i - k * 0.055f, -0.15f + k * 0.052f + 0.012f * (k % 2)), new Vector3(0.022f, 0.075f, 0.06f), weld, Quaternion.Euler(-40, 0, 0), false); Shape(PrimitiveType.Cube, "Edge", t, new Vector3(-0.03f, -0.1f, 0), new Vector3(0.03f, 0.06f, 0.36f), dark, null, false);
-            }
-        }
         static Transform CommandTruck(Transform parent, Vector3 at, float yaw)
         {
             var t = Scenes.Group("Truck", parent); t.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0)); foreach (var p in FieldLibrary("Mission05/Mission05.glb").Where(p => p.Name.StartsWith("CMP_Truck"))) Place(p, t, Vector3.zero); Physics.SyncTransforms(); if (Physics.Raycast(at + Vector3.up * 6, Vector3.down, out var floor, 12, Layers.WorldMask)) t.position = floor.point;

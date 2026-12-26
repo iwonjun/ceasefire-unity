@@ -50,8 +50,8 @@ namespace Ceasefire
         }
         IEnumerator Neighbors()
         {
-            now = Stage.Ally; Player.CanFire = true; Sound.Music("music_battle", 0.45f); hud.Big("05소대", "이웃 소대의 B1 네 기", 3); Radio.Say("ally1", 3, 20); hud.Hint("팔이나 다리 하나만 부순다. 조종석은 쏘지 않는다", 8); foes.Clear(); yield return Send(foes, marks.All("ally1").Select(s => new Foe("B1_05", s)).ToArray()); enemySeen = true;
-            while (Alive && Left(foes).Count > 0) { hud.Goal("05소대를 멈춘다", $"팔이나 다리 하나만 · 남은 기체 {Left(foes).Count}"); yield return null; } if (!Alive) yield break; Radio.Say("down05", 2, 12); Sound.Music("music_battle", 0.2f); now = Stage.Roll; yield return new WaitForSeconds(1); KeepAt("inspect", truck.Ratio);
+            now = Stage.Ally; Player.CanFire = true; Sound.Music("music_sorrow", 0.6f); hud.Big("05소대", "이웃 소대의 B1 네 기", 3); Radio.Say("ally1", 3, 20); hud.Hint("팔이나 다리 하나만 부순다. 조종석은 쏘지 않는다", 8); foes.Clear(); yield return Send(foes, marks.All("ally1").Select(s => new Foe("B1_05", s)).ToArray()); enemySeen = true;
+            while (Alive && Left(foes).Count > 0) { hud.Goal("05소대를 멈춘다", $"팔이나 다리 하나만 · 남은 기체 {Left(foes).Count}"); yield return null; } if (!Alive) yield break; Radio.Say("down05", 2, 12); Sound.Music("music_tension", 0.4f); now = Stage.Roll; yield return new WaitForSeconds(1); KeepAt("inspect", truck.Ratio);
         }
         IEnumerator Inspectors()
         {
@@ -63,7 +63,7 @@ namespace Ceasefire
         void Follow() => hud.GoalSub(truck.InWay == me ? "트럭 앞을 막고 있다" : $"고개 아래까지 {Mathf.CeilToInt(truck.Track.Length - truck.At)}m");
         IEnumerator Push()
         {
-            now = Stage.Gate; Sound.Music("music_battle", 0.2f); Ride(new Vector3(0, 0, 120)); Radio.Say("gate", 2, 20); hud.Goal("정문을 어깨로 민다", "문 옆에 붙어 동쪽으로 걷는다"); hud.Hint("열린 틈에 서서 문 쪽으로 계속 걸으면 문이 밀린다", 8); AudioSource groan = Sound.Loop("skid_loop", gate, 0, false);
+            now = Stage.Gate; Sound.Music("music_tension", 0.45f); Ride(new Vector3(0, 0, 120)); Radio.Say("gate", 2, 20); hud.Goal("정문을 어깨로 민다", "문 옆에 붙어 동쪽으로 걷는다"); hud.Hint("열린 틈에 서서 문 쪽으로 계속 걸으면 문이 밀린다", 8); AudioSource groan = Sound.Loop("skid_loop", gate, 0, false);
             while (Alive && open < Wide)
             {
                 hud.Point(Edge + Vector3.up * 2, "정문"); var d = me.transform.position - Edge; bool on = d.x > -3.4f && d.x < 1 && Mathf.Abs(d.z) < 3 && me.Wish.x > 0.35f && !me.Kneeling; if (on) { float step = (me.Boosting ? 2.3f : 1.5f) * Time.deltaTime; open += step; gate.position += Vector3.right * step; CameraRig.Shake(gate.position, 0.05f, 30); if (Random.value < Time.deltaTime * 14) Fx.Impact(new Vector3(Random.Range(Edge.x, Edge.x + 6), 0.1f, 132.7f), Vector3.back, Fx.Style.Bullet); } groan.volume = Mathf.MoveTowards(groan.volume, on ? 0.7f * Settings.Effects : 0, Time.deltaTime * 3); hud.GoalSub($"문 옆에 붙어 동쪽으로 걷는다 · {Mathf.RoundToInt(Mathf.InverseLerp(Half, Wide, open) * 100)}%"); yield return null;
@@ -73,7 +73,7 @@ namespace Ceasefire
         IEnumerator Chase()
         {
             now = Stage.Chase; truck.Cruise = 2.6f; Ride(new Vector3(0, 0, 152)); hud.Goal("트럭을 먼저 내보낸다"); foes.Clear(); var at = marks.All("ally1"); yield return new WaitForSeconds(1.5f); Radio.Say("dora", 3, 20); yield return new WaitForSeconds(5); Sound.Music("music_battle", 0.42f); hud.Big("뒤에서 온다", "트럭과 함께 고개로", 2.6f); yield return Send(foes, new Foe("B1I", at[2], new Vector3(-7, 0, 108), true), new Foe("B1I", at[3], new Vector3(8, 0, 110)));
-            while (Alive && (Left(foes).Count > 0 || Radio.Busy)) { int n = Left(foes).Count; hud.Goal("트럭을 지킨다", n > 0 ? $"뒤쫓는 확인반 {n}" : "도라의 말을 듣는다"); if (n == 0) Sound.Music("music_battle", 0.15f); yield return null; }
+            while (Alive && (Left(foes).Count > 0 || Radio.Busy)) { int n = Left(foes).Count; hud.Goal("트럭을 지킨다", n > 0 ? $"뒤쫓는 확인반 {n}" : "도라의 말을 듣는다"); if (n == 0) Sound.Music("music_tension", 0.35f); yield return null; }
         }
         IEnumerator Down()
         {

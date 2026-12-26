@@ -13,8 +13,8 @@ using Object = UnityEngine.Object;
 namespace Ceasefire.EditorTools
 {
     /// <summary>
-    /// Blender로 만든 기체 4종(Art/Generated/Mechs_Blender)과 손에 드는 무기 4종(Weapons_Blender)을 읽어 게임 프리팹으로 조립한다.
-    /// 모양은 Ceasefire_Mechs_v1의 Mechs_Blender와 Weapons_Blender에서 고치고, 여기에서는 관절, 재질, 총구, 피격 상자만 맞춘다.
+    /// Blender로 만든 기체(Art/Generated/Mechs_Blender)과 손에 드는 무기 4종(Weapons_Blender)을 읽어 게임 프리팹으로 조립한다.
+    /// 모양은 Ceasefire_Mechs_v1의 Mechs_Blender, Mechs_Variants, Weapons_Blender에서 고치고, 여기에서는 관절, 재질, 총구, 피격 상자만 맞춘다.
     /// </summary>
     public static partial class ContentBuilder
     {
@@ -44,7 +44,7 @@ namespace Ceasefire.EditorTools
             BuildMech("R22", r22, true, null, null, new Vector3(-0.10f, -0.95f, -0.10f));    // 포탄은 오른 어깨 개틀링, 유도탄은 왼 어깨에서 나간다
             BuildMech("B1", b1, false, "Marksman", null, new Vector3(-0.08f, -0.95f, -0.10f));
             BuildMech("B1_Repair", b1, false, null, null, new Vector3(-0.08f, -0.95f, -0.10f), true); // 다리가 분해된 카야의 B1
-            BuildStandIns(rx02, r21, r22, b1); BuildFortress(); BuildPaints(rx02, b1);
+            BuildVariants(rx02, b1); BuildFortress(); BuildPaints(rx02, b1);
         }
 
         // ------------------------------------------------------------ GLB 읽기
@@ -182,6 +182,7 @@ namespace Ceasefire.EditorTools
                 var turn = Quaternion.LookRotation(rig.BarrelAxis, Rbx.Dir(0, 0, -1)); var gun = Mount(right, joints["WristR"], gripR - turn * Rbx.Point(0, -0.70f, 0.78f), turn); rig.Muzzle = Point("Muzzle", gun, Rbx.Point(0, 0.05f, right.StartsWith("BeamRifle") ? -5.6f : -6.35f));
                 joints["ElbowR"].localRotation = Rbx.Rx(MechPose.CarryElbow); // 편집기 사진과 첫 화면에서도 총이 바닥을 뚫지 않는다
             }
+            else if (name == "R24") { rig.BarrelAxis = Rbx.Dir(0.389f, -0.846f, -0.370f).normalized; rig.Muzzle = Point("Muzzle", joints["WristR"], Tip(Shape("WristR"), rig.BarrelAxis, 0.12f)); } // 오른 손목부터가 빔포다
             else if (name == "R21" || name == "R9") { rig.BarrelAxis = Rbx.Dir(0.21f, -0.885f, -0.415f).normalized; rig.Muzzle = Point("Muzzle", joints["ElbowR"], Tip(Shape("ElbowR"), rig.BarrelAxis, 0.12f)); }
             else rig.Muzzle = Point("Muzzle", joints["WristR"], gripR);
             if (left != null)
@@ -201,7 +202,7 @@ namespace Ceasefire.EditorTools
             {
                 var s = row.Split(':'); if (!joints.TryGetValue(s[0], out var j)) continue; var b = Shape(s[0]).bounds; var h = new GameObject("Hit_" + s[0]); h.layer = Layers.HitZone; h.transform.SetParent(j, false);
                 // 방패와 긴 총열은 피격 상자에서 뺀다. 예전 기체와 맞기 쉬운 정도가 비슷해야 한다
-                if (s[0].StartsWith("Elbow")) b = Clip(b, new Vector3(-0.42f, -0.95f, -0.42f), new Vector3(0.42f, 0.25f, 0.42f)); else if (name == "R22" && s[0].StartsWith("Shoulder")) b = Clip(b, Vector3.one * -9, new Vector3(9, 9, 0.75f));
+                if (s[0].StartsWith("Elbow")) b = Clip(b, new Vector3(-0.42f, -0.95f, -0.42f), new Vector3(0.42f, 0.25f, 0.42f)); else if (name == "R22" && s[0].StartsWith("Shoulder")) b = Clip(b, Vector3.one * -9, new Vector3(9, 9, 0.75f)); else if (name == "B1_S" && s[0] == "ShoulderL") b = Clip(b, new Vector3(-0.95f, -0.6f, -0.6f), Vector3.one * 9); else if (name == "B1_S" && s[0] == "Back") b = Clip(b, Vector3.one * -9, new Vector3(9, 0.75f, 9));
                 var c = h.AddComponent<BoxCollider>(); c.center = b.center; c.size = b.size * (s[0] == "Head" ? 1.15f : 1); areas.Add(new MechRig.Area { Zone = (Zone)Enum.Parse(typeof(Zone), s[1]), Box = c });
             }
             rig.Areas = areas.ToArray(); rig.Joints = joints.Select(j => new MechRig.Joint { Name = j.Key, At = j.Value }).ToArray();
@@ -209,7 +210,7 @@ namespace Ceasefire.EditorTools
             {
                 go.AddComponent<MechPose>(); var cc = go.AddComponent<CharacterController>(); cc.radius = 1.05f; cc.height = b2 ? 4.6f : 5f; cc.center = new Vector3(0, cc.height / 2 + 0.06f, 0); cc.stepOffset = 0.55f; cc.slopeLimit = 40; cc.skinWidth = 0.06f; go.layer = Layers.Mech;
             }
-            if (name == "R9") Wings(joints["ShoulderL"], Shape("ShoulderL").bounds);
+            foreach (var p in parts) if (p.Name.StartsWith("WingPlate")) { var g = new GameObject(p.Name); g.transform.SetParent(joints["ShoulderL"], false); g.transform.localPosition = p.Pivot - world["ShoulderL"]; g.AddComponent<MeshFilter>().sharedMesh = p.Mesh; g.AddComponent<MeshRenderer>().sharedMaterials = p.Materials; Levels(g, p); } // R-9의 겹판. 뿌리의 핀을 축으로 벌어진다
             if (name == "RX02" || name == "B1" || name == "B1_Repair" || name == "B1_End") MarkSpots(rig); Save(go, name);
         }
         /// <summary>부품마다 단계를 두되 기준 크기를 같게 해 한 기체가 한꺼번에 바뀐다. 떨어져 나간 팔도 그대로 이어받는다</summary>

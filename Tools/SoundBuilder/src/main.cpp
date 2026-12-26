@@ -23,6 +23,11 @@ static Buf make(double sec,const std::function<double(double)>& f){ Buf b(size_t
 // 끝과 처음을 겹쳐 이음매 없는 반복음으로 만든다
 static Buf loop(Buf b,double fade){ size_t n=size_t(fade*RATE), m=b.size()-n; for(size_t i=0;i<n;i++){ double k=double(i)/n; b[i]=b[i]*std::sqrt(k)+b[m+i]*std::sqrt(1-k);} b.resize(m); return b; }
 static Buf echo(Buf b,double delay,double gain,int times){ size_t d=size_t(delay*RATE), n=b.size(); b.resize(n+d*times,0); Buf src=b; for(int k=1;k<=times;k++) for(size_t i=0;i<n;i++) b[i+d*k]+=src[i]*std::pow(gain,k); return b; }
+// 넓은 곳에서 울리는 꼬리. 또박또박 되풀이되는 메아리 대신, 흩어진 잡음과 겹쳐 셈해 천천히 어두워지며 사라진다
+static Buf tail(const Buf& b,double sec,double gain,double hz,unsigned seed){
+    size_t m=size_t(sec*RATE); Buf ir(m); Noise n(seed); Low a,c; for(size_t i=0;i<m;i++){ double t=double(i)/RATE; ir[i]=c(a(n(),hz*std::exp(-t*1.6)+160),hz)*std::exp(-t*4.2/sec)*ramp(t-0.012,0.03); } double e=0; for(double x:ir) e+=x*x; e=1/std::sqrt(e+1e-12);
+    Buf o(b.size()+m,0); double p=0,w=0; for(size_t i=0;i<b.size();i++){ p=std::max(p,std::abs(b[i])); double x=b[i]*e; if(std::abs(x)<1e-7) continue; for(size_t k=0;k<m;k++) o[i+k]+=x*ir[k]; } for(double x:o) w=std::max(w,std::abs(x)); for(double& x:o) x*=gain*p/(w+1e-9); for(size_t i=0;i<b.size();i++) o[i]+=b[i]; return o;
+}
 static void save(const fs::path& dir,const std::string& name,Buf b,double peak=0.85,bool fadeOut=true){
     if(fadeOut){ size_t n=std::min<size_t>(b.size(),RATE/100); for(size_t i=0;i<n;i++) b[b.size()-1-i]*=double(i)/n; }
     double m=1e-9; for(double x:b) m=std::max(m,std::abs(x));
@@ -35,20 +40,20 @@ static void save(const fs::path& dir,const std::string& name,Buf b,double peak=0
 int main(int argc,char** argv){
     fs::path out=argc>1?argv[1]:"generated"; fs::create_directories(out);
     // 큰 기체 소리: 높은 딱 소리보다 낮은 몸통 울림과 긴 꼬리를 앞세운다
-    { Osc a,b,c; Noise n(1); Band f; Low l; save(out,"beam_fire",echo(make(0.95,[&](double t){ double hz=1100*dec(t,8)+120; return (a.saw(hz)*0.4+b.sin(hz*0.5)*0.8)*dec(t,6)*ramp(t,0.003)+f(n(),700,4600)*dec(t,20)*1.0+l(n(),210)*dec(t,6.5)*4.2+c.sin(74*dec(t,5)+30)*dec(t,4.6)*1.7; }),0.15,0.3,3)); }
+    { Osc a,b,c; Noise n(1); Band f; Low l; save(out,"beam_fire",tail(make(0.95,[&](double t){ double hz=1100*dec(t,8)+120; return (a.saw(hz)*0.4+b.sin(hz*0.5)*0.8)*dec(t,6)*ramp(t,0.003)+f(n(),700,4600)*dec(t,20)*1.0+l(n(),210)*dec(t,6.5)*4.2+c.sin(74*dec(t,5)+30)*dec(t,4.6)*1.7; }),1.3,0.36,2600,200)); }
     { Osc a,c; Noise n(2); Band f; Low l; save(out,"beam_hit",make(0.75,[&](double t){ return f(n(),500,4200)*dec(t,14)+l(n(),240)*dec(t,8)*3.4+c.sin(66*dec(t,6)+34)*dec(t,7)*1.2+(std::sin(TAU*318*t)+0.6*std::sin(TAU*487*t)+0.4*std::sin(TAU*811*t))*dec(t,11)*0.3+a.sin(420*dec(t,14)+90)*dec(t,12)*0.4; })); }
     // 바주카: 둔한 폭음 뒤에 멀어지는 분사음
-    { Noise n(3),m(4); Band f; Low l; save(out,"pod_fire",echo(make(1.1,[&](double t){ double u=std::max(0.0,t-0.05); return l(n(),240)*dec(t,9)*4.2+std::sin(TAU*(88*dec(t,7)+36)*t)*dec(t,8)*1.2+f(m(),700*dec(t,1.2)+260,4200*dec(t,1.4)+900)*ramp(u,0.05)*dec(u,3.2)*0.85; }),0.13,0.24,2)); }
+    { Noise n(3),m(4); Band f; Low l; save(out,"pod_fire",tail(make(1.1,[&](double t){ double u=std::max(0.0,t-0.05); return l(n(),240)*dec(t,9)*4.2+std::sin(TAU*(88*dec(t,7)+36)*t)*dec(t,8)*1.2+f(m(),700*dec(t,1.2)+260,4200*dec(t,1.4)+900)*ramp(u,0.05)*dec(u,3.2)*0.85; }),1.2,0.32,1800,201)); }
     { Osc a,b; Noise n(4); Band f; Low l; save(out,"saber_swing",make(0.85,[&](double t){ double e=std::pow(std::sin(3.14159*std::clamp(t/0.72,0.0,1.0)),2); return (a.saw(74+52*e)*0.4+b.saw(111+70*e)*0.28)*e+f(n(),380+600*e,1700+1500*e)*e*e*0.9+l(n(),160)*e*2.2; })); }
-    { Osc a; Noise n(5); Band f; Low l; save(out,"saber_hit",echo(make(1.1,[&](double t){ return f(n(),1200,7800)*dec(t,7)*(0.6+0.4*std::sin(TAU*39*t))+l(n(),220)*dec(t,5.5)*4.4+std::sin(TAU*(58*dec(t,4)+28)*t)*dec(t,5)*1.7+a.saw(170)*dec(t,12)*0.4; }),0.12,0.25,2)); }
-    { Noise n(6); Band f; Low l; save(out,"gun_fire",echo(make(0.5,[&](double t){ return f(n(),300,7000)*dec(t,26)*1.4+l(n(),260)*dec(t,10)*3.0+std::sin(TAU*(95*dec(t,8)+38)*t)*dec(t,11); }),0.13,0.22,3)); }
-    { Noise n(7); Low l; Band f; save(out,"cannon_fire",echo(make(0.9,[&](double t){ return l(n(),190)*dec(t,5)*5+f(n(),400,5200)*dec(t,20)*1.1+std::sin(TAU*(70*dec(t,5)+30)*t)*dec(t,5)*1.4; }),0.17,0.3,3)); }
+    { Osc a; Noise n(5); Band f; Low l; save(out,"saber_hit",tail(make(1.1,[&](double t){ return f(n(),1200,7800)*dec(t,7)*(0.6+0.4*std::sin(TAU*39*t))+l(n(),220)*dec(t,5.5)*4.4+std::sin(TAU*(58*dec(t,4)+28)*t)*dec(t,5)*1.7+a.saw(170)*dec(t,12)*0.4; }),1.0,0.34,3200,202)); }
+    { Noise n(6); Band f; Low l; save(out,"gun_fire",tail(make(0.5,[&](double t){ return f(n(),300,7000)*dec(t,26)*1.4+l(n(),260)*dec(t,10)*3.0+std::sin(TAU*(95*dec(t,8)+38)*t)*dec(t,11); }),1.1,0.34,2400,203)); }
+    { Noise n(7); Low l; Band f; save(out,"cannon_fire",tail(make(0.9,[&](double t){ return l(n(),190)*dec(t,5)*5+f(n(),400,5200)*dec(t,20)*1.1+std::sin(TAU*(70*dec(t,5)+30)*t)*dec(t,5)*1.4; }),1.6,0.42,1500,204)); }
     { Noise n(8); Band f; save(out,"missile_fire",make(0.9,[&](double t){ return f(n(),500+900*t,2600+2200*t)*ramp(t,0.03)*dec(t,3.4); })); }
-    { Noise n(9); Low l; Band f; save(out,"explosion",echo(make(1.5,[&](double t){ return l(n(),320*dec(t,2)+70)*dec(t,3.2)*5+f(n(),900,5200)*dec(t,9)*0.7+std::sin(TAU*(58*dec(t,3)+26)*t)*dec(t,3.6)*1.1; }),0.19,0.3,2)); }
+    { Noise n(9); Low l; Band f; save(out,"explosion",tail(make(1.5,[&](double t){ return l(n(),320*dec(t,2)+70)*dec(t,3.2)*5+f(n(),900,5200)*dec(t,9)*0.7+std::sin(TAU*(58*dec(t,3)+26)*t)*dec(t,3.6)*1.1; }),2.2,0.5,1300,205)); }
     // 걸음: 발이 닿기 직전의 유압 소리, 땅이 눌리는 낮은 울림, 뒤늦게 덜컹이는 장갑판
     for(int k=0;k<3;k++){ Noise n(20+k); Low l; Band f,h; save(out,"step_"+std::to_string(k+1),make(0.95,[&](double t){ double u=std::max(0.0,t-0.03); double v=l(n(),125+15*k)*dec(u,7.5)*ramp(t-0.03,0.004)*5.2+std::sin(TAU*((52-4*k)*dec(u,5)+24)*u)*dec(u,7)*1.7+f(n(),900,3000)*dec(u,34)*(t>0.03)*0.5; for(int i=0;i<3;i++){ double w=t-0.13-0.055*i-0.012*k; if(w>0) v+=(std::sin(TAU*(236+61*i+27*k)*w)+0.5*std::sin(TAU*(547+90*i)*w))*dec(w,24)*(0.26-0.06*i); } double s=t-0.3; if(s>0) v+=h(n(),1500,5200)*ramp(s,0.05)*dec(s,8)*0.16; return v; }),0.85); }
-    { Noise n(30); Low l; Band f; save(out,"land",echo(make(1.3,[&](double t){ double v=l(n(),140)*dec(t,4.8)*6+std::sin(TAU*(48*dec(t,4)+24)*t)*dec(t,4.6)*2+f(n(),700,3200)*dec(t,14)*0.7; for(int i=0;i<4;i++){ double w=t-0.1-0.07*i; if(w>0) v+=std::sin(TAU*(205+73*i)*w)*dec(w,18)*(0.4-0.07*i); } return v; }),0.16,0.22,2)); }
-    { Noise n(46); Low l; Band f; save(out,"fall",echo(make(1.9,[&](double t){ double v=l(n(),120)*dec(t,3)*7+std::sin(TAU*(44*dec(t,3)+22)*t)*dec(t,3)*2.2+f(n(),500,2800)*dec(t,8)*0.9; for(int i=0;i<7;i++){ double w=t-0.12-0.11*i-0.01*i*i; if(w>0) v+=(std::sin(TAU*(180+57*((i*3)%5))*w)+0.4*std::sin(TAU*(431+88*i)*w))*dec(w,13)*0.4; } return v; }),0.21,0.25,2)); }
+    { Noise n(30); Low l; Band f; save(out,"land",tail(make(1.3,[&](double t){ double v=l(n(),140)*dec(t,4.8)*6+std::sin(TAU*(48*dec(t,4)+24)*t)*dec(t,4.6)*2+f(n(),700,3200)*dec(t,14)*0.7; for(int i=0;i<4;i++){ double w=t-0.1-0.07*i; if(w>0) v+=std::sin(TAU*(205+73*i)*w)*dec(w,18)*(0.4-0.07*i); } return v; }),1.0,0.28,1100,206)); }
+    { Noise n(46); Low l; Band f; save(out,"fall",tail(make(1.9,[&](double t){ double v=l(n(),120)*dec(t,3)*7+std::sin(TAU*(44*dec(t,3)+22)*t)*dec(t,3)*2.2+f(n(),500,2800)*dec(t,8)*0.9; for(int i=0;i<7;i++){ double w=t-0.12-0.11*i-0.01*i*i; if(w>0) v+=(std::sin(TAU*(180+57*((i*3)%5))*w)+0.4*std::sin(TAU*(431+88*i)*w))*dec(w,13)*0.4; } return v; }),1.4,0.32,1200,207)); }
     { Noise n(31); Band f; Low l; save(out,"dash",make(1.15,[&](double t){ double b=std::max(0.0,t-0.07); double on=t>0.07; return f(n(),900,3600)*dec(std::abs(t-0.03),60)*0.5+on*(f(n(),180+420*dec(b,4),1200+3000*dec(b,5))*ramp(b,0.01)*dec(b,3.6)+l(n(),170)*dec(b,4)*4.4+std::sin(TAU*(62*dec(b,4)+30)*b)*dec(b,4.4)*1.5); })); }
     { Noise n(47); Band f; Low l; save(out,"boost_start",make(1.0,[&](double t){ return f(n(),200+300*ramp(t,0.3),1100+2400*dec(t,3))*ramp(t,0.05)*dec(t,3.2)+l(n(),150)*ramp(t,0.02)*dec(t,3.6)*4+std::sin(TAU*(40+18*ramp(t,0.3))*t)*dec(t,4)*1.1; }),0.8); }
     { Noise n(48),m(49); Band f,g; Low l; save(out,"skid_loop",loop(make(2.2,[&](double t){ double rough=0.6+0.4*std::sin(TAU*23*t+3*std::sin(TAU*3.1*t)); return f(n(),900,3400)*rough*0.8+g(m(),2600,6200)*0.35+l(n(),150)*2.4*rough+std::sin(TAU*(690+30*std::sin(TAU*7*t))*t)*0.05; }),0.4),0.6,false); }
@@ -60,7 +65,7 @@ int main(int argc,char** argv){
     { Osc a,b; save(out,"overheat",loop(make(1.4,[&](double t){ double g=std::fmod(t,0.35)<0.2?1:0; return (a.sq(740)*0.4+b.sin(1480)*0.3)*g; }),0.0001),0.5,false); }
     { Osc a; save(out,"lock",make(0.32,[&](double t){ double g=std::fmod(t,0.11)<0.06?1:0; return a.sin(1180)*g*dec(t,2); }),0.55); }
     { Osc a,b; save(out,"ready",make(0.22,[&](double t){ return (a.sin(880)+b.sin(1320)*(t>0.08))*dec(t,12); }),0.4); }
-    { Noise n(36); Band f; Low l; save(out,"part_break",echo(make(0.9,[&](double t){ double v=f(n(),700,6400)*dec(t,8)+l(n(),240)*dec(t,8)*3; for(int i=0;i<6;i++){ double u=t-0.05-i*0.07-0.012*i*i; if(u>0) v+=std::sin(TAU*(1500+370*((i*5)%7))*u)*dec(u,26)*0.35; } return v; }),0.14,0.25,2)); }
+    { Noise n(36); Band f; Low l; save(out,"part_break",tail(make(0.9,[&](double t){ double v=f(n(),700,6400)*dec(t,8)+l(n(),240)*dec(t,8)*3; for(int i=0;i<6;i++){ double u=t-0.05-i*0.07-0.012*i*i; if(u>0) v+=std::sin(TAU*(1500+370*((i*5)%7))*u)*dec(u,26)*0.35; } return v; }),1.1,0.32,2800,208)); }
     { Osc a,b; Noise n(37); Low l; save(out,"mech_stop",make(2.0,[&](double t){ double hz=210*dec(t,1.7)+18; return (a.saw(hz)*0.4+b.sin(hz*0.5)*0.8)*dec(t,1.5)+l(n(),130)*(t>1.1?dec(t-1.1,7)*6:0); })); }
     { Osc a,b; Noise n(38); Band f; save(out,"generator_loop",loop(make(3.0,[&](double t){ double p=std::pow(std::max(0.0,std::sin(TAU*13*t)),3); return a.sin(52)*0.8+b.saw(104)*0.12+f(n(),120,900)*(0.25+0.6*p); }),0.4),0.6,false); }
     { Noise n(39),m(40); Band f; Low l,s; save(out,"rain_loop",loop(make(8.0,[&](double t){ double drop=m(); drop=std::abs(drop)>0.9985?drop:0; return f(n(),1300,9000)*(0.42+0.05*std::sin(TAU*0.25*t))+l(n(),240)*0.35+s(drop,5200)*4; }),1.0),0.5,false); }
@@ -107,15 +112,4 @@ int main(int argc,char** argv){
     { struct Note { double at,len,hz; }; const std::vector<std::vector<Note>> song={{{0,0.55,293.7},{0.6,0.3,329.6},{0.95,0.8,349.2},{1.8,0.8,307}},{{0,0.4,349.2},{0.45,0.4,392},{0.9,0.5,425},{1.45,1.1,392}},{{0,0.55,392},{0.6,0.5,349.2},{1.15,0.4,318},{1.6,1.0,293.7}},{{0,0.5,329.6},{0.55,0.5,349.2},{1.1,0.5,283},{1.7,1.3,293.7}}};
       for(size_t k=0;k<song.size();k++){ double ph=0,hz=song[k][0].hz; Noise n(70+unsigned(k)); Low mouth,mouth2; Band air; save(out,"hum_song_"+std::to_string(k+1),make(3.2,[&](double t){ double want=hz,e=0; for(auto& q:song[k]) if(t>=q.at&&t<q.at+q.len+0.12){ want=q.hz; double u=t-q.at; e=std::max(e,ramp(u,0.07)*std::clamp((q.len+0.12-u)/0.14,0.0,1.0)); }
         hz+=(want-hz)*(1-std::exp(-28.0/RATE)); double f=hz*(1+0.006*std::sin(TAU*5.1*t)*ramp(t,0.6)+0.003*std::sin(TAU*1.7*t+k)); ph+=f/RATE; double v=0; for(int h=1;h<=9;h++) v+=std::sin(TAU*ph*h)/std::pow(h,1.25); v=mouth2(mouth(v,620),900); return (v*1.5+air(n(),500,2400)*0.05)*e; }),0.5); } }
-    // 배경음: 화음을 길게 깔고 전투용은 낮은 맥박을 더한다
-    auto pad=[&](double sec,std::vector<std::vector<double>> chords,double pulse,unsigned seed){
-        Noise n(seed); Low l,warm; std::vector<double> ph(64,0); const double each=sec/chords.size();
-        return loop(make(sec+2,[&,pulse](double t){ double tt=std::fmod(t,sec), v=0; int k=0;
-            for(size_t c=0;c<chords.size();c++){ double u=tt-c*each; if(u<0) u+=sec; double e=std::clamp(u/1.6,0.0,1.0)*std::clamp((each+1.6-u)/1.6,0.0,1.0);
-                for(double hz:chords[c]) for(double d:{-0.35,0.4}){ ph[k]+=(hz+d)/RATE; v+=e*(2*(ph[k]-std::floor(ph[k]+0.5)))*0.16; k++; } }
-            v=warm(v,pulse>0?520:680);
-            if(pulse>0){ double beat=std::fmod(t*pulse,1.0)/pulse; v+=std::sin(TAU*(46+40*dec(beat,30))*beat)*dec(beat,9)*0.55; double h=std::fmod(t*pulse*2+0.5,1.0)/(pulse*2); v+=l(n(),3000)*dec(h,60)*0.12; }
-            return v; }),2.0); };
-    save(out,"music_hangar",pad(32,{{110,164.81,220,261.63},{87.31,130.81,220,329.63},{98,146.83,196,293.66},{82.41,123.47,196,246.94}},0,50),0.42,false);
-    save(out,"music_battle",pad(24,{{55,82.41,110,164.81},{55,87.31,130.81,174.61},{49,73.42,98,146.83},{51.91,77.78,103.83,155.56}},1.9,51),0.5,false);
 }

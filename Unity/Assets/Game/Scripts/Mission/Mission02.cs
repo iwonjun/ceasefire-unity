@@ -26,7 +26,7 @@ namespace Ceasefire
             var road = new List<Vector3> { new Vector3(-122, 0.3f, -1.5f), new Vector3(-100, 0.3f, -1.5f), new Vector3(-80, 0, -1.5f) }; road.AddRange(marks.All("route").Select(s => s.At)); road.Add(new Vector3(103, 0.3f, 0)); road.Add(new Vector3(103, 0.3f, -9)); string[] names = { "선두 수송차", "둘째 수송차", "셋째 수송차" };
             for (int i = 0; i < 3; i++) { int n = i; var t = bodies[i].gameObject.AddComponent<Truck>(); t.Setup(Balance.EarlyOf("Cargo")); t.Scale = Settings.Difficulty.Generator * 0.5f; t.Route(names[i], road.ToArray()); t.Go = true; t.Block(); trucks[i] = t; t.Place(fresh ? t.Near(marks.All("truck")[i].At) + Truck.Axle : t.Near(Second) - i * Gap); t.OnHurt += () => { Radio.Say(t.Ratio < 0.4f ? "truckLow" : "truckHit", t.Ratio < 0.4f ? 4 : 3, 4, false, Fill("truck", names[n])); }; t.OnDestroyed += () => Down(t); }
             if (!fresh && Settings.Save.checkpoint == "wave2") for (int i = 0; i < 3; i++) trucks[i].Set(Mathf.Max(0.5f, i == 0 ? Settings.Save.bus : Settings.Save.bus2)); limit = Lead.At;
-            var start = marks.One("start"); Enter(fresh ? start.At + Vector3.up * 0.1f : new Vector3(47, 0.1f, 24), fresh ? Quaternion.Euler(0, 90, 0) : Quaternion.identity, fresh); var b1 = Instantiate(GameAssets.Prefab("B1"), fresh ? new Vector3(-72, 0.1f, 6) : new Vector3(60, 0.1f, 18), Quaternion.Euler(0, 90, 0)); b1.name = "B1_Sea"; ally = b1.AddComponent<AllyPilot>(); ally.Mech.TakenScale = 0; ally.Follow = () => { var t = Rolling.LastOrDefault() ?? trucks[2]; return t.transform.position - t.transform.forward * 4 + t.transform.right * 6; };
+            var start = marks.One("start"); Enter(fresh ? start.At + Vector3.up * 0.1f : new Vector3(47, 0.1f, 24), fresh ? Quaternion.Euler(0, 90, 0) : Quaternion.identity, fresh); var b1 = Instantiate(GameAssets.Prefab("B1_S"), fresh ? new Vector3(-72, 0.1f, 6) : new Vector3(60, 0.1f, 18), Quaternion.Euler(0, 90, 0)); b1.name = "B1_Sea"; ally = b1.AddComponent<AllyPilot>(); ally.Mech.TakenScale = 0; ally.Follow = () => { var t = Rolling.LastOrDefault() ?? trucks[2]; return t.transform.position - t.transform.forward * 4 + t.transform.right * 6; };
             View(me.transform.eulerAngles.y); Sound.Ambience("wind_loop", 0.3f); while (Game.Busy) yield return null; began = Time.time;
             if (fresh) { yield return Prep(); if (!Alive) yield break; yield return Fight("wave1"); if (!Alive) yield break; yield return Ahead(); if (!Alive) yield break; } yield return Fight("wave2"); if (!Alive) yield break; yield return Home();
         }
@@ -59,7 +59,7 @@ namespace Ceasefire
                 var left = Left(foes); if (!fifth && left.Count <= 2) { fifth = true; yield return Send(foes, new Foe("R21", from[4], new Vector3(42, 0, 34), true)); left = Left(foes); } hud.Goal("수송차를 지킨다", $"남은 적 {left.Count + (fifth ? 0 : 1)}"); if (left.Count == 0) break; if (second && !shoved && Time.time > t0 + 14 && !Radio.Busy && !me.Kneeling && !trucks[1].Destroyed) { var gun = left.FirstOrDefault(e => e.Spec.Kind == "R22" && !e.Mech.Broken(Zone.ArmR)); if (gun) yield return Shield(gun); }
                 yield return null;
             }
-            if (Alive) { Radio.Say(second ? "clear2" : "clear1", 2, 30); Sound.Music("music_battle", 0.15f); }
+            if (Alive) { Radio.Say(second ? "clear2" : "clear1", 2, 30); Sound.Music("music_tension", 0.4f); }
         }
         /// <summary>둘째 수송차의 운전석을 겨눈 포탄 앞으로 카야가 뛰어든다</summary>
         IEnumerator Shield(EnemyPilot gun)

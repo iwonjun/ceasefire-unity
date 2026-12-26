@@ -43,6 +43,12 @@ MonoBehaviour:
     Asset: {fileID: 8110489544792256940, guid: 6b27a195167a9c54d85dee792c941a53, type: 3}
   - Name: Walker_Old
     Asset: {fileID: 2579392164456442811, guid: f59193e0902a88744917974a23ef8348, type: 3}
+  - Name: R23
+    Asset: {fileID: 2395910976131175041, guid: 31d06b9c7b35e4e4eb5993433c01c2e4, type: 3}
+  - Name: B1_S
+    Asset: {fileID: 6206274010139096786, guid: 879b7cf702a14524987c1ed983ad6d0e, type: 3}
+  - Name: B1_P
+    Asset: {fileID: 1112120569451319922, guid: 10df4df716676a849a0b7b80099ec841, type: 3}
   Clips:
   - Name: beam_fire
     Asset: {fileID: 8300000, guid: f99900f98ea1b9a418811d67b93e42e9, type: 3}
@@ -101,9 +107,23 @@ MonoBehaviour:
   - Name: missile_fire
     Asset: {fileID: 8300000, guid: 790cca9332e682f49953f4eb9d13564d, type: 3}
   - Name: music_battle
-    Asset: {fileID: 8300000, guid: 8d53b647a7784984a8b119cdf38c87c1, type: 3}
+    Asset: {fileID: 8300000, guid: 1d3550da85721644a80aa9a65092b28a, type: 3}
+  - Name: music_duel
+    Asset: {fileID: 8300000, guid: 36b0ccc6473bc3c4c861f6044c12a89c, type: 3}
+  - Name: music_end
+    Asset: {fileID: 8300000, guid: 18c7bf67ad8f66e4a8fc850a5051378b, type: 3}
+  - Name: music_fortress
+    Asset: {fileID: 8300000, guid: d73331d5893f9db4e86d810ddb31e15e, type: 3}
   - Name: music_hangar
-    Asset: {fileID: 8300000, guid: 5c34f18b672eb584c985e0195a8ac72f, type: 3}
+    Asset: {fileID: 8300000, guid: fb5c32d60769a134bbfa9d50991248b3, type: 3}
+  - Name: music_sorrow
+    Asset: {fileID: 8300000, guid: 08eff13d37fa87b47aa864d49395160d, type: 3}
+  - Name: music_talk
+    Asset: {fileID: 8300000, guid: df628a8329c101042a364169e7991d51, type: 3}
+  - Name: music_tension
+    Asset: {fileID: 8300000, guid: d2c4d1f1cf4984143b0bf133f912a5c1, type: 3}
+  - Name: music_title
+    Asset: {fileID: 8300000, guid: 0711eefbb392f304985f9e672d76e201, type: 3}
   - Name: overheat
     Asset: {fileID: 8300000, guid: 925ae8e0848c3404580265c3d4a8dd4e, type: 3}
   - Name: part_break

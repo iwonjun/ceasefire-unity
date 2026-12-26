@@ -32,7 +32,7 @@ namespace Ceasefire
         {
             marks = MapMarkers.I; Nav.Build(new Bounds(new Vector3(0, 12, 60), new Vector3(110, 60, 170))); bool fresh = Game.Checkpoint != "wave1"; var start = marks.One("start");
             gate = Rack.At("정비고 문", new Bounds(new Vector3(0, 6, -11), new Vector3(24, 12, 4)), Balance.EarlyOf("Gate")); gate.Scale = Settings.Difficulty.Generator; gate.OnDestroyed += () => StartCoroutine(Lose("failGate", "정비고가 뚫렸다", "정비고 쪽으로 가는 적부터 다리를 쏘십시오. 다리가 부서지면 걷지 못합니다.")); gate.enabled = !fresh;
-            Enter(start.At + Vector3.up * 0.1f + (fresh ? Vector3.zero : Vector3.forward * 10), start.Look, fresh); var post = marks.One("ally"); var b1 = Instantiate(GameAssets.Prefab("B1"), post.At + Vector3.up * 0.1f, post.Look); b1.name = "B1_Sea"; ally = b1.AddComponent<AllyPilot>(); ally.Mech.TakenScale = 0;
+            Enter(start.At + Vector3.up * 0.1f + (fresh ? Vector3.zero : Vector3.forward * 10), start.Look, fresh); var post = marks.One("ally"); var b1 = Instantiate(GameAssets.Prefab("B1_S"), post.At + Vector3.up * 0.1f, post.Look); b1.name = "B1_Sea"; ally = b1.AddComponent<AllyPilot>(); ally.Mech.TakenScale = 0;
             View(0); Sound.Ambience("wind_loop", 0.3f); while (Game.Busy) yield return null; began = Time.time; if (fresh) { yield return Train(); if (!Alive) yield break; } yield return Raid();
         }
 

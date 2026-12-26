@@ -145,7 +145,7 @@ namespace Ceasefire.Tests
         }
         [Test] public void 기체에_필요한_관절과_총구가_있다()
         {
-            foreach (var n in new[] { "RX02", "R21", "R22", "R24", "R9", "B1", "B1_05", "B1I", "Walker_Old" })
+            foreach (var n in new[] { "RX02", "R21", "R22", "R24", "R23", "R9", "B1", "B1_S", "B1_P", "B1_05", "B1I", "Walker_Old" })
             {
                 var rig = GameAssets.Prefab(n).GetComponent<MechRig>(); foreach (var j in new[] { "Root", "Core", "Head", "Legs", "HipL", "HipR", "KneeL", "KneeR", "AnkleL", "AnkleR", "ArmL", "ArmR", "ElbowL", "ElbowR", "WristL", "WristR", "ShoulderL", "ShoulderR", "Back" }) Assert.IsNotNull(rig[j], n + "." + j);
                 Assert.IsNotNull(rig.Muzzle, n); Assert.AreEqual(2, rig.PodMuzzles.Length, n); foreach (var z in new[] { Zone.Core, Zone.Head, Zone.ArmL, Zone.ArmR, Zone.Legs }) Assert.IsTrue(rig.Areas.Any(a => a.Zone == z), n + z);
@@ -164,7 +164,7 @@ namespace Ceasefire.Tests
         }
         [Test] public void 코드가_찾는_소리가_다_있다()
         {
-            foreach (var n in "fall boost_start skid_loop servo_loop plug cable beam_fire beam_hit pod_fire saber_swing saber_hit gun_fire cannon_fire missile_fire explosion step_1 step_2 step_3 land dash boost_loop vent_open vent_loop vent_close overheat lock ready part_break mech_stop generator_loop rain_loop ui_move ui_ok text radio hurt repair_loop coolant hangar_loop bus_loop shot_far signal wind_loop bell hum_loop relay cheer breath hammer music_hangar music_battle".Split(' ')) Assert.IsNotNull(GameAssets.Clip(n), n);
+            foreach (var n in "fall boost_start skid_loop servo_loop plug cable beam_fire beam_hit pod_fire saber_swing saber_hit gun_fire cannon_fire missile_fire explosion step_1 step_2 step_3 land dash boost_loop vent_open vent_loop vent_close overheat lock ready part_break mech_stop generator_loop rain_loop ui_move ui_ok text radio hurt repair_loop coolant hangar_loop bus_loop shot_far signal wind_loop bell hum_loop relay cheer breath hammer music_title music_hangar music_talk music_tension music_battle music_duel music_fortress music_sorrow music_end".Split(' ')) Assert.IsNotNull(GameAssets.Clip(n), n);
         }
     }
 }

@@ -24,7 +24,7 @@ namespace Ceasefire
         IEnumerator Start()
         {
             marks = MapMarkers.I; bool fresh = Game.Checkpoint != "boss"; var movers = GameObject.Find("Map").transform.Find("Movers"); var bodies = Enumerable.Range(1, 4).Select(i => movers.Find("truck" + i)).ToArray(); var boxes = bodies.SelectMany(b => b.GetComponentsInChildren<Collider>()).ToArray(); foreach (var c in boxes) c.enabled = false; Physics.SyncTransforms(); Nav.Build(new Bounds(new Vector3(0, 12, 0), new Vector3(290, 70, 200))); foreach (var c in boxes) c.enabled = true;
-            if (LampRow.I) { LampRow.I.All("tunnel", false); foreach (var g in new[] { "road", "base", "beacon" }) LampRow.I.All(g, true); } var start = marks.One("start"); Enter(fresh ? start.At + Vector3.up * 0.1f : new Vector3(-6, 0.1f, -40), Quaternion.Euler(0, fresh ? 180 : 250, 0), fresh); var b1 = Instantiate(GameAssets.Prefab("B1"), new Vector3(17, 12.1f, -8), Quaternion.Euler(0, 215, 0)); b1.name = "B1_Sea"; ally = b1.AddComponent<AllyPilot>(); ally.Mech.TakenScale = 0;
+            if (LampRow.I) { LampRow.I.All("tunnel", false); foreach (var g in new[] { "road", "base", "beacon" }) LampRow.I.All(g, true); } var start = marks.One("start"); Enter(fresh ? start.At + Vector3.up * 0.1f : new Vector3(-6, 0.1f, -40), Quaternion.Euler(0, fresh ? 180 : 250, 0), fresh); var b1 = Instantiate(GameAssets.Prefab("B1_S"), new Vector3(17, 12.1f, -8), Quaternion.Euler(0, 215, 0)); b1.name = "B1_Sea"; ally = b1.AddComponent<AllyPilot>(); ally.Mech.TakenScale = 0;
             var road = new List<Vector3> { new Vector3(-150, 0, -59.5f), new Vector3(-135.5f, 0, -59.2f), new Vector3(-122.7f, 0, -57.4f), new Vector3(-109.8f, 0, -56.9f), new Vector3(-96.9f, 0, -58.6f) }; road.AddRange(marks.All("route").Select(s => s.At)); for (int i = 0; i < 4; i++) { var t = bodies[i].gameObject.AddComponent<Truck>(); t.Setup(99999); t.Route("수송차", road.ToArray()); t.Place((fresh ? t.Near(marks.All("convoy")[i].At) + Truck.Axle : t.Near(Halt) - i * 15.5f)); t.Block(); trucks[i] = t; }
             hud.Wards.Clear(); View(fresh ? 215 : 250); Rain.Begin(cam.transform); Sound.Ambience("rain_loop", 0.45f); while (Game.Busy) yield return null; began = Time.time;
             if (fresh) { yield return Ambush(); if (!Alive) yield break; yield return Guards(); if (!Alive) yield break; } else Park(); yield return Rise(fresh); if (!Alive) yield break; yield return Boss(); if (!Alive) yield break; yield return Flee(); if (!Alive) yield break; yield return Sit();
@@ -44,7 +44,7 @@ namespace Ceasefire
         }
         IEnumerator Guards()
         {
-            now = Stage.Guard; foreach (var e in foes) e.Leave = null; ally.Active = true; enemySeen = true; Sound.Music("music_battle", 0.55f); Radio.Say("wave1", 3, 20); hud.Hint("오른쪽은 세아가 맡는다. 능선 아래로 내려가도 된다", 6); while (Alive) { int n = Left(foes).Count; hud.Goal("호위를 멈춘다", $"R-21 {n}"); if (n == 0) break; yield return null; } if (!Alive) yield break; Park(); Sound.Music("music_battle", 0.1f); Radio.Say("clear1", 3, 20); yield return new WaitForSeconds(1.5f); while (Radio.Busy) yield return null; KeepAt("boss");
+            now = Stage.Guard; foreach (var e in foes) e.Leave = null; ally.Active = true; enemySeen = true; Sound.Music("music_battle", 0.55f); Radio.Say("wave1", 3, 20); hud.Hint("오른쪽은 세아가 맡는다. 능선 아래로 내려가도 된다", 6); while (Alive) { int n = Left(foes).Count; hud.Goal("호위를 멈춘다", $"R-21 {n}"); if (n == 0) break; yield return null; } if (!Alive) yield break; Park(); Sound.Music("music_tension", 0.35f); Radio.Say("clear1", 3, 20); yield return new WaitForSeconds(1.5f); while (Radio.Busy) yield return null; KeepAt("boss");
         }
         /// <summary>넷째 차의 덮개가 찢어지고 검은 기체가 일어선다</summary>
         IEnumerator Rise(bool fresh)
@@ -59,7 +59,7 @@ namespace Ceasefire
         }
         IEnumerator Boss()
         {
-            now = Stage.Boss; ally.Active = true; boss.Active = true; Sound.Music("music_battle", 0.7f); hud.Big("RX-02", "부수지 말고 세운다", 3.2f); Radio.Say("boss", 4, 20); hud.Hint("빔을 쏘고 나면 등에서 김이 난다. 그때 오른팔을 쏜다", 8); float t0 = Time.time;
+            now = Stage.Boss; ally.Active = true; boss.Active = true; Sound.Music("music_duel", 0.7f); hud.Big("RX-02", "부수지 말고 세운다", 3.2f); Radio.Say("boss", 4, 20); hud.Hint("빔을 쏘고 나면 등에서 김이 난다. 그때 오른팔을 쏜다", 8); float t0 = Time.time;
             while (Alive && !boss.Mech.Broken(Zone.ArmR))
             {
                 hud.Goal("빔을 든 오른팔을 떼어 낸다", boss.Open ? "방열판이 열렸다 — 지금" : $"오른팔 {Mathf.CeilToInt(boss.Mech.PartRatio(Zone.ArmR) * 100)}%"); if (!cut && Time.time > t0 + 16 && (Time.time > t0 + 42 || boss.Mech.PartRatio(Zone.ArmR) < 0.55f) && !Radio.Busy) yield return Snip(); yield return null;
