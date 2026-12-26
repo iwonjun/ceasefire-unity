@@ -48,10 +48,16 @@ namespace Ceasefire
         /// <summary>칼에 힘을 모으는 중</summary>
         public bool Charging { get; private set; } /// <summary>모은 정도(0~1)</summary>
         public float Charged => Charging ? Mathf.Clamp01((Time.time - gatherAt) / Balance.Of("Charge.Full")) : 0; /// <summary>모아 벤 수</summary>
-        public int Heavies { get; private set; } public int Turns { get; private set; } bool gripped, chargeable, full; float swungAt, gatherAt, pivotUntil; bool turned;
-        void Gather() { due.Clear(); Charging = true; full = false; gatherAt = Time.time; linkAt = 0; preyUntil = 0; Mech.Lunge(transform.forward, 0, 0); Mech.Pose.Play("ChargeHold"); Sound.At("vent_open", Mech.Center, 0.5f, 1.5f); }
+        public int Heavies { get; private set; } public int Turns { get; private set; } bool gripped, chargeable, full, sure; float swungAt, gatherAt, pivotUntil; bool turned; Cut paused, swung;
+        void Gather() { due.Clear(); paused = swung; Charging = true; full = sure = false; gatherAt = Time.time; linkAt = 0; preyUntil = 0; Mech.Lunge(transform.forward, 0, 0); Mech.Pose.Play("ChargeHold"); }
+        // 조금 길게 눌렀을 뿐 모으려던 것이 아니다. 멈췄던 베기를 마저 하고 연속 베기를 잇는다
+        void Resume()
+        {
+            const float Left = 0.1f; Charging = false; var c = paused; prey = turned && prey && !prey.Stopped ? prey : Prey(Balance.Of("Combo.Reach")); swungAt = Time.time; linkAt = Time.time + Left + c.Link - c.Hit; comboUntil = linkAt + Balance.Of("Combo.Window"); preyUntil = turned ? comboUntil : linkAt; due.Add((Time.time + Left, c)); Step(c, Left); Mech.Pose.Play(c.Move, 1, null, 1, c.Hit - Left);
+        }
         void Gathering()
         {
+            if (!sure) { if (!gripped) { Resume(); return; } if (Time.time < gatherAt + Balance.Of("Charge.Sure")) return; sure = true; Sound.At("vent_open", Mech.Center, 0.5f, 1.5f); }
             float k = Charged; Mech.MoveScale *= Balance.Of("Charge.Move"); Mech.WantBoost = false; var cam = Camera.main; var hand = Mech.Rig.HandL.position; var glow = B1 ? new Color(1, 0.8f, 0.5f) : new Color(1, 0.35f, 0.5f); if (cam) { Glare.Draw(cam, hand, glow * (0.4f + 1.1f * k), 0.2f + 0.22f * k); Glare.Draw(cam, hand, glow * (0.05f * k), 1.9f * k); }
             if (UnityEngine.Random.value < Time.deltaTime * (6 + 22 * k)) Fx.Steam(hand, Vector3.up, 1); if (k >= 1 && !full) { full = true; Sound.Ui("ready", 0.7f); Fx.Jolt(hand); CameraRig.Bump(0.14f); }
             if (gripped && Time.time < gatherAt + Balance.Of("Charge.Max")) return; Charging = false; Heavies++; float R(string key) => Mathf.Lerp(Balance.Of($"Charge.{key}[0]"), Balance.Of($"Charge.{key}[1]"), k * k);
@@ -74,7 +80,7 @@ namespace Ceasefire
         float Gap(Mech m) { var d = m.transform.position - transform.position; d.y = 0; return d.magnitude; }
         void Melee(GameInput.State s, bool armed)
         {
-            Learn(); if (s.Saber) { wantUntil = Time.time + 0.35f; gripped = true; } gripped &= s.SaberHeld; if (Time.time < pivotUntil) { Mech.TurnRate = 1100; Mech.TurnTime = 0.06f; } else if (pivotUntil > 0) { pivotUntil = 0; Mech.TurnTime = Balance.Weight.TurnTime; } bool can = armed && !Mech.Down && !Mech.Stunned && !(Mech.Rolling && Time.time < rolledAt - 0.12f);
+            Learn(); if (s.Saber) { wantUntil = Time.time + 0.35f; gripped = true; chargeable = false; } /* 베는 도중에 다시 누른 것은 연타다. 모으기는 그 베기를 시작한 누름을 놓지 않았을 때만 된다 */ gripped &= s.SaberHeld; if (Time.time < pivotUntil) { Mech.TurnRate = 1100; Mech.TurnTime = 0.06f; } else if (pivotUntil > 0) { pivotUntil = 0; Mech.TurnTime = Balance.Weight.TurnTime; } bool can = armed && !Mech.Down && !Mech.Stunned && !(Mech.Rolling && Time.time < rolledAt - 0.12f);
             if (Charging) { if (!can || Mech.Rolling || Mech.Broken(Zone.ArmL)) Quit(); else { wantUntil = 0; Gathering(); } return; } // 넘어지거나 스턴에 걸리면 모은 것이 풀린다
             if (chargeable && gripped && can && due.Count > 0 && Time.time >= swungAt + Balance.Of("Charge.Hold")) { chargeable = false; Gather(); return; }
             if (plunging) { if (!armed) Quit(); else if (Mech.Grounded) { plunging = false; Land(); } return; }
@@ -92,7 +98,7 @@ namespace Ceasefire
         }
         void Swing(Cut c, Mech at = null, float heat = -1)
         {
-            cutPower = B1 ? 1 : Mech.Heat.Fire(heat >= 0 ? heat : Balance.Of("Combo.Heat")); prey = at ? at : turned && prey && !prey.Stopped && Gap(prey) < 9 ? prey : Prey(Balance.Of("Combo.Reach")); linkAt = Time.time + c.Link; comboUntil = linkAt + Balance.Of("Combo.Window"); preyUntil = turned ? comboUntil : linkAt; swungAt = Time.time; chargeable = c.Charge; due.Add((Time.time + c.Hit, c)); if (c.Sweep == "thrust") due.Add((Time.time + shove.Hit, shove));
+            cutPower = B1 ? 1 : Mech.Heat.Fire(heat >= 0 ? heat : Balance.Of("Combo.Heat")); prey = at ? at : turned && prey && !prey.Stopped && Gap(prey) < 9 ? prey : Prey(Balance.Of("Combo.Reach")); linkAt = Time.time + c.Link; comboUntil = linkAt + Balance.Of("Combo.Window"); preyUntil = turned ? comboUntil : linkAt; swungAt = Time.time; swung = c; chargeable = c.Charge && gripped; due.Add((Time.time + c.Hit, c)); if (c.Sweep == "thrust") due.Add((Time.time + shove.Hit, shove));
             Step(c, c.Sweep == "thrust" ? shove.Hit : c.Hit);
             Mech.Pose.Play(c.Move); Sound.At("saber_swing", Mech.Center, 1, c.Knock || c.Move == "ChargeCut" ? 0.78f : UnityEngine.Random.Range(0.96f, 1.12f)); CameraRig.I?.Push(-0.4f); CameraRig.I?.Tilt(c.Sweep == "right" ? -2.2f : c.Sweep == "left" ? 2.2f : 0); OnShot?.Invoke(Mech.Heat.Percent, cutPower);
         }

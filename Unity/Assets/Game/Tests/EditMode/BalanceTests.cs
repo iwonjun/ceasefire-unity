@@ -47,7 +47,7 @@ namespace Ceasefire.Tests
         [Test] public void 칼은_제자리에서_돌지_않고_누르고_있으면_모은다()
         {
             Assert.IsNull(Move.Of("Spin")); foreach (var n in new[] { "Lance", "TurnL", "TurnR", "ChargeHold", "ChargeCut" }) { var m = Move.Of(n); Assert.NotNull(m, n); foreach (var k in m.Keys) Assert.Less(UnityEngine.Mathf.Abs(k.Yaw), 90, n + "는 한 바퀴 돌지 않는다"); }
-            Assert.Less(Balance.Of("Charge.Hold"), 0.2f, "첫 베기가 닿기 전에 갈린다"); Assert.Greater(Balance.Of("Charge.Max"), Balance.Of("Charge.Full")); Assert.Greater(Balance.Of("Charge.Shake[1]"), Balance.Of("Poise.R21"), "다 모아 베면 돌격기가 무릎을 꿇는다"); Assert.Less(Balance.Of("Charge.Shake[1]"), Balance.Of("Poise.R22"));
+            Assert.Less(Balance.Of("Charge.Hold"), 0.2f, "첫 베기가 닿기 전에 갈린다"); Assert.Greater(Balance.Of("Charge.Hold") + Balance.Of("Charge.Sure"), 0.3f, "조금 길게 누른 연타를 모으기로 보지 않는다"); Assert.Less(Balance.Of("Charge.Sure"), Balance.Of("Charge.Full")); Assert.Greater(Balance.Of("Charge.Max"), Balance.Of("Charge.Full")); Assert.Greater(Balance.Of("Charge.Shake[1]"), Balance.Of("Poise.R21"), "다 모아 베면 돌격기가 무릎을 꿇는다"); Assert.Less(Balance.Of("Charge.Shake[1]"), Balance.Of("Poise.R22"));
             float sum = Balance.Of("Combo.Power[0]") + Balance.Of("Combo.Power[1]") + 2 * Balance.Of("Combo.Power[2]") + Balance.Of("Combo.Power[3]"); Assert.Less(Balance.Of("Charge.Power[1]"), sum * 0.7f, "모아 베기만 쓰는 것이 이득이 되지 않는다");
         }
         [Test] public void 적은_떼로_오고_플레이어는_버틸_수_있다()
