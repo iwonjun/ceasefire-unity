@@ -21,13 +21,14 @@ namespace Ceasefire.EditorTools
             var floor = GameObject.CreatePrimitive(PrimitiveType.Plane); floor.transform.localScale = Vector3.one * 20; floor.GetComponent<MeshRenderer>().sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(.36f, .37f, .39f) };
             var sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.intensity = 2.2f; sun.shadows = LightShadows.Soft; sun.transform.rotation = Quaternion.Euler(42, 40, 0);
             var cam = new GameObject("Cam").AddComponent<Camera>(); cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.60f, .63f, .67f); cam.nearClipPlane = 0.05f;
-            foreach (var name in Move.Names.Where(n => !n.StartsWith("V_") && (only.Length == 0 || only.Any(o => n.StartsWith(o)))).ToArray())
+            var ways = new Dictionary<string, Vector3> { ["Roll"] = Vector3.forward, ["Roll_left"] = Vector3.left, ["Roll_right"] = Vector3.right, ["Roll_back"] = Vector3.back }; // 구르기는 네 방향을 따로 찍는다
+            foreach (var name in Move.Names.Where(n => n != "RollR").Concat(ways.Keys.Skip(1)).Where(n => !n.StartsWith("V_") && (only.Length == 0 || only.Any(o => n.StartsWith(o)))).ToArray())
             {
-                var m = Move.Of(name); float end = Mathf.Min(m.Length, 2.6f); var foe = Move.Of("V_" + name.Substring(Mathf.Min(2, name.Length))); bool pair = name.StartsWith("X_") && foe != null; bool enemy = name.StartsWith("Hit") || name == "Fall" || name == "Leap" || name == "Tackle" || name == "Kick"; var made = new List<GameObject>();
+                bool rolls = ways.TryGetValue(name, out var way); var m = Move.Of(rolls ? "Roll" : name); float end = Mathf.Min(m.Length, 2.6f); var foe = Move.Of("V_" + name.Substring(Mathf.Min(2, name.Length))); bool pair = name.StartsWith("X_") && foe != null; bool enemy = name.StartsWith("Hit") || name == "Fall" || name == "Leap" || name == "Tackle" || name == "Kick"; var made = new List<GameObject>();
                 for (int i = 0; i < Count; i++)
                 {
                     float t = end * (i + 0.6f) / Count; var at = new Vector3((i - (Count - 1) / 2f) * Gap, 0, 0);
-                    made.Add(Put(enemy ? "R21" : name == "Stomp" ? "R22" : "RX02", at, Quaternion.Euler(0, 90, 0), name, t));
+                    made.Add(Put(enemy ? "R21" : name == "Stomp" ? "R22" : "RX02", at, Quaternion.Euler(0, 90, 0) * Quaternion.Inverse(rolls ? Quaternion.LookRotation(way) : Quaternion.identity), rolls ? "Roll" : name, t, rolls ? way : (Vector3?)null));
                     if (pair) made.Add(Put("R21", at + Vector3.right * (name == "X_Cross" ? 3.6f : 3.4f) + Vector3.forward * 0, Quaternion.Euler(0, name == "X_Back" ? 90 : -90, 0), "V_" + name.Substring(2), t));
                     if (pair) foreach (var g in made.Skip(made.Count - 2)) g.transform.position += new Vector3(0, 0, i % 2 == 0 ? 0 : 0);
                 }
@@ -38,11 +39,11 @@ namespace Ceasefire.EditorTools
             }
             Debug.Log("[CF] 동작 사진 저장: " + dir);
         }
-        static GameObject Put(string body, Vector3 at, Quaternion look, string move, float t)
+        static GameObject Put(string body, Vector3 at, Quaternion look, string move, float t, Vector3? way = null)
         {
             var g = Object.Instantiate(GameAssets.Prefab(body), at, look); g.SetActive(true); var p = g.GetComponent<MechPose>(); foreach (var l in g.GetComponentsInChildren<LODGroup>()) l.ForceLOD(0);
             typeof(MechPose).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(p, null); try { typeof(MechPose).GetMethod("Start", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(p, null); } catch (Exception) { }
-            for (int i = 0; i < 20; i++) p.Step(0.02f); p.Play(move); for (float s = 0; s < t; s += 0.01f) p.Step(0.01f); return g;
+            for (int i = 0; i < 20; i++) p.Step(0.02f); p.Play(move, 1, way); for (float s = 0; s < t; s += 0.01f) p.Step(0.01f); return g;
         }
     }
 }

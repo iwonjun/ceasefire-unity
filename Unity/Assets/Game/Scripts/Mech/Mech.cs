@@ -55,7 +55,7 @@ namespace Ceasefire
         /// <summary>쌓인 충격. 다 차면 무릎을 꿇는다. PoiseMax가 0이면 무너지지 않는다</summary>
         public float Poise { get; private set; } [NonSerialized] public float PoiseMax; /// <summary>안에 다치면 안 되는 사람이 타고 있다</summary>
         [NonSerialized] public bool Gentle; public event Action OnStagger; float poiseAt; /// <summary>처형 장면이 몸을 붙들고 있다</summary>
-        [NonSerialized] public bool Held; float rollUntil, rollFrom, rollSpeed, downUntil; Vector3 rollDir, hop; bool hopping;
+        [NonSerialized] public bool Held; float thudAt = -1, rollUntil, rollFrom, rollSpeed, downUntil; Vector3 rollDir, hop; bool hopping;
         /// <summary>이때까지 맞지 않는다</summary>
         [NonSerialized] public float SafeUntil; public bool Safe => Time.time < SafeUntil || Held; public bool Rolling => Time.time < rollUntil; public bool Down => !Stopped && Time.time < downUntil; public bool Hopping => hopping;
         /// <summary>구르는 동안 공격이 스쳐 지나갔다</summary>
@@ -65,7 +65,7 @@ namespace Ceasefire
         {
             dir.y = 0; if (Stopped || Stunned && !Down || Kneeling || Held || Rolling || dir.sqrMagnitude < 0.01f || !Grounded) return false; if (Down) { downUntil = 0; stunUntil = 0; }
             rollDir = dir.normalized; rollFrom = Time.time; rollUntil = Time.time + time; rollSpeed = speed; SafeUntil = Mathf.Max(SafeUntil, Time.time + safe); DashLeft = 0; lungeUntil = 0; jumpAt = -1; hopping = false; restUntil = 0;
-            Pose.Play("Roll", 0.66f / time, transform.InverseTransformDirection(rollDir)); Sound.At("dash", Center, 0.8f, 0.86f); Fx.Slam(transform.position, 0.7f); return true;
+            thudAt = Time.time + time * 0.44f; Pose.Play("Roll", 0.7f / time, transform.InverseTransformDirection(rollDir)); Sound.At("dash", Center, 0.8f, 0.86f); Fx.Slam(transform.position, 0.7f); return true;
         }
         /// <summary>뒤로 날아가 넘어진다. 무거운 기체와 처형 중인 기체는 버틴다</summary>
         public bool Knock(Vector3 dir, float power = 9, bool force = false)
@@ -256,7 +256,7 @@ namespace Ceasefire
 
         void Update()
         {
-            float dt = Time.deltaTime; if (dt <= 0) return; if (Fixed) { Heat.Step(dt); return; } if (Held) { Heat.Step(dt); Velocity = Vector3.zero; vertical = 0; legs = transform.eulerAngles.y; Hand(Vector3.zero, dt); return; } if (Time.time - poiseAt > Balance.Of("Poise.Hold")) Poise = Mathf.Max(0, Poise - Balance.Of("Poise.Fade") * dt);
+            float dt = Time.deltaTime; if (dt <= 0) return; if (thudAt > 0 && Time.time >= thudAt) { thudAt = -1; if (Rolling && Grounded) { Sound.At("land", Center, 0.4f, 1.2f); Fx.Dust(transform.position, 3); } } /* 어깨가 바닥에 닿는다 */ if (Fixed) { Heat.Step(dt); return; } if (Held) { Heat.Step(dt); Velocity = Vector3.zero; vertical = 0; legs = transform.eulerAngles.y; Hand(Vector3.zero, dt); return; } if (Time.time - poiseAt > Balance.Of("Poise.Hold")) Poise = Mathf.Max(0, Poise - Balance.Of("Poise.Fade") * dt);
             var w = new Vector3(Wish.x, 0, Wish.z); Heat.Step(dt); bool rest = Time.time < restUntil;
             if (Stunned && UnityEngine.Random.value < dt * 16) Fx.Jolt(Center + UnityEngine.Random.insideUnitSphere * 1.6f);
             Boosting = WantBoost && !Stopped && !Stunned && !Kneeling && !Down && !Rolling && Time.time > BoostBlockedUntil && w.sqrMagnitude > 0.01f && jumpAt < 0;

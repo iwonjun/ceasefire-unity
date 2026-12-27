@@ -90,6 +90,7 @@ namespace Ceasefire
             sees = !Physics.Linecast(Mech.Center + Vector3.up * 0.8f, aim, out var block, Layers.WorldMask); if (!sees) { var w = block.collider.GetComponentInParent<Ward>(); sees = w && (!target || w is Generator); } if (sees) lostSight = Time.time; // 사람이 탄 버스 너머로는 쏘지 않는다
             // 조준점은 표적의 조금 앞을 쫓되 정해진 빠르기로만 따라간다. 방향을 바꾸거나 대시하면 빗나간다
             var lead = target ? aim + Flat(target.Velocity) * Balance.AimLead : aim; bool freeze = act == Act.Cannon && Progress > 0.62f || act == Act.Beam && Progress > 0.72f;
+            if (target && Spec.Kind != "R9" && PlayerPilot.I && target == PlayerPilot.I.Mech && PlayerPilot.I.Masked) lead += new Vector3(Mathf.PerlinNoise(Time.time * 1.6f, actStart) - 0.5f, 0.15f, Mathf.PerlinNoise(actStart, Time.time * 1.6f) - 0.5f) * 15; // 채프가 퍼져 있으면 겨눔이 흩어진다
             if (!freeze) track = Vector3.MoveTowards(track, lead, (Vector3.Distance(track, lead) * 2.4f + Balance.AimTrack * 0.8f) * dt);
             Mech.AimPoint = track; Mech.Facing = track - transform.position; if (Spec.Kind == "R9") { DuelStep(target, aim, distance); return; }
             Mech.Pose.Aiming = !Mech.Broken(Zone.ArmR) && (Spec.Kind == "R21" && distance < 60 || Spec.Kind == "R24" || Spec.Kind == "Gun" || Spec.Kind == "Sniper");
@@ -224,6 +225,7 @@ namespace Ceasefire
         void Missile(Mech target)
         {
             var from = Mech.Rig.PodMuzzles[0].position; Glow(from, Progress); var player = PlayerPilot.I;
+            if (target && player && target == player.Mech && player.Masked && Progress < 1) { End(0.5f); missileAt = Time.time + Spec["MissileRest"] * 0.6f * difficulty.EnemyRest; return; } // 채프에 조준이 풀렸다
             if (target) { tell.Ring(new Vector3(target.transform.position.x, Ground(target.transform.position), target.transform.position.z), 3.4f, Progress); if (player) player.Warn(from, Progress, true); }
             if (Progress < 1) { salvo = 0; salvoAt = 0; return; }
             if (Time.time < salvoAt) return;

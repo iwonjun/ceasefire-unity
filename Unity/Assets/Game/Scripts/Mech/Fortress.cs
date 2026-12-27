@@ -103,7 +103,7 @@ namespace Ceasefire
         // 등에서 솟아올라 바닥의 원으로 떨어진다
         IEnumerator Missile(PlayerPilot p)
         {
-            int n = Mathf.RoundToInt(V("Missiles")), left = n; for (int i = 0; i < n && !down; i++) { var spread = UnityEngine.Random.insideUnitCircle * (i % 3 == 0 ? 1.5f : 10); var at = p.transform.position + new Vector3(p.Mech.Velocity.x, 0, p.Mech.Velocity.z) * (i % 3 == 0 ? 0.9f : 0.3f) + new Vector3(spread.x, 0, spread.y); at.y = Physics.Raycast(at + Vector3.up * 30, Vector3.down, out var h, 60, Layers.WorldMask) ? h.point.y : 0; StartCoroutine(Fall(p, Rack.position + transform.right * ((i % 2 * 2 - 1) * 1.8f) + Vector3.up, at, () => left--)); yield return new WaitForSeconds(0.26f); } while (left > 0) yield return null;
+            int n = Mathf.RoundToInt(V("Missiles")), left = n; for (int i = 0; i < n && !down; i++) { var spread = UnityEngine.Random.insideUnitCircle * (i % 3 == 0 ? 1.5f : 10); var at = (p.Masked ? p.Lure : p.transform.position) + new Vector3(p.Mech.Velocity.x, 0, p.Mech.Velocity.z) * (p.Masked ? 0 : i % 3 == 0 ? 0.9f : 0.3f) + new Vector3(spread.x, 0, spread.y); at.y = Physics.Raycast(at + Vector3.up * 30, Vector3.down, out var h, 60, Layers.WorldMask) ? h.point.y : 0; StartCoroutine(Fall(p, Rack.position + transform.right * ((i % 2 * 2 - 1) * 1.8f) + Vector3.up, at, () => left--)); yield return new WaitForSeconds(0.26f); } while (left > 0) yield return null;
         }
         IEnumerator Fall(PlayerPilot p, Vector3 from, Vector3 at, Action done)
         {

@@ -9,9 +9,9 @@ namespace Ceasefire
     {
         public string Id, Name;
         // 길이는 미터로 바꿔 둔다. 각도(Spread, Arc)는 도, 시간은 초
-        public float Damage, Interval, Cooldown, Heat, Range, Spread, BoostSpread, Arc, Speed, Life, Radius, Splash, Turn, Drop, Cooling, LockRange, LockAngle;
+        public float Damage, Interval, Cooldown, Heat, Range, Spread, BoostSpread, Arc, Speed, Life, Radius, Splash, Turn, Drop, Cooling, LockRange, LockAngle, LockTime;
         public float LungeSpeed, LungeTime, BoostBlock, FalloffStart, FalloffMin, Reload;
-        public int Count = 1, Mag, Packs;
+        public int Count = 1, Mag, Packs, Locks; // Locks는 한꺼번에 잡는 적의 수
     }
     public sealed class EnemySpec
     {
@@ -97,7 +97,7 @@ namespace Ceasefire
                 {
                     Id = p.Name, Name = (string)p.Value["Name"], Damage = W("Damage"), Interval = W("Interval"), Cooldown = W("Cooldown"), Heat = W("Heat"),
                     Range = W("Range") * U, Spread = W("Spread"), BoostSpread = W("BoostSpread"), Arc = W("Arc"), Speed = W("Speed") * U, Life = W("Life"), Radius = W("Radius") * U,
-                    Splash = W("Splash"), Turn = W("Turn"), Drop = W("Drop") * U, Cooling = W("Cooling"), LockRange = W("LockRange") * U, LockAngle = W("LockAngle"), LungeSpeed = W("LungeSpeed") * U, LungeTime = W("LungeTime"),
+                    Splash = W("Splash"), Turn = W("Turn"), Drop = W("Drop") * U, Cooling = W("Cooling"), LockRange = W("LockRange") * U, LockAngle = W("LockAngle"), LockTime = W("LockTime"), Locks = (int)W("Locks", 1), LungeSpeed = W("LungeSpeed") * U, LungeTime = W("LungeTime"),
                     BoostBlock = W("BoostBlock"), FalloffStart = W("FalloffStart") * U, FalloffMin = W("FalloffMin", 1), Count = Mathf.Max(1, (int)W("Count", W("Pellets", 1))), Mag = (int)W("Mag"), Packs = (int)W("Packs"), Reload = W("Reload"),
                 };
             }

@@ -54,7 +54,7 @@ namespace Ceasefire
             now = Stage.Halt; vilma.Yield(); vilma.Mech.TakenScale = 0; me.TakenScale = 0; Sound.Music(null, 0); StartCoroutine(Shut(false)); vilma.Plates.Drop(); yield return new WaitForSeconds(0.5f); Radio.Clear(); Radio.Say("half", 4, 20); Sound.Ambience("wind_loop", 0.16f); firedAt = Time.time; Player.OnShot += (p, k) => Fired(); hud.Goal("방아쇠에서 손을 뗀다", "기다린다"); hud.Big("", "", 0.1f); bool asked = false; float held = 0;
             while (Alive && (Radio.Busy || !asked || held < Quietly))
             {
-                me.TakenScale = 0; if (me.Heat.Percent < 81 && !me.Heat.Overheated) me.Heat.Fire((0.81f - me.Heat.Ratio) * Balance.HeatMax); held = Time.time - firedAt; vilma.Mech.Wish = Vector3.zero; vilma.Mech.AimPoint = me.Center; vilma.Mech.Facing = me.transform.position - vilma.transform.position; if (GameInput.Now.Saber || GameInput.Now.Pod) firedAt = Time.time;
+                me.TakenScale = 0; if (me.Heat.Percent < 81 && !me.Heat.Overheated) me.Heat.Fire((0.81f - me.Heat.Ratio) * Balance.HeatMax); held = Time.time - firedAt; vilma.Mech.Wish = Vector3.zero; vilma.Mech.AimPoint = me.Center; vilma.Mech.Facing = me.transform.position - vilma.transform.position; if (GameInput.Now.Saber || GameInput.Now.Pod || GameInput.Now.Missile) firedAt = Time.time;
                 if (!asked && !Radio.Busy) { asked = true; Radio.Say("halt", 4, 30); } hud.GoalSub(held < 1.5f && Time.time - firedAt < 1.5f && asked ? "쏘지 않는다" : "아무것도 하지 않는다"); yield return null;
             }
         }

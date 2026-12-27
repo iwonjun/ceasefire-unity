@@ -141,7 +141,17 @@ namespace Ceasefire
         /// <param name="from">동작의 이 때부터 시작한다</param>
         public void Play(string name, float speed = 1, Vector3? way = null, float gain = 1, float from = 0)
         {
-            var m = Move.Of(name); if (m == null) return; if (move != null && moveBlend > 0.01f) { wasMove = move; wasTime = moveTime; wasBlend = moveBlend; } wasGain = moveGain; move = m; moveTime = from; moveBlend = 0; moveGain = gain; moveSpeed = speed * m.Speed; if (way is Vector3 w && w.sqrMagnitude > 0.01f) rollWay = w.normalized; swingAt = -10; if (m.BladeOn >= 0 && trail) trail.Clear();
+            if (name == "Roll" && way is Vector3 go && Side(go) < 0) name = "RollR"; var m = Move.Of(name); if (m == null) return; if (move != null && moveBlend > 0.01f) { wasMove = move; wasTime = moveTime; wasBlend = moveBlend; } wasGain = moveGain; move = m; moveTime = from; moveBlend = 0; moveGain = gain; moveSpeed = speed * m.Speed; if (way is Vector3 w && w.sqrMagnitude > 0.01f) rollWay = w.normalized; swingAt = -10; if (m.BladeOn >= 0 && trail) trail.Clear();
+        }
+        /// <summary>구를 때 앞서는 어깨. 왼쪽이면 1, 오른쪽이면 -1. 곧장 앞뒤로 구르면 총을 든 오른쪽을 아낀다</summary>
+        static float Side(Vector3 way) { float turn = Vector3.SignedAngle(way, Vector3.forward, Vector3.up); return turn < -3 && turn > -177 ? -1 : 1; }
+        (Transform At, Bounds Box)[] hull; static readonly string[] Hull = { "Root", "Torso", "Waist", "Chest", "Head", "ShoulderL", "ShoulderR", "ArmL", "ArmR", "HipL", "HipR", "KneeL", "KneeR", "AnkleL", "AnkleR" };
+        /// <summary>몸에서 가장 낮은 점의 높이(m, 발밑 기준). 총과 칼은 치지 않는다</summary>
+        float Lowest()
+        {
+            if (hull == null) { var list = new List<(Transform, Bounds)>(); foreach (var n in Hull) { var j = rig[n]; var f = j ? j.GetComponent<MeshFilter>() : null; if (f && f.sharedMesh) list.Add((j, f.sharedMesh.bounds)); } hull = list.ToArray(); }
+            float low = float.MaxValue; foreach (var (at, box) in hull) { var m = transform.worldToLocalMatrix * at.localToWorldMatrix; Vector3 c = m.MultiplyPoint3x4(box.center), e = box.extents; low = Mathf.Min(low, c.y - (Mathf.Abs(m.m10) * e.x + Mathf.Abs(m.m11) * e.y + Mathf.Abs(m.m12) * e.z) * 0.86f); } // 모서리가 깎여 있어 상자보다 조금 안쪽이 닿는다
+            return hull.Length > 0 ? low : 0;
         }
         public void Cut(float fade = 0.18f) { if (move == null) return; moveTime = Mathf.Max(moveTime, move.Length - fade * moveSpeed); }
         void Layer(float dt)
@@ -156,7 +166,7 @@ namespace Ceasefire
         void Put(Move m, float t, float w)
         {
             if (w <= 0.001f) return; m.At(t, out var a, out var b, out float k);
-            float free = Mix(a.Free, b.Free, k), hipL = Mix(a.HipL, b.HipL, k), kneeL = Mix(a.KneeL, b.KneeL, k), hipR = Mix(a.HipR, b.HipR, k), kneeR = Mix(a.KneeR, b.KneeR, k), pitch = Mix(a.Pitch, b.Pitch, k), roll = Mix(a.Roll, b.Roll, k), tuck = Mix(a.Tuck, b.Tuck, k), tumble = Mix(a.Tumble, b.Tumble, k);
+            float free = Mix(a.Free, b.Free, k), hipL = Mix(a.HipL, b.HipL, k), kneeL = Mix(a.KneeL, b.KneeL, k), hipR = Mix(a.HipR, b.HipR, k), kneeR = Mix(a.KneeR, b.KneeR, k), pitch = Mix(a.Pitch, b.Pitch, k), roll = Mix(a.Roll, b.Roll, k), tuck = Mix(a.Tuck, b.Tuck, k), tumble = m.Spin(t);
             var root = rig["Root"]; float high = rest[root].y, full = thigh + shin, stand = Mathf.Max(thigh * Mathf.Cos(hipL * Mathf.Deg2Rad) + shin * Mathf.Cos((hipL - kneeL) * Mathf.Deg2Rad), thigh * Mathf.Cos(hipR * Mathf.Deg2Rad) + shin * Mathf.Cos((hipR - kneeR) * Mathf.Deg2Rad));
             // 짧은 쪽 다리도 바닥을 딛는다. 앞으로 높이 든 다리와 무릎 꿇은 다리는 그대로 둔다
             void Plant(ref float hip, ref float knee)
@@ -168,11 +178,13 @@ namespace Ceasefire
             }
             Plant(ref hipL, ref kneeL); Plant(ref hipR, ref kneeR);
             float UpOf(Move.Key q) => q.Up < -90 ? 0.75f - high : q.Up; // -99는 바닥에 누운 높이
-            var at = new Vector3(Mix(a.X, b.X, k), Mix(UpOf(a), UpOf(b), k) - (full - stand) * (1 - free), Mix(a.Z, b.Z, k)); var turn = Quaternion.Euler(0, Mix(a.Yaw, b.Yaw, k), 0) * Quaternion.Euler(pitch, 0, -roll);
+            var at = new Vector3(Mix(a.X, b.X, k), Mix(UpOf(a), UpOf(b), k) - (full - stand) * (1 - free), Mix(a.Z, b.Z, k)); var lay = Quaternion.identity; float lead = Mix(a.Lead, b.Lead, k), yaw = Mix(a.Yaw, b.Yaw, k);
+            if (lead > 0.001f) { float side = Side(rollWay), face = Vector3.SignedAngle(rollWay, Vector3.forward, Vector3.up); yaw += lead * Mathf.DeltaAngle(face, side * (Mathf.Abs(face) <= 100 ? 50 : 130)); roll -= side * Mix(a.Lean, b.Lean, k); lay = Quaternion.AngleAxis(side * Mix(a.Lay, b.Lay, k), rollWay); } // 가는 쪽으로 어깨를 비스듬히 앞세운다
+            var turn = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(pitch, 0, -roll);
             if (tuck > 0.001f || tumble % 360 > 0.01f)
             {
-                // 공처럼 말려 가는 쪽으로 넘어간다. 몸 가운데가 바닥에서 한 뼘쯤 뜬 채 돈다
-                const float Middle = 0.9f; var spin = Quaternion.AngleAxis(tumble, Vector3.Cross(Vector3.up, rollWay)); var ball = new Vector3(0, 1.85f - high, 0) + spin * (Vector3.down * Middle); at = Vector3.Lerp(at, ball, tuck); turn = spin * turn;
+                // 공처럼 말려 가는 쪽으로 넘어간다. 높이는 아래에서 바닥에 맞춘다
+                const float Middle = 0.9f; var spin = Quaternion.AngleAxis(tumble, Vector3.Cross(Vector3.up, rollWay)) * lay; var ball = new Vector3(0, 1.85f - high, 0) + spin * (Vector3.down * Middle); at = Vector3.Lerp(at, ball, tuck); turn = spin * turn;
             }
             root.localPosition = Vector3.Lerp(root.localPosition, rest[root] + at, w); root.localRotation = Quaternion.Slerp(root.localRotation, turn, w);
             void To(string name, Quaternion q) { var j = rig[name]; if (j) j.localRotation = Quaternion.Slerp(j.localRotation, q, w); }
@@ -183,6 +195,7 @@ namespace Ceasefire
             To("ArmL", Quaternion.Slerp(ArmAt(a.L, -1), ArmAt(b.L, -1), k)); To("ElbowL", Quaternion.Euler(-Mix(a.L.Elbow, b.L.Elbow, k), 0, 0)); To("WristL", Quaternion.Euler(-Mix(a.L.Wrist, b.L.Wrist, k), 0, 0));
             if (!m.KeepGun) { To("ArmR", Quaternion.Slerp(ArmAt(a.R, 1), ArmAt(b.R, 1), k)); To("ElbowR", Quaternion.Euler(-Mix(a.R.Elbow, b.R.Elbow, k), 0, 0)); }
             To("Head", Quaternion.Euler(Mix(a.Head, b.Head, k) - pitch * 0.4f * (1 - stick), 0, 0));
+            if (tuck > 0.001f) root.localPosition += Vector3.down * (Lowest() * w * Mathf.SmoothStep(0, 1, tuck / 0.5f)); // 무릎, 골반, 어깨, 등이 차례로 실제로 바닥에 닿게 한다
         }
         void Set(string name, Quaternion q) { var t = rig[name]; if (t) t.localRotation = q; }
 

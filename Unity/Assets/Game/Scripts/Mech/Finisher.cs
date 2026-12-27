@@ -73,7 +73,7 @@ namespace Ceasefire
             }
             if (v && !stopped) Hit(kind, true, way, v); if (me) me.Pose.Cut(0.2f); Free();
         }
-        static bool Moves(GameInput.State s) => s.Move.sqrMagnitude > 0.2f || s.Roll || s.Dash || s.Fire || s.Jump || s.Saber || s.Pod || s.Aim;
+        static bool Moves(GameInput.State s) => s.Move.sqrMagnitude > 0.2f || s.Roll || s.Dash || s.Fire || s.Jump || s.Saber || s.Pod || s.Aim || s.Missile;
         static void Put(Mech m, Vector3 at) { m.Body.enabled = false; m.transform.position = at; m.Body.enabled = true; }
         // 둘레의 다른 기체를 물러나게 한다
         static void Part(Vector3 center, Mech v) { foreach (var m in Mech.All) { if (m == v || m.Stopped || m.Fixed || m.Held || PlayerPilot.I && m == PlayerPilot.I.Mech) continue; var d = m.transform.position - center; d.y = 0; if (d.magnitude < 7 && d.sqrMagnitude > 0.01f) m.Shove(d.normalized * (9 - d.magnitude) * 2); } }

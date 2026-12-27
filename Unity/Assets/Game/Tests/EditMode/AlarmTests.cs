@@ -15,7 +15,7 @@ namespace Ceasefire.Tests
                 if (c.Tone != "") Assert.IsTrue(GameAssets.Clip(c.Tone), $"{c.Id} 소리 {c.Tone}"); if (c.Clip != null) { var v = GameAssets.Clip(c.Clip); Assert.IsTrue(v, $"{c.Id} 음성 {c.Clip}"); Assert.Less(v.length, 1.6f, c.Id + ": 경보는 짧아야 한다"); }
                 Assert.IsTrue(c.Tone != "" || c.Clip != null, c.Id + ": 아무 소리도 없다"); Assert.Greater(c.Stale, 0, c.Id);
             }
-            foreach (var s in new[] { "tone_aim", "tone_sam", "tone_recycle", "tone_missile" }) Assert.IsTrue(GameAssets.Clip(s), s);
+            foreach (var s in new[] { "tone_aim", "tone_sam", "tone_recycle", "tone_missile", "tone_seek", "tone_lock", "tone_locked", "tone_deny" }) Assert.IsTrue(GameAssets.Clip(s), s);
             Assert.LessOrEqual(GameAssets.Clip("vws_evade").length, 0.5f, "대포가 나가기 전에 말이 끝나야 한다");
         }
         [Test] public void 말은_짧은_영어_낱말뿐이다()

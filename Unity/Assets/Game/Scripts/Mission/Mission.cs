@@ -146,9 +146,13 @@ namespace Ceasefire
             me.OnBreak += (z, d) => { if (z == Zone.Legs) { Radio.Say("legLost", 3, 4, true); if (ally) ally.Order(d.From); } else if (z != Zone.Head) Radio.Say("armLost", 3, 4); };
             me.OnStop += d => StartCoroutine(Lose("failMech", $"{me.Label} 정지", MechTip));
         }
+        /// <summary>조금 뒤에 안내 한 줄을 띄운다</summary>
+        protected IEnumerator Later(float wait, Func<string> hint) { yield return new WaitForSeconds(wait); if (!Over && !Talking) hud.Hint(hint(), 8); }
+        bool chasedOnce;
         protected virtual void Update()
         {
             if (GameInput.Pause && !Game.Busy && !Over && !Talking && me) { if (!Menus.Open) Menus.Pause(); else Menus.Resume(); }
+            if (!chasedOnce && Player && !Over && Projectile.Chasing(me, out _, out _) > 0) { chasedOnce = true; hud.Hint($"유도탄이 쫓아온다 — {GameInput.Key("flare")} 채프 · 플레어로 따돌린다", 5); }
             if (!me || Lost || Talking) return; // 다리를 잃어도 끝나지 않게 그 자리에서 조금씩 고친다
             me.TakenScale = Settings.Difficulty.Taken * (me.Kneeling ? 0.6f : 1); if (me.Kneeling && !Player.InRepair) me.Heal(0, (Time.time - me.LastHurt > 2 ? 48 : 26) * Time.deltaTime);
         }

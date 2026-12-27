@@ -14,7 +14,8 @@ namespace Ceasefire
         public struct Arm { public float Fore, Side, Turn, Elbow, Wrist; public Arm(float fore, float side = 8, float turn = 0, float elbow = 15, float wrist = -30) { Fore = fore; Side = side; Turn = turn; Elbow = elbow; Wrist = wrist; } }
         public sealed class Key
         {
-            public float T, Pitch, Yaw, Roll, X, Up, Z, Tumble, Tuck, Free; public Arm L = new Arm(8), R = new Arm(8); public float HipL = 12, KneeL = 22, HipR = -8, KneeR = 22, Head;
+            public float T, Pitch, Yaw, Roll, X, Up, Z, Tumble, Tuck, Free; /// <summary>구를 때 몸을 틀어 한쪽 어깨를 앞세우는 정도(0~1)와, 그 어깨 쪽으로 기우는 각, 그쪽 옆으로 눕는 각</summary>
+            public float Lead, Lean, Lay; public Arm L = new Arm(8), R = new Arm(8); public float HipL = 12, KneeL = 22, HipR = -8, KneeR = 22, Head;
             /// <summary>이 자세까지 가는 빠르기. 0은 부드럽게, +는 처음에 확, -는 끝에 확</summary>
             public float Ease;
         }
@@ -28,19 +29,31 @@ namespace Ceasefire
         static readonly Dictionary<string, Move> all = new Dictionary<string, Move>();
         public static Move Of(string name) => all.TryGetValue(name, out var m) ? m : null; public static IEnumerable<string> Names => all.Keys;
         static Move Add(string name, float length, params Key[] keys) { var m = new Move { Name = name, Length = length, Keys = keys }; all[name] = m; return m; }
+        /// <summary>몸과 다리의 좌우를 뒤집은 동작을 만든다. 총과 칼을 든 손이 다르므로 팔은 그대로 둔다</summary>
+        static Move Mirror(string name, Move m)
+        {
+            var keys = new Key[m.Keys.Length];
+            for (int i = 0; i < keys.Length; i++) { var k = m.Keys[i]; keys[i] = new Key { T = k.T, Pitch = k.Pitch, Yaw = -k.Yaw, Roll = -k.Roll, X = -k.X, Up = k.Up, Z = k.Z, Tumble = k.Tumble, Tuck = k.Tuck, Free = k.Free, Lead = k.Lead, Lean = k.Lean, Lay = k.Lay, L = k.L, R = k.R, HipL = k.HipR, KneeL = k.KneeR, HipR = k.HipL, KneeR = k.KneeL, Head = k.Head, Ease = k.Ease }; }
+            return Add(name, m.Length, keys);
+        }
         Move Blade(float on, float off, float trailOn, float trailOff) { BladeOn = on; BladeOff = off; TrailOn = trailOn; TrailOff = trailOff; return this; }
 
         static Move()
         {
             Arm rest = new Arm(10), fold = new Arm(38, 6, -10, 95, 0), foldL = new Arm(38, 6, 10, 95, -20), gun = new Arm(20, 18, 0, 40, 0);
-            // ---------------------------------------------------------------- 구르기. Tumble은 가는 쪽으로 넘어간 각
-            Add("Roll", 0.8f,
+            // ---------------------------------------------------------------- 구르기. 낙법이다: 발, 무릎, 골반, 어깨의 차례로 땅에 닿으며 충격을 나누고, 그 힘으로 일어선다
+            // 왼쪽 어깨가 앞서는 때의 자세. 오른쪽이 앞서면 좌우를 뒤집은 RollR을 쓴다. Tumble은 가는 쪽으로 넘어간 각, Lay는 옆으로 누운 각
+            Arm hug = new Arm(18, 4, -42, 84, 0); // 총을 가슴 앞으로 끌어안는다
+            var roll = Add("Roll", 0.9f,
                 new Key { T = 0, L = foldL, R = fold },
-                new Key { T = 0.1f, Pitch = 26, Tuck = 0.45f, HipL = 70, KneeL = 95, HipR = 55, KneeR = 100, L = foldL, R = fold, Head = 20, Ease = 1 },
-                new Key { T = 0.3f, Tumble = 170, Tuck = 1, HipL = 112, KneeL = 135, HipR = 104, KneeR = 135, L = foldL, R = fold, Head = 40 },
-                new Key { T = 0.5f, Tumble = 330, Tuck = 0.95f, HipL = 105, KneeL = 125, HipR = 78, KneeR = 118, L = foldL, R = fold, Head = 30 },
-                new Key { T = 0.6f, Tumble = 360, Pitch = 18, HipL = 74, KneeL = 92, HipR = -8, KneeR = 78, L = new Arm(30, 26, 0, 40), R = new Arm(25, 30, 0, 50), Ease = 1 },
-                new Key { T = 0.8f, Tumble = 360, Pitch = 4, HipL = 24, KneeL = 38, HipR = -10, KneeR = 34, L = rest, R = gun });
+                new Key { T = 0.1f, Pitch = 34, Lead = 0.7f, Lean = 8, HipL = 84, KneeL = 132, HipR = 98, KneeR = 128, L = new Arm(62, 4, 30, 56, -20), R = hug, Head = 20, Ease = 1 }, // 두 발로 받고 무릎을 깊이 굽힌다
+                new Key { T = 0.2f, Tumble = 32, Tuck = 0.75f, Pitch = 14, Lead = 1, Lean = 12, Lay = 48, HipL = 62, KneeL = 138, HipR = 92, KneeR = 126, L = new Arm(72, 6, 40, 60, -20), R = hug, Head = 34 }, // 앞선 쪽 무릎과 골반으로 무너진다
+                new Key { T = 0.34f, Tumble = 150, Tuck = 1, Pitch = 24, Lead = 1, Lean = 10, Lay = 56, HipL = 112, KneeL = 142, HipR = 104, KneeR = 132, L = new Arm(48, 12, 30, 84, -20), R = hug, Head = 40 }, // 어깨에서 등으로 비스듬히 흘린다
+                new Key { T = 0.48f, Tumble = 262, Tuck = 1, Pitch = 18, Lead = 1, Lean = 6, Lay = 50, HipL = 110, KneeL = 142, HipR = 92, KneeR = 104, L = new Arm(30, 58, 0, 14, -10), R = hug, Head = 30 }, // 팔로 바닥을 치고 반대쪽 골반으로 넘어간다
+                new Key { T = 0.6f, Tumble = 342, Tuck = 0.5f, Pitch = 26, Lead = 0.7f, Lay = 16, HipL = 30, KneeL = 124, HipR = 96, KneeR = 104, L = new Arm(20, 44, 0, 24, -20), R = hug, Head = 6 }, // 뒤에 있던 발이 먼저 딛는다
+                new Key { T = 0.7f, Tumble = 360, Pitch = 26, Lead = 0.3f, HipL = -4, KneeL = 88, HipR = 78, KneeR = 94, L = new Arm(6, 36, 0, 30, -30), R = new Arm(30, 14, -8, 78, 0), Head = -8 },
+                new Key { T = 0.9f, Tumble = 360, Pitch = 4, HipL = 22, KneeL = 34, HipR = -8, KneeR = 30, L = rest, R = gun });
+            Mirror("RollR", roll);
             // ---------------------------------------------------------------- 연속 베기. 왼손의 칼
             Add("Slash1", 0.78f,
                 new Key { T = 0, L = rest },
@@ -263,6 +276,13 @@ namespace Ceasefire
         }
 
         /// <summary>t초의 자세. 앞뒤 두 자세와 그 사이의 정도</summary>
+        /// <summary>넘어간 각. 자세마다 멈칫거리지 않도록 빠르기를 이어서 돈다</summary>
+        public float Spin(float t)
+        {
+            int n = Keys.Length, i = 0; while (i < n - 2 && Keys[i + 1].T <= t) i++; if (n < 2) return Keys[0].Tumble; float Slope(int q) => q < 0 || q > n - 2 ? 0 : (Keys[q + 1].Tumble - Keys[q].Tumble) / Mathf.Max(0.001f, Keys[q + 1].T - Keys[q].T);
+            float Tangent(int q) { float l = Slope(q - 1), r = Slope(q); return l * r <= 0 ? 0 : 2 * l * r / (l + r); }
+            float h = Mathf.Max(0.001f, Keys[i + 1].T - Keys[i].T), u = Mathf.Clamp01((t - Keys[i].T) / h), v = u * u, c = v * u; return (2 * c - 3 * v + 1) * Keys[i].Tumble + (c - 2 * v + u) * h * Tangent(i) + (3 * v - 2 * c) * Keys[i + 1].Tumble + (c - v) * h * Tangent(i + 1);
+        }
         public void At(float t, out Key a, out Key b, out float k)
         {
             int i = 0; while (i < Keys.Length - 2 && Keys[i + 1].T <= t) i++; a = Keys[i]; b = Keys[Mathf.Min(i + 1, Keys.Length - 1)]; float u = Mathf.Clamp01((t - a.T) / Mathf.Max(0.001f, b.T - a.T));

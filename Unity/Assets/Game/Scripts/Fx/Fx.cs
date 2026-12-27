@@ -146,6 +146,10 @@ namespace Ceasefire
         public static void Dust(Vector3 at, float k) => Emit(I.smoke, Mathf.Max(1, (int)(3 * k)), at, Vector3.up * 0.4f, 2.6f, 1, new Color(0.5f, 0.53f, 0.58f, 0.22f), 0.55f);
         public static void Splash(Vector3 at, int n) => Emit(I.sparks, n, at, Vector3.up, 5, 0.8f, new Color(0.45f, 0.52f, 0.62f, 0.7f), 0.7f);
         public static void Steam(Vector3 at, Vector3 dir, float k) { if (Random.value < k) Emit(I.steam, 1, at, dir, 5.5f, 0.25f, new Color(0.86f, 0.92f, 1f, 0.42f)); }
+        /// <summary>타며 떨어지는 플레어 한 점</summary>
+        public static void Flare(Vector3 at, float k) { Emit(I.fire, 1, at, Vector3.up, 1.5f, 1, new Color(2.6f, 1.7f, 0.9f) * k, 0.34f); Emit(I.sparks, 1, at, Vector3.down, 5, 1, new Color(2.4f, 1.6f, 0.8f) * k, 0.8f); if (Random.value < 0.4f) Emit(I.smoke, 1, at, Vector3.up, 1.2f, 0.5f, new Color(0.7f, 0.7f, 0.72f, 0.26f * k), 0.42f); }
+        /// <summary>몸 둘레로 퍼지는 은빛 채프</summary>
+        public static void Chaff(Vector3 at) { Emit(I.sparks, 60, at, Vector3.up * 0.7f, 13, 1.5f, new Color(1.1f, 1.25f, 1.5f), 0.6f, 0.8f); Emit(I.steam, 14, at, Vector3.up * 0.3f, 6, 1.4f, new Color(0.8f, 0.86f, 0.95f, 0.3f), 1, 0.6f); Light(at, new Color(1, 0.8f, 0.55f), 170, 18, 0.22f); }
         /// <summary>엔진에서 새는 검은 연기</summary>
         public static void Fume(Vector3 at, float k) => Emit(I.smoke, 1, at, Vector3.up, 2.4f, 0.35f, new Color(0.13f, 0.13f, 0.14f, 0.3f + 0.3f * k), 0.7f + 0.5f * k, 0.3f);
         public static void Jet(Vector3 at, Vector3 dir, float k) { if (Random.value < k) Emit(I.fire, 1, at, dir, 7, 0.12f, new Color(0.35f, 0.8f, 1f, 0.5f), 0.15f); }

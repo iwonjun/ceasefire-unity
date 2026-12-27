@@ -109,6 +109,8 @@ The **모두 다시 만들기** (Rebuild everything) menu item needs generator o
 | Aim down sights (hold) / zoom | Right click / wheel | LT / D-pad left, right |
 | Beam saber (press again to chain cuts, hold for a charged cut); weakened enemies are executed automatically | F | X |
 | Guided bazooka | Q | RB |
+| Multiple-launch missiles (hold to lock enemies, release to fire) | V | D-pad up |
+| Chaff and flares | X | D-pad down |
 | Coolant tank | E | LB |
 | Heat vents | R | Y |
 | Order an ally to focus fire | Z, middle click | R3 |

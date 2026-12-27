@@ -99,9 +99,10 @@ namespace Ceasefire
         static readonly System.Collections.Generic.List<Projectile> all = new System.Collections.Generic.List<Projectile>(); void OnEnable() => all.Add(this); void OnDisable() => all.Remove(this);
         /// <summary>그 기체를 쫓는 유도탄의 수. near는 가장 가까운 것까지의 거리(없으면 아주 크다), at은 그 자리</summary>
         public static int Chasing(Mech m, out float near, out Vector3 at) { int n = 0; near = float.MaxValue; at = m.Center; foreach (var p in all) if (p.target == m) { n++; float d = Vector3.Distance(p.transform.position, m.Center); if (d < near) { near = d; at = p.transform.position; } } return n; }
-        Mech owner, target; Collider part; Vector3 velocity; float turn, life, radius, damage, direct, drop, smoke; bool hostile, heavy, big;
+        Mech owner, target; Collider part; Vector3 velocity; float turn, life, radius, damage, direct, drop, smoke, age, top, phase; bool hostile, heavy, big, weave; Decoy lure; bool fooled;
         /// <summary>터졌다: 쏜 기체와 바로 맞은 부위(빗나갔으면 null)</summary>
-        public static event System.Action<Mech, HitArea> Landed;
+        public static event System.Action<Mech, HitArea> Landed; /// <summary>다연장 미사일 한 발이 터졌다</summary>
+        public static event System.Action<Mech, HitArea> Burst;
 
         public static Projectile Launch(GameObject look, Mech owner, Vector3 at, Vector3 dir, WeaponSpec w, float damage, float splash, Mech target, bool heavy)
         {
@@ -115,23 +116,32 @@ namespace Ceasefire
         {
             big = true; part = at; transform.localScale *= size; foreach (var t in GetComponentsInChildren<TrailRenderer>()) { t.widthMultiplier *= size; t.time *= 1.3f; } return this;
         }
+        /// <summary>다연장 미사일: 느리게 솟았다가 빨라지며, 저마다 휘청이며 쫓아간다. 오래 날수록 더 급히 꺾어 맴돌지 않는다</summary>
+        public Projectile Weave(Collider at) { weave = true; part = at; top = velocity.magnitude; phase = Random.value * 6.28f; transform.localScale *= 0.8f; return this; }
+        /// <summary>그 기체를 쫓는 유도탄을 플레어로 돌린다. 이미 코앞(keep)까지 온 것은 늦었다. 돌린 수를 준다</summary>
+        public static int Divert(Mech m, float keep, float range)
+        {
+            int n = 0; foreach (var p in all) { if (p.target != m || p.owner == m) continue; float d = Vector3.Distance(p.transform.position, m.Center); if (d < keep || d > range) continue; var to = Decoy.Any(); if (!to) break; p.target = null; p.part = null; p.lure = to; p.fooled = true; p.direct = p.damage = 0; p.turn = Mathf.Max(p.turn, 5); p.life = Mathf.Min(p.life, 2.2f); n++; } return n;
+        }
         void Update()
         {
-            float dt = Time.deltaTime; life -= dt; if (big && (smoke -= dt) <= 0) { smoke = 0.025f; Fx.Fume(transform.position - transform.forward * 0.6f, 0.35f); }
+            float dt = Time.deltaTime; life -= dt; age += dt; if (weave) velocity = velocity.normalized * (top * Mathf.Lerp(0.45f, 1, age / 0.55f)); if (big && (smoke -= dt) <= 0) { smoke = 0.025f; Fx.Fume(transform.position - transform.forward * 0.6f, 0.35f); }
             if (target && !target.Stopped && turn > 0)
             {
                 var want = ((part && part.enabled ? part.bounds.center : target.Center) - transform.position).normalized;
-                velocity = Vector3.RotateTowards(velocity, want * velocity.magnitude, turn * dt, 0);
+                float pull = turn; if (weave) { float far = Mathf.Clamp01((Vector3.Distance(transform.position, target.Center) - 7) / 20); want += (transform.right * Mathf.Sin(age * 8 + phase) + transform.up * Mathf.Cos(age * 7 + phase)) * (0.34f * far); pull *= Mathf.Lerp(0.5f, 4, age / 1.1f); }
+                velocity = Vector3.RotateTowards(velocity, want.normalized * velocity.magnitude, pull * dt, 0);
             }
+            else if (lure) { var to = lure.transform.position - transform.position; velocity = Vector3.RotateTowards(velocity, to.normalized * velocity.magnitude, turn * dt, 0); if (to.magnitude < 1.6f) life = 0; }
             velocity += Vector3.down * drop * dt;
             var step = velocity * dt;
             if (Shots.Ray(transform.position, step.normalized, step.magnitude + 0.2f, owner, out var hit, out var area) || life <= 0)
             {
-                var at = hit.collider ? hit.point : transform.position; if (area && part && area.Owner == target && part.enabled) area = part.GetComponent<HitArea>(); Landed?.Invoke(owner, area); // 부위를 겨눠 쏜 탄은 가는 길에 스친 곳이 아니라 겨눈 부위를 부순다
-                if (area) area.Owner.Hurt(area.Zone, new Damage { Amount = direct, From = owner, Point = at, Dir = velocity.normalized, Heavy = heavy, PartScale = 1, Shake = big ? Balance.Of("Poise.Blast") * 1.3f : 0 });
+                var at = hit.collider ? hit.point : transform.position; if (area && part && area.Owner == target && part.enabled) area = part.GetComponent<HitArea>(); if (weave) Burst?.Invoke(owner, area); else Landed?.Invoke(owner, area); // 부위를 겨눠 쏜 탄은 가는 길에 스친 곳이 아니라 겨눈 부위를 부순다
+                if (fooled) { } else if (area) area.Owner.Hurt(area.Zone, new Damage { Amount = direct, From = owner, Point = at, Dir = velocity.normalized, Heavy = heavy, PartScale = 1, Shake = big ? Balance.Of("Poise.Blast") * 1.3f : 0 });
                 else if (hit.collider) hit.collider.GetComponentInParent<Ward>()?.Hurt(new Damage { Amount = direct, From = owner, Point = at });
                 if (damage > 0 && !area) Shots.Blast(at, radius, damage, owner, hostile);
-                Fx.Explosion(at, heavy ? 1.5f : 0.75f); Sound.At("explosion", at, heavy ? 1f : 0.6f);
+                Fx.Explosion(at, heavy ? 1.5f : weave ? 0.5f : 0.75f); Sound.At("explosion", at, heavy ? 1f : 0.6f, weave ? Random.Range(1.15f, 1.35f) : 0);
                 foreach (var t in GetComponentsInChildren<TrailRenderer>()) { t.transform.SetParent(null, true); t.autodestruct = true; }
                 Destroy(gameObject); return;
             }

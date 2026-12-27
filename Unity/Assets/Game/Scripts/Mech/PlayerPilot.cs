@@ -56,7 +56,7 @@ namespace Ceasefire
             Mech.Heat.OnVentStart += () => Sound.At("vent_open", Mech.Center, 1); Mech.Heat.OnVentEnd += () => Sound.At("vent_close", Mech.Center, 0.8f); Mech.Heat.OnRecovered += () => Sound.Ui("ready");
             boostLoop = Sound.Loop("boost_loop", transform, 0, true); ventLoop = Sound.Loop("vent_loop", transform, 0, true); hotLoop = Sound.Loop("overheat", transform, 0, true); repairLoop = Sound.Loop("repair_loop", transform, 0, true); skidLoop = Sound.Loop("skid_loop", transform, 0, true); servoLoop = Sound.Loop("servo_loop", transform, 0, true);
             feet = new[] { Mech.Rig["AnkleL"], Mech.Rig["AnkleR"] };
-            ventGlow = new GameObject("VentGlow").AddComponent<Light>(); ventGlow.transform.SetParent(Mech.Rig["Back"], false); ventGlow.transform.localPosition = new Vector3(0, 0.2f, -1.1f); ventGlow.type = LightType.Point; ventGlow.range = 9; ventGlow.color = new Color(1, 0.35f, 0.2f); ventGlow.intensity = 0; gameObject.AddComponent<Alarms>();
+            ventGlow = new GameObject("VentGlow").AddComponent<Light>(); ventGlow.transform.SetParent(Mech.Rig["Back"], false); ventGlow.transform.localPosition = new Vector3(0, 0.2f, -1.1f); ventGlow.type = LightType.Point; ventGlow.range = 9; ventGlow.color = new Color(1, 0.35f, 0.2f); ventGlow.intensity = 0; Arm(); gameObject.AddComponent<Alarms>();
         }
         void OnDestroy() { if (I == this) I = null; }
         /// <summary>B1의 왼손에 R-21과 같은 규격의 칼을 쥐여 준다</summary>
@@ -71,7 +71,7 @@ namespace Ceasefire
             if (Time.time > warnUntil && Settings.Alarm == 0) Sound.Ui("lock", 0.8f); warnUntil = Time.time + 0.25f; WarnFrom = from; if (missile) { missileUntil = warnUntil; return; }
             if (Time.frameCount != threatFrame) { threatFrame = Time.frameCount; threat = 0; } threat = Mathf.Max(threat, progress); // 여럿이 겨누면 가장 급한 것
         }
-        public void Refill() { EN = Balance.EnMax; Drained = false; Mech.Heat.Reset(); rifleAt = saberAt = podAt = coolAt = reloadAt = 0; Rounds = rifle.Mag; }
+        public void Refill() { EN = Balance.EnMax; Drained = false; Mech.Heat.Reset(); rifleAt = saberAt = podAt = coolAt = reloadAt = 0; Rounds = rifle.Mag; Rearm(); }
 
         void Update()
         {
@@ -96,7 +96,7 @@ namespace Ceasefire
             if (Drained && EN >= Balance.EnReuse) Drained = false;
 
             // 무기
-            bool armed = CanFire && !Mech.Stopped && !play && !Mech.Down; if (armed && !Mech.Rolling && !Cutting) Charge(); Melee(s, CanFire && !Mech.Stopped && !play); if (Mech.Rolling || Cutting) armed = false; // 구르거나 베는 동안은 쏘지 않는다
+            bool able = CanFire && !Mech.Stopped && !play && !Mech.Down, armed = able; if (armed && !Mech.Rolling && !Cutting) Charge(); Melee(s, CanFire && !Mech.Stopped && !play); if (Mech.Rolling || Cutting) armed = false; // 구르거나 베는 동안은 쏘지 않는다
             holdFire = s.Fire ? holdFire + dt : 0;
             if (Reloading && Time.time >= reloadAt) { reloadAt = 0; Rounds = rifle.Mag; Sound.At("vent_close", Mech.Center, 0.6f, 1.3f); }
             if (B1 && armed && (s.Vent || Rounds == 0)) Reload();
@@ -106,6 +106,7 @@ namespace Ceasefire
             if ((s.Fire || Time.time < lateFire) && turned && armed && heat.CanFire && Time.time >= rifleAt && !Mech.Broken(Zone.ArmR)) { if (!B1) { lateFire = 0; FireRifle(); } else if (Rounds > 0 && !Reloading) { lateFire = 0; FireMarksman(); } }
             if (slashAt >= 0 && !slashed && Time.time >= slashAt) { slashed = true; Shots.Slash(Mech, saber.Range, saber.Arc, saber.Damage * (B1 ? 1 : Balance.BeamPower * slashPower)); }
             Lock(cam, armed); if (s.Pod && !B1 && armed && heat.CanFire && Time.time >= podAt) FirePod();
+            Missiles(s, cam, able, armed, dt); Countermeasure(s, dt);
             if (s.Coolant && !B1 && armed && Tanks == 0) OnNoTank?.Invoke(); else if (s.Coolant && !B1 && armed && Time.time >= coolAt && heat.Value > 5) { if (Tanks > 0) Tanks--; coolAt = Time.time + coolant.Cooldown; heat.Cool(coolant.Cooling); Sound.At("coolant", Mech.Center, 0.9f); for (int i = 0; i < 14; i++) Fx.Steam(Mech.Center + Vector3.up, UnityEngine.Random.onUnitSphere, 1); }
             if (s.Focus && cam && cam.AimAt && cam.AimAt.Owner.Hostile && !cam.AimAt.Owner.Stopped) OnFocus?.Invoke(cam.AimAt.Owner); else if (s.Focus) OnFocus?.Invoke(null);
             Mech.Pose.Aiming = !Mech.Broken(Zone.ArmR) && !Mech.Stopped && (CanFire || Control);

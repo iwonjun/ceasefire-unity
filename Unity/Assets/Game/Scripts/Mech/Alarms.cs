@@ -12,7 +12,7 @@ namespace Ceasefire
     {
         public static Alarms I { get; private set; }
         /// <summary>화면에 띄울 말. 소리를 끄거나 듣지 못해도 같은 것을 알 수 있다</summary>
-        public string Caption => Marked ? "M  " + (Time.time < captionUntil && caption != "" ? caption : "미사일 접근") : Time.time < captionUntil ? caption : ""; public bool Grave => Marked || grave; bool Marked => Time.time < markUntil; /// <summary>유도탄이 코앞까지 왔다</summary>
+        public string Caption => Marked ? "M  " + (Time.time < captionUntil && caption != "" ? caption : "미사일 접근") + (pilot.Flares > 0 ? $" — {GameInput.Key("flare")} 플레어" : "") : Time.time < captionUntil ? caption : ""; public bool Grave => Marked || grave; bool Marked => Time.time < markUntil; /// <summary>유도탄이 코앞까지 왔다</summary>
         public bool Active { get; private set; } /// <summary>이제까지 한 말. 시험이 읽는다</summary>
         public readonly List<string> Log = new List<string>(), Words = new List<string>(); public int Recycles { get; private set; }
         // 겨눔이 이만큼 차면 피하라고 한다. 대포와 빔의 조준이 굳기 바로 앞이다
@@ -25,6 +25,8 @@ namespace Ceasefire
             I = this; pilot = GetComponent<PlayerPilot>(); me = pilot.Mech; calls = new Callouts(Length); missiles = Sound.Loop("tone_missile", transform, 0, true); lastEN = 1; lastRounds = pilot.Rounds; bootAt = Time.time + 2.5f;
             me.Heat.OnOverheat += () => Say("overheat"); me.Heat.OnVentEnd += () => { if (me.Heat.Value < 5) Say("cooled"); };
             pilot.OnEmpty += () => Say("ammoOut"); me.OnBreak += (z, d) => { if (z != Zone.Core) Say(z == Zone.Legs ? "legs" : z == Zone.ArmL ? "armL" : z == Zone.ArmR ? "armR" : "head"); };
+            // 기본 무장: 기만체가 줄고, 유도탄을 끌어가고, 미사일이 다시 채워진 것을 알린다
+            pilot.OnFlare += left => { if (left <= 1) Say(left == 1 ? "flareLow" : "flareOut"); }; pilot.OnNoFlare += () => Say("flareOut"); pilot.OnFlareFill += () => { if (pilot.Flares == pilot.FlareMax) Say("flareFull"); }; pilot.OnDecoy += n => { markUntil = 0; missiles.volume = 0; calls.Drop("launch"); Say("decoy"); }; pilot.OnSwarmReady += () => Say("swarmReady");
             me.OnStop += d => { calls.Clear(); if (!Mission.I || !Mission.I.Over) Say("stop"); };
         }
         void OnDestroy() { if (I == this) I = null; Sound.Hush(); }
@@ -52,7 +54,7 @@ namespace Ceasefire
             if (now && k > 0 && t >= beepAt) { Sound.Ping("tone_aim", Mathf.Lerp(0.45f, 0.75f, k), aimSide); beepAt = t + Mathf.Lerp(0.3f, 0.085f, k); } if (sam && n == 0 && t >= samAt) { Sound.Ping("tone_sam", 0.6f, aimSide); samAt = t + 0.28f; }
             if (k >= EvadeAt && !evaded) Say("evade"); evaded = k >= EvadeAt; warned = now; samWarned = sam;
             // 발사 → 쫓아오는 동안 되풀이 → 코앞
-            Active = n > 0 && near < ActiveRange; if (Active) markUntil = t + 0.7f; if (n > flying) { Say("launch"); recycleAt = t + Recycle; } else if (n > 0 && !Active && t >= recycleAt) { Sound.Ping("tone_recycle", 0.65f, missileSide); recycleAt = t + Recycle; Recycles++; } flying = n;
+            Active = n > 0 && near < ActiveRange; if (Active) markUntil = t + 0.7f; if (n > flying) { Say("launch"); recycleAt = t + Recycle; } else if (n > 0 && !Active && t >= recycleAt) { Sound.Ping("tone_recycle", 0.65f, missileSide); recycleAt = t + Mathf.Lerp(0.2f, Recycle + 0.15f, near / 90); Recycles++; } /* 가까울수록 빨라진다 */ flying = n;
             missiles.volume = Mathf.MoveTowards(missiles.volume, Active ? 0.3f * Settings.Effects : 0, Time.deltaTime * 6); missiles.pitch = Mathf.Lerp(1.3f, 0.95f, near / ActiveRange); missiles.panStereo = missileSide;
         }
         // 적: 새로 나타난 무리, 보지 않는 쪽에서 다가오는 적, 칼을 든 적
