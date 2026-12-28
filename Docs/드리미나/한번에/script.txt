@@ -1,0 +1,20 @@
+60-second cinematic trailer, 16:9, fast cuts building to silence. Photorealistic, worn painted steel, film grain, 35mm. Keep every mech's design exactly as in its reference image.
+
+@Image1: hero mech, black and crimson. @Image2: olive-green mech. @Image3: bone-grey rival mech with arm blades. @Image4: sentinel mech with a round dome head. @Image5: sixteen-metre fortress mech, three times the hero's height. @Image6: city street seen from a walker's cab. @Image7: steelworks at night. @Image8: power station across a river. @Image9: ruined alley with an old unarmed mech.
+
+Shot 1 (5s): the dark street of @Image6. Streetlights switch on one by one into the distance.
+Shot 2 (3s): under the last lamp stands @Image4. Its dome lights up orange. Cut to black, three evenly spaced gunshots.
+Shot 3 (5s): red rock ridge at sunset. @Image3 dashes past @Image2 and cuts off its left leg at the knee in a burst of sparks.
+Shot 4 (5s): rainy canyon at night. Under a wet tarp on a truck a red visor lights up; @Image1 rises to full height, steam pouring off its back.
+Shot 5 (4s): a hangar shutter rises, white searchlights and rain flood in, @Image1 bursts out past a line of @Image2 mechs.
+Shot 6 (3s): @Image3 climbs a snowy slope through a blizzard, crimson mechs behind it.
+Shot 7 (5s): snowy yard at night. @Image1 dodges gatling fire from @Image5 and fires a red beam through its chest.
+Shot 8 (4s): the giant's arm breaks off; @Image1 catches it and shoves it aside, thrusters burning white. All sound stops.
+Shot 9 (5s): inside a concrete cooling tower, total stillness. @Image3's blade is stopped a hand's width from @Image1's neck. One drop of water falls from the tip.
+Shot 10 (7s): @Image7, a long line of tiny lanterns moves in the dark. @Image1 stands in front of them, rifle lowered. @Image4 fires at it, bullets spark off its armour, it does not move.
+Shot 11 (5s): @Image8, locked wide shot. The lights go out one by one until everything is dark.
+Shot 12 (3s): a snowfield, a long row of @Image4 mechs. All the domes go dark at once and the rifles sink.
+Shot 13 (6s): @Image9. The old unarmed mech kneels and reaches out one careful hand; a single streetlight turns on, then the next, until the alley glows. Hold on the light.
+
+Audio: no music at first, only an electric hum. Low strings from Shot 3, heavy steel percussion from Shot 4 to Shot 8, silence in Shot 9, quiet solo piano from Shot 10 to the end.
+No people, no faces, no on-screen text, no subtitles, no logos, no watermark.

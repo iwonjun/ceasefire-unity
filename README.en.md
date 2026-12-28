@@ -58,7 +58,7 @@ Walking mechs follow a NavMesh built from collision boxes when the game starts. 
 
 Keyboard, gamepad, and the test pilot all go through the same input in [GameInput.cs](Unity/Assets/Game/Scripts/Core/GameInput.cs). [AutoPlay.cs](Unity/Assets/Game/Scripts/Core/AutoPlay.cs) uses only inputs a person could make to get through dialogue, combat, and the results screen, saving screenshots along the way. It can also run inside the editor without a game window.
 
-There are 148 EditMode tests as of v0.4. They check that every mission location can be reached on foot, that the bus never touches a wall, that walls do not block the camera, and that feet and guns do not sink into the floor.
+There are 204 EditMode tests as of v0.5. They check that every mission location can be reached on foot, that the bus never touches a wall, that walls do not block the camera, and that feet and guns do not sink into the floor.
 
 ### Performance
 
@@ -95,7 +95,7 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 
 The **모두 다시 만들기** (Rebuild everything) menu item needs generator output that is not in the Release. Follow [the steps below](#regenerating-maps-and-sounds) first.
 
-`Ceasefire_Windows.zip` in the [v0.4 Release](https://github.com/iwonjun/ceasefire-unity/releases/tag/v0.4) runs without Unity and contains all twelve missions and the ending.
+`Ceasefire_Windows.zip` in the [v0.5 Release](https://github.com/iwonjun/ceasefire-unity/releases/tag/v0.5) runs without Unity and contains all twelve missions and the ending.
 
 ## Controls
 
@@ -105,16 +105,18 @@ The **모두 다시 만들기** (Rebuild everything) menu item needs generator o
 | Dash (tap), boost (hold); ramming an enemy stuns it | Shift | L3, hold B |
 | Roll (roll as a hit lands for a perfect dodge) | Ctrl, C | B |
 | Jump (tap), hover (hold) | Space | A |
-| Beam rifle | Left click | RT |
+| Right-hand gun: beam rifle, or an SMG with limited ammo | Left click | RT |
 | Aim down sights (hold) / zoom | Right click / wheel | LT / D-pad left, right |
 | Beam saber (press again to chain cuts, hold for a charged cut); weakened enemies are executed automatically | F | X |
-| Guided bazooka | Q | RB |
-| Multiple-launch missiles (hold to lock enemies, release to fire) | V | D-pad up |
+| Multiple-launch missiles (hold to lock enemies, release to fire) | Q | RB |
 | Chaff and flares | X | D-pad down |
 | Coolant tank | E | LB |
 | Heat vents | R | Y |
 | Order an ally to focus fire | Z, middle click | R3 |
+| Look behind (hold) | Tab | View button |
 | Pause | Esc | Start |
+
+Before each sortie in the B2 you pick the right-hand gun. The SMG makes no heat but carries only 320 rounds; when they are gone the mech throws it away and fights with the saber.
 
 Firing beams builds up heat. Above 70% your shots hit harder, but if you overheat you cannot fire for a while. Using the coolant tank clears it at once.
 
@@ -148,6 +150,7 @@ Detailed working notes, editing instructions, and test commands are in [README_K
 ## Known limitations
 
 - Most missions have only been completed by automated tests. There is no record of a person playing the game from start to finish.
-- Automated tests often lose mission 4. In the v0.4 executable, the fleeing enemy in mission 4 can get stuck on its way (fixed in the code since).
+- It is easy to let the fleeing enemy get away at the end of mission 4. Difficulty has not been tuned yet.
+- The lighting, fog, and staging changes in v0.5 have only been checked in windowless tests. How they look in a real window, the frame rate, and the sound levels are unchecked.
 - The character art and the cockpit warning voice are placeholders, and some characters have no art.
 - No license has been chosen yet. The terms of use for the character art and the warning voice are also unconfirmed, so the game is not distributed publicly.

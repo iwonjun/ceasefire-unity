@@ -13,23 +13,33 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 | 대시(누르기)·부스트(유지) | Shift | L3, B 길게 |
 | 구르기 (공격이 닿는 순간 구르면 완벽 회피) | Ctrl, C | B |
 | 점프(누르기)·호버(유지) | Space | A |
-| 빔 라이플 | 왼쪽 클릭 | RT |
+| 오른손 무장 (빔 라이플 또는 기관단총) | 왼쪽 클릭 | RT |
 | 정조준(누르고 있기) / 배율 | 오른쪽 클릭 / 휠 | LT / 십자키 좌우 |
 | 빔 세이버(이어 누르기: 연속 베기, 유지: 모아 베기, 약해진 적은 저절로 처형) | F | X |
-| 유도 바주카 | Q | RB |
-| 다연장 미사일 (누르고 있으면 적을 잡고, 놓으면 쏜다) | V | 십자키 위 |
+| 다연장 미사일 (누르고 있으면 적을 잡고, 놓으면 쏜다) | Q | RB |
 | 채프·플레어 | X | 십자키 아래 |
 | 냉각 탱크 | E | LB |
-| 방열판 | R | Y |
+| 방열판 (기관단총을 들었으면 탄창 갈기) | R | Y |
 | 세아 집중 공격 지시 | Z, 가운데 클릭 | R3 |
+| 등 뒤 돌아보기(누르고 있기) | Tab | 보기 단추 |
 | 대사 넘기기 / 장면 넘기기 | Space / Ctrl 길게 | A / Y 길게 |
 | 일시 정지 | Esc | Start |
 
-**유도 바주카(B2).** 조준점에 걸린 적을, 없으면 조준점에서 9도 안에 보이는 적을 잡아 쫓아간다. 잡은 곳은 노란 귀퉁이로 표시한다. 팔, 다리, 머리를 바로 겨누고 쏘면 그 부위에 맞는다. 벽에 막히면 그 자리에서 터진다. 8번의 파수는 바로 겨눈 부위로만 쫓아가며, 조종석을 겨누면 조종석에 맞는다.
+**오른손 무장.** B2는 싸우러 나가기 전에 둘 가운데 하나를 고른다(2026-12-27). 출격 대화가 끝난 뒤, 「미션 고르기」에서 바로 출격할 때, 실패한 뒤 「오른손 무장 바꾸기」에서 고르며, 고른 것은 저장된다. 처음에는 빔 라이플이다.
 
-**다연장 미사일.** 두 기체의 기본 무장이다. V를 누르고 있으면 조준점 둘레 17도 안에 보이는 적을 하나씩 잡고, 놓으면 잡은 적에게 나누어 쏜다. B2는 넷까지 잡아 여덟 발(14초마다, 열 10), B1은 셋까지 잡아 여섯 발(15초마다)을 쏜다. 잡은 적이 없으면 나가지 않는다. 조종사를 살려야 하는 기체와 코어를 남겨야 하는 기체에게는 팔다리로만 가고, 파수는 잡지 않는다. 세기는 바주카보다 약하고, 여럿을 한꺼번에 흔드는 데 쓴다. 발사관 모델은 아직 없어 어깨에서 나간다.
+| | 빔 라이플 BR-07 | 기관단총 SG-40 |
+| --- | --- | --- |
+| 갈래 | 빔 무기 | 실탄 무기 |
+| 묶이는 것 | 열. 쏠 때마다 25 | 탄. 40발 탄창 여덟 개, 320발이 전부다 |
+| 다 쓰면 | 식히고 다시 쏜다 | 총을 버린다. 그 뒤로는 세이버로 싸운다 |
+| 한 발 / 사이 | 88 / 0.45초 | 20 / 0.09초 |
+| R | 방열판 | 탄창 갈기(1.6초). 뜨거우면(열 50% 이상) 방열판 |
 
-**채프·플레어.** X로 뿌린다. 세 번까지 쓰고 16초마다 한 번분이 찬다(정비 구역에서는 네 배 빠르다). 나를 쫓던 유도탄은 플레어로 가서 터지고, 2.6초 동안 적의 유도탄 조준이 풀리고 총포의 조준이 흩어진다. 5m 안까지 온 유도탄에는 늦다. 수치는 `enemies.json`의 `Weapons`에 있는 `Swarm`, `SwarmB1`, `Flare`다.
+탄창을 미리 갈아도 남은 탄은 버려지지 않는다. 정비 구역과 대화 뒤의 휴식으로는 탄이 차지 않고, 버린 총도 돌아오지 않는다. 실패해서 체크포인트부터 다시 하면 새 총을 들고 나온다. 어깨의 다연장 미사일은 총을 버린 뒤에도 쓸 수 있다. B1의 마크스맨은 전과 같다. 수치는 `enemies.json`의 `Weapons`에 있는 `SMG`와 `BeamRifle`이다.
+
+**다연장 미사일.** 두 기체의 기본 무장이고, 왼 어깨의 발사관에서 나간다. Q를 누르고 있으면 조준점 둘레 17도 안에 보이는 적을 하나씩 잡고, 놓으면 잡은 적에게 나누어 쏜다. B2는 넷까지 잡아 여덟 발(11초마다, 열 20), B1은 셋까지 잡아 여섯 발(15초마다)을 쏜다. 잡은 적이 없으면 나가지 않는다. 조종사를 살려야 하는 기체와 코어를 남겨야 하는 기체에게는 팔다리로만 가고, 가는 사이에 그 팔다리가 부서지면 조종실에 닿아도 다치게 하지 않는다. 8번의 파수는 바로 겨눈 부위로만 가고, 조종석을 겨누면 잡지 않는다. B2의 유도 바주카는 빼고, 그 자리를 메우도록 B2의 미사일을 세게 했다(2026-12-27). 예전 키(V, 십자키 위)로도 쏜다.
+
+**채프·플레어.** X로 뿌린다. 오른 어깨의 발사기에서 나간다. 세 번까지 쓰고 16초마다 한 번분이 찬다(정비 구역에서는 네 배 빠르다). 나를 쫓던 유도탄은 플레어로 가서 터지고, 2.6초 동안 적의 유도탄 조준이 풀리고 총포의 조준이 흩어진다. 5m 안까지 온 유도탄에는 늦다. 수치는 `enemies.json`의 `Weapons`에 있는 `Swarm`, `SwarmB1`, `Flare`다.
 
 **정조준.** 누르고 있으면 카메라가 어깨에 붙고 탄이 한곳에 모인다. 대신 부스트를 못 쓰고 천천히 걷는다. 휠로 1.7배와 3.2배를 고른다. 조준점은 지금 탄이 퍼지는 만큼 벌어지며, 걷거나 잇달아 쏘거나 부스트하면 넓어진다. 쏠수록 총구가 들리고, 마우스를 내려 누르거나 잠깐 쉬면 돌아온다. 머리를 쏘면 1.6배로 아프다. 맞히면 짧은 소리와 표시가 나오고, 머리는 노란색, 멈추게 한 한 발은 붉은색이다.
 
@@ -111,7 +121,7 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 
 | | B2 | B1 |
 | --- | --- | --- |
-| 무기 | 빔 라이플, 빔 세이버, 유도 바주카, 다연장 미사일 8발 | 마크스맨(탄 10발), 블레이드, 다연장 미사일 6발 |
+| 무기 | 빔 라이플이나 기관단총, 빔 세이버, 다연장 미사일 8발 | 마크스맨(탄 10발), 블레이드, 다연장 미사일 6발 |
 | 방어 장비 | 채프·플레어 3회 | 채프·플레어 3회 |
 | 관리할 것 | 열. R로 방열판을 연다 | 탄창. R로 갈고, 비면 저절로 간다 |
 | 몸 | 내구 675, 빠르다 | 내구 900, 느리다 |
@@ -136,7 +146,7 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 - **6번: 앞 버스를 잃을 때가 있다.** 끝까지 간 자동 시험 14번 중 2번, 2차 습격에서 앞 버스가 부서졌다.
 - **12번: 아슬아슬하게 이긴다.** 자동 시험 20번 중 19번 이겼지만 가장 낮은 내구가 6~32%였다. 한 번은 시작하자마자 둘러싸여 87초 만에 졌다.
 
-같은 날 고친 것이다. v0.4 실행 파일에는 들어 있지 않다.
+같은 날 고친 것이다. v0.5 실행 파일부터 들어 있다.
 
 - **달아나는 적이 끼는 문제:** `EnemyPilot.Slip`. 0.8초 동안 나아가지 못하면 앞을 막은 기체를 밀고 다른 길로 돌아 나온다. 4번에서 끼던 자리에 일부러 끼워 보면 전에는 28번 중 18번 못 나왔고, 지금은 56번 모두 나온다.
 - **벽에 붙은 기체가 지붕을 발밑으로 잡는 문제:** `Nav.Snap`. 발밑 2.5m부터 찾는다. 모든 적의 길 찾기에 쓰인다.
@@ -163,7 +173,7 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 
 - 공격이 끝날 때마다 겹판이 2초 동안 열리고, 그동안만 피해가 크게 들어간다. 팔다리는 부서지지 않는다.
 - 탑의 벽은 두껍다. 빗나간 빔이 한 번 튕겨 나오고 쏜 쪽도 맞는다(`Shots.Ricochet`). 싸우는 동안 네 문의 셔터가 닫힌다.
-- R-9의 내구가 절반이 되면 둘 다 멈춘다. 방아쇠와 칼, 바주카를 5초 동안 건드리지 않고 무전이 끝나야 넘어간다. 쏘면 다시 센다.
+- R-9의 내구가 절반이 되면 둘 다 멈춘다. 방아쇠와 칼, 미사일을 5초 동안 건드리지 않고 무전이 끝나야 넘어간다. 쏘면 다시 센다.
 - R-9의 어깨 겹판 셋은 모델에서 따로 나뉜 부품(`WingPlate1~3`)이고 뿌리의 핀을 축으로 벌어진다. 수치는 `enemies.json`의 `R9`, 움직임은 `EnemyPilot.R9.cs`에 있다.
 - 정비고가 아닌 곳의 이야기는 장소 그림 위에서 한다. 대본의 `cam`이 `still:이름`이면 `Resources/Stills`의 그림이 나온다. 그림은 `Tools/StillBuilder/stills.py`(Blender)로 만들고 사람은 넣지 않는다.
 - 9번부터의 대사는 `Tools/ScriptToData/convert.py 09`가 `Docs/이야기/대본`에서 옮긴다. 데이터를 손으로 고친 뒤에 다시 돌리면 고친 것이 지워진다.
@@ -274,7 +284,7 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 | 곳 | 들어 있는 것 |
 | --- | --- |
 | Git | 코드, 장면, 대본, 수치, C++·Python 생성기, Blender 기체와 무기, 소리, 인물 그림, 문서 |
-| Release | `Unity_Generated.zip`(생성물)과 `Ceasefire_Windows.zip`(1번부터 결말까지 들어 있는 실행 파일). 최신은 v0.4 |
+| Release | `Unity_Generated.zip`(생성물)과 `Ceasefire_Windows.zip`(1번부터 결말까지 들어 있는 실행 파일). 최신은 v0.5 |
 | 올리지 않는 것 | `Art/Generated`의 Field, Mission05, Surfaces. `Tools/MapBuilder/build.sh`로 다시 만든다 |
 
 생성물을 다시 만들면 `Unity/Assets/Game/Generated` 폴더를 압축해 새 Release에 올리고, `Tools/generated_release.txt`의 태그와 SHA-256을 바꾼다. 바꾸지 않으면 새로 받는 사람에게 옛 생성물이 간다.
@@ -337,6 +347,21 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 - `landmarks.hpp`의 세부에는 충돌이 없다. 원래 벽에서 1스터드(0.5m) 안에만 붙인다.
 - 장면 하나는 삼각형 130만~350만 개다. 세부를 올린 뒤에도 가장 무거운 방향이 131fps다(「시험」의 표).
 
+### 공기, 빛, 반사 (2026-12-27)
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `Resources/Data/air.json` | 장면마다의 낮은 안개 밀도와 높이, 빛줄기 세기, 젖은 바닥 반사 세기 |
+| `Scripts/Fx/AirFeature.cs`, `Shaders/Air.shader` | 낮게 깔린 안개와 해 쪽 빛줄기. 그림자가 진 곳에는 빛이 들지 않는다 |
+| `Scripts/Fx/WetMirror.cs`, `Shaders/WetMirror.hlsl` | 02, 04, 09, 10번과 CAMP 07의 젖은 바닥 반사. 뒤집은 카메라로 한 번 더 그리고 거칠기만큼 흐린다 |
+| `Scripts/Fx/Bright.cs` | 모션 블러. 내 기체는 번지지 않는다. 설정의 「모션 블러」로 끈다 |
+| `Editor/LookSetup.cs` | 위의 것을 렌더러에 연결하고, 차량의 칠한 면에 투명한 막(클리어코트)을 입힌다 |
+
+- 01번과 06번은 해를 낮추고(27도에서 14도, 34도에서 18도) 그늘의 하늘빛을 올렸다. 값은 `camp_fields.hpp`와 `city.hpp`에 있다. 밤과 비가 오는 임무의 시간대는 그대로다.
+- 그림자가 보이는 거리는 95m에서 150m로 늘렸다.
+- `check.sh`가 남기는 그림에서는 HUD도 모션 블러에 번진다. 창 없이 찍을 때 HUD를 카메라에 붙이기 때문이다.
+- **미검증:** 바꾼 뒤의 프레임을 재지 않았다. 아래 「시험」의 표는 바꾸기 전 값이다. 반사는 장면을 한 번 더 그리므로 젖은 맵에서 가장 많이 느려질 수 있다. 실제 게임 창에서 본 화면도 아직 확인하지 않았다.
+
 맵만 다시 만들 때는 이렇게 한다. `-field` 뒤에 이름 앞부분을 적으면 그것만 만든다.
 
 ```bash
@@ -395,13 +420,21 @@ RX-02, B1, R-22, R-21은 Blender로 만든 모델(`Art/Generated/Mechs_Blender`)
 | 7번의 운전석과 임무 물건 | `Editor/OctoberMission.cs` | `./unity.sh october -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.October` → 다시 빌드. 화면은 `Ceasefire.EditorTools.Snapshot.October`(`-quit` 없이)가 `Captures/editor/m07_*.png`로 찍는다 |
 | 8번의 파수와 행렬, 트럭 자리 | `Editor/PasuMission.cs` | `./unity.sh factory -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.Factory` → 다시 빌드. 화면은 `Ceasefire.EditorTools.Snapshot.Pasu`(`-quit` 없이)가 `Captures/editor/m08_*.png`로 찍는다 |
 | 9번의 R-9 겹판, 셔터, 트럭 자리 | `Editor/PlantMission.cs` | `./unity.sh field -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.OneField -field Plant_M09` → 다시 빌드. 겹판은 `ContentBuilder.Mechs`. 화면은 `Ceasefire.EditorTools.Snapshot.Tower`(`-quit` 없이)가 `Captures/editor/m09_*.png`로 찍는다 |
-| 장소 그림 | `Tools/StillBuilder/stills.py` | `blender -b -P stills.py -- 이름 Unity/Assets/Game/Resources/Stills` → 다시 빌드 |
+| 장소 그림 | `Tools/StillBuilder/stills.py` | `blender -b -P stills.py -- 이름 Unity/Assets/Game/Resources/Stills` → 다시 빌드. 움직이는 그림은 여러 장이 나온다(`lever` 34장, `dome` 40장, `windows` 3장) |
+| 기체가 나오는 장소 그림 | `Editor/ActShots.cs` | 창 없이 `-executeMethod Ceasefire.EditorTools.Snapshot.ActCamp`(또는 `ActDepot`, `ActFront`, `ActEnd`). `Captures/editor`에 찍힌 것을 `Resources/Stills`로 옮긴다 |
+| 4번의 덮개 | `Scripts/Mission/Tarp.cs` | 모양은 코드가 만든다. 재질 `Resources/Fx/Tarp.mat`은 창 없이 `-executeMethod Ceasefire.EditorTools.ContentBuilder.Cover`로 다시 만든다 |
+| 두 손으로 받치기 | `Scripts/Mech/LaidGun.cs`, `MechMoves.cs`의 `Brace`, `SetDown` | 총을 길에 놓았다가 다시 집는다. 3번과 12번이 함께 쓴다 |
+| 짧은 컷의 카메라 자리 | `Mission.cs`의 `Show`, `Clear` | 싸우던 곳에서 바로 일어나는 컷은 `Clear`가 벽에 가리지 않는 자리를 고른다 |
+| 들려줄 말 앞에서 소리 낮추기 | `Scripts/Fx/Sound.cs`의 `Lull`, `Scripts/Mission/Radio.cs`의 `Heard` | 매 프레임 부르는 동안만 총소리와 음악이 낮다. 경보음과 무전은 그대로다 |
+| 말 없는 연출 | `Scripts/Mission/StillActs.cs`(그림 위), `HangarStage.cs`(정비고), 각 미션의 `Act`(전장) | 대본 데이터의 `do`에 이름을 적는다. `hold`는 `wait`초 동안 가만히 보여 준다. `act`에 소리 이름을 적으면 함께 난다(`knock*3`은 세 번, `static_loop~`는 되풀이) |
 | 적·난이도 | `Resources/Data/enemies.json` | 다시 빌드 |
 | 기체 모양 | `Art/Source/Ceasefire_Mechs_v1/Mechs_Blender`에서 고치고 `out/<기체>.glb`, `_LOD1.glb`, `_LOD2.glb`를 `Art/Generated/Mechs_Blender`에 복사한다 | 다시 빌드 |
 | 무기 모양 | 같은 자리의 `Weapons_Blender`에서 고치고 `out/`의 GLB를 `Art/Generated/Weapons_Blender`에 복사한다 | 다시 빌드 |
+| 어깨 발사관과 플레어 발사기 모양 | 같은 자리의 `Weapons_Shoulder`에서 고친다. 복사하는 곳은 무기와 같다 | 다시 빌드 |
 | 기체의 무게감(가속, 제동, 회전, 점프, 대시, 반동) | `Resources/Data/weight.json` | 다시 빌드 |
 | 무기 수치 | `Resources/Data/balance.json` | 다시 빌드 |
-| 유도 바주카의 피해, 속도, 꺾는 힘, 잡는 각도 | `Resources/Data/enemies.json`의 `Weapons` | 다시 빌드 |
+| 기관단총의 탄 수와 피해, 다연장 미사일과 플레어의 발수, 피해, 잡는 각도, 장전 | `Resources/Data/enemies.json`의 `Weapons` | 다시 빌드 |
+| 기관단총 모양 | 같은 자리의 `Weapons_SMG`에서 고친다. 복사하는 곳은 무기와 같다 | 다시 빌드 |
 | 효과음 | `Tools/SoundBuilder/src/main.cpp` | `Tools/SoundBuilder/build.sh` → 다시 빌드 |
 | 음악 | `Tools/SoundBuilder/src/music.cpp` | `Tools/SoundBuilder/build.sh music [곡 이름]` → 다시 빌드 |
 | 인물 그림 | `Art/Characters/이름_표정.png`(또는 webp)를 바꾼다. 표정은 calm, hard, soft, shock이고 없으면 calm이 나온다. 얼굴 자리는 `Resources/Data/portraits.json` | `python Tools/PortraitBuilder/cutout.py` → 다시 빌드 |
@@ -424,7 +457,7 @@ Build/Windows/Ceasefire.exe -autoplay -shots C:/원하는/폴더
 ./check.sh m06 -mission 06 -speed 2 -skill 0.7
 ```
 
-`check.sh`는 게임 창을 띄우지 않고 편집기 안에서 자동 시험을 돌린다. 기록과 화면은 `Captures/<이름>`에 남는다. `-mission 01~13`는 미션, `-from`은 다시 시작하는 곳(1번 wave1, 2번 wave2, 3번 relay·rival, 4번 boss, 6번 plaza·west, 8번 pasu, 9번 duel, 10번 inspect·gate, 11번 send·half, 12번 boss·half, 13번 lamps), `-ride B1|B2`는 8번에서 탈 기체, `-stand x,z`는 8번에서 일부러 다른 곳에 서 보는 것, `-seed`는 난수, `-skill 0~1`은 시험 조종사의 실력이다. `-alarms`는 기체 경보를 하나씩 일부러 울려 본다(5번은 B2, `-mission 08 -ride B1`은 B1). `-arms`는 다연장 미사일과 채프·플레어를 차례로 확인하고, `-noarms`는 시험 조종사가 둘을 쓰지 않게 한다. `-chain`은 결과 화면의 「다음 미션」까지 눌러 이어서 한다. 기록에는 40ms를 넘긴 프레임이 나온 때와 가장 느린 1%의 경계도 남는다. 창이 없으므로 프레임과 키보드 조작은 이것으로 확인할 수 없다.
+`check.sh`는 게임 창을 띄우지 않고 편집기 안에서 자동 시험을 돌린다. 기록과 화면은 `Captures/<이름>`에 남는다. `-mission 01~13`는 미션, `-from`은 다시 시작하는 곳(1번 wave1, 2번 wave2, 3번 relay·rival, 4번 boss, 6번 plaza·west, 8번 pasu, 9번 duel, 10번 inspect·gate, 11번 send·half, 12번 boss·half, 13번 lamps), `-ride B1|B2`는 8번에서 탈 기체, `-stand x,z`는 8번에서 일부러 다른 곳에 서 보는 것, `-seed`는 난수, `-skill 0~1`은 시험 조종사의 실력이다. `-film`은 카메라가 조작을 넘겨받은 동안과 말 없는 연출을 0.25초마다 찍고, `-story 01,02`는 싸움을 건너뛰고 그 미션들의 정비고 대화만 이어서 본다. `-alarms`는 기체 경보를 하나씩 일부러 울려 본다(5번은 B2, `-mission 08 -ride B1`은 B1). `-arms`는 다연장 미사일과 채프·플레어를 차례로 확인하고, `-noarms`는 시험 조종사가 둘을 쓰지 않게 한다. `-weapon smg`는 기관단총을 들고 나가는 것, 거기에 `-dry`를 더하면 다섯 발만 들고 나가 곧 버리는 것, `-smg`는 기관단총의 탄과 버리기를 차례로 확인하는 것, `-pick`은 출격 대화 뒤의 고르는 화면까지 지나가는 것이다. `-chain`은 결과 화면의 「다음 미션」까지 눌러 이어서 한다. 기록에는 40ms를 넘긴 프레임이 나온 때와 가장 느린 1%의 경계도 남는다. 창이 없으므로 프레임과 키보드 조작은 이것으로 확인할 수 없다.
 
 `CityTests`는 버스 두 대가 광장에서 서쪽 끝까지 벽에 닿지 않고 가는지, 길이 막혔을 때 비켜 가는지를 본다.
 
@@ -460,4 +493,5 @@ Tools/FrameTest/run.sh "$PWD/Captures/perf/last" fields,camp
 - 인물 그림은 받은 그림을 임시로 넣은 것이다. 판매 전에 사용 조건을 확인하거나 새 그림으로 바꿔야 한다. 소리와 음악은 녹음이나 남의 음원 없이 코드로 만들었다. 권리 문제는 없지만 사람이 만든 소리보다 단순하다.
 - 기체 경보의 음성(`vws_*.wav`)은 Windows의 영어 음성(Zira)으로 만든 임시 자료다. 판매할 게임에 넣어도 되는지 확인하지 않았다. 녹음하거나 사용 조건이 분명한 음성으로 바꾼다. 같은 파일 이름으로 바꿔 넣으면 된다.
 - 글꼴은 재배포할 수 있는 Noto Sans KR(SIL OFL)을 넣었다. 라이선스 글은 글꼴과 같은 폴더에 있다. 배포할 때 함께 넣는다.
-- B2의 바주카 발사기 모델은 Blender로 새로 만들었다(`Art/Source/Ceasefire_Mechs_v1/Weapons_Bazooka`).
+- 기관단총 SG-40도 Blender로 새로 만들었다(`Art/Source/Ceasefire_Mechs_v1/Weapons_SMG`).
+- 어깨의 다연장 발사관과 채프·플레어 발사기는 Blender로 새로 만들었다(`Art/Source/Ceasefire_Mechs_v1/Weapons_Shoulder`). 뺀 바주카의 원본은 `Weapons_Bazooka`에 남아 있다.
