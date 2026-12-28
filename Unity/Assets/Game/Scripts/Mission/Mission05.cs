@@ -24,16 +24,21 @@ namespace Ceasefire
             View(second ? 28 : 0); Rain.Begin(cam.transform); Sound.Ambience("rain_loop", 0.42f);
             generator.OnHurt += () => { if (generator.Ratio < 0.5f && now != Stage.Prep) Radio.Say("genHalf", 3, 6); }; generator.OnDestroyed += () => StartCoroutine(Lose("failGen", "발전기 정지", "돌격기 한 대는 늘 발전기를 노립니다. 쏘아 맞히면 이쪽을 봅니다."));
             if (second) foreach (var id in new[] { "fast", "hot", "graze", "vent", "vented", "cannon" }) Radio.Mute(id);
-            while (Game.Busy) yield return null; began = Time.time; if (!second) { yield return Prep(); if (!Alive) yield break; yield return Fight("wave1", new[] { "R21", "R21", "R22" }); if (!Alive) yield break; yield return Repair(); }
+            while (Game.Busy) yield return null; began = Time.time; if (!second) { StartCoroutine(FirstVent()); yield return Prep(); if (!Alive) yield break; yield return Fight("wave1", new[] { "R21", "R21", "R22" }); if (!Alive) yield break; yield return Repair(); }
             if (!Alive) yield break; yield return Fight("wave2", new[] { "R21", "R21", "R21", "R22" }); if (!Alive) yield break; yield return Win();
         }
 
         IEnumerator Prep()
         {
             now = Stage.Prep; hud.Big($"{Story.Now.Number}  {Story.Now.Title}", Story.Now.Place, 3.6f); hud.Goal("발전기 앞으로 이동", "북문까지 직선 80미터"); Radio.Say("prep"); var front = generator.transform.position + Vector3.forward * 8; hud.Point(front, "방어선");
-            string[] tips = { $"{GameInput.Key("move")} 이동 · {GameInput.Key("dash")} 부스트 · {GameInput.Key("roll")} 구르기", $"{GameInput.Key("fire")} 빔 라이플 — 쏠 때마다 열이 오른다. 70%를 넘기면 더 세다", $"{GameInput.Key("aim")} 누르고 있으면 정조준 — 탄이 모인다. 휠로 배율을 바꾼다. 머리가 약하다", $"부스트로 들이받으면 적이 잠깐 멈추고 공격이 끊긴다", $"{GameInput.Key("vent")} 방열판 열기 — 빨리 식지만 그동안 약해진다", $"{GameInput.Key("saber")} 세이버 · {GameInput.Key("pod")} 유도 바주카 · {GameInput.Key("focus")} 세아에게 집중 공격", $"{GameInput.Key("missile")} 누르고 있으면 적을 잡고, 놓으면 다연장 미사일 · {GameInput.Key("flare")} 채프 · 플레어" };
+            string[] tips = { $"{GameInput.Key("move")} 이동 · {GameInput.Key("dash")} 부스트 · {GameInput.Key("roll")} 구르기", Player.Live ? $"{GameInput.Key("fire")} 기관단총 — 열은 없지만 들고 온 탄이 전부다. 떨어지면 총을 버린다" : $"{GameInput.Key("fire")} 빔 라이플 — 쏠 때마다 열이 오른다. 70%를 넘기면 더 세다", $"{GameInput.Key("aim")} 누르고 있으면 정조준 — 탄이 모인다. 휠로 배율을 바꾼다. 머리가 약하다", $"부스트로 들이받으면 적이 잠깐 멈추고 공격이 끊긴다", Player.Live ? $"{GameInput.Key("vent")} 탄창 갈기 — 남은 탄은 버려지지 않는다" : $"{GameInput.Key("vent")} 방열판 열기 — 빨리 식지만 그동안 약해진다", $"{GameInput.Key("saber")} 세이버 · {GameInput.Key("focus")} 세아에게 집중 공격", $"{GameInput.Key("missile")} 누르고 있으면 적을 잡고, 놓으면 다연장 미사일 · {GameInput.Key("flare")} 채프 · 플레어" };
             float until = Time.time + 41; int tip = 0; float nextTip = Time.time + 1.5f; while (Time.time < until) { if (tip < tips.Length && Time.time > nextTip) { hud.Hint(tips[tip++], 6.4f); nextTip = Time.time + 7; } if (Flat(me.transform.position - front) < 13 && Time.time > began + 14 && !Radio.Busy) break; yield return null; }
             hud.Point(null, "");
+        }
+        /// <summary>처음 방열판을 여는 동안 총소리와 음악이 멀어지고 김 소리만 남는다. 유리의 말이 끝나면 돌아온다</summary>
+        IEnumerator FirstVent()
+        {
+            while (!(Fighting && me.Heat.Venting)) yield return null; float from = Time.time; while (Alive && Time.time < from + 14 && (me.Heat.Venting || Radio.Busy)) { Sound.Lull(0.35f, 0.2f); yield return null; }
         }
         IEnumerator Fight(string wave, string[] who)
         {
@@ -59,7 +64,7 @@ namespace Ceasefire
         }
         IEnumerator Win()
         {
-            Won = true; bool hot = heatAtDown > 70 && finishedByMe; Radio.Clear(); Radio.Say(hot ? "finish" : "finishCool", 3, 5, false, Fill("last", heatAtDown.ToString())); Radio.Say("clear2", 2, 20); Sound.Music(null, 0); hud.Goal("임무 완료", ""); Record();
+            Won = true; bool hot = heatAtDown > 70 && finishedByMe && !Player.Live; Radio.Clear(); Radio.Say(hot ? "finish" : "finishCool", 3, 5, false, Fill("last", heatAtDown.ToString())); Radio.Say("clear2", 2, 20); Sound.Music(null, 0); hud.Goal("임무 완료", ""); Record();
             Time.timeScale = 0.35f; yield return new WaitForSecondsRealtime(1.1f); Time.timeScale = 1; hud.Big("교전 종료", "", 4); while (Radio.Busy) yield return null; yield return new WaitForSeconds(1); Game.Hangar(Game.HangarPart.After, Story.Now.Back);
         }
     }

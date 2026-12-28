@@ -59,7 +59,7 @@ namespace Ceasefire
         // ------------------------------------------------------------ 대화
         IEnumerator Talk(string scene, Func<Dictionary<string, HangarStage.Shot>> set, Func<string, IEnumerator> act = null)
         {
-            float since = Time.time; Talking = true; Cab.Control = false; Cab.Watch(null); hud.Hidden = true; hud.Point(null, ""); hud.Hint(""); Radio.Clear(); yield return FieldTalk.Run(scene, set, act, 1.4f); Cab.Snap(); hud.Hidden = false; Cab.Control = true; Talking = false; began += Time.time - since; StartCoroutine(Game.Shade(0, 0.8f));
+            float since = Time.time; Talking = true; Cab.Control = false; Cab.Watch(null); hud.Off(); hud.Point(null, ""); hud.Hint(""); Radio.Clear(); yield return FieldTalk.Run(scene, set, act, 1.4f); Cab.Snap(); hud.Hidden = false; Cab.Control = true; Talking = false; began += Time.time - since;
         }
         HangarStage.Shot In(Vector3 from, Vector3 to, float fov) => new HangarStage.Shot(Cab.Seat(from.x, from.y, from.z), Cab.Seat(to.x, to.y, to.z), fov, Cab.transform.TransformDirection(new Vector3(0.02f, 0.008f, 0.03f)));
         /// <summary>눈높이에서 바깥의 한 곳을 본다</summary>

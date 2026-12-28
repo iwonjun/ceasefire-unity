@@ -43,7 +43,7 @@ namespace Ceasefire.EditorTools
             if (file.StartsWith("Field/")) return fieldParts[file] = Load(file, "Field_" + id, FieldMaterial);
             // CAMP 07의 모듈은 이미 만든 메시를 그대로 쓴다
             var lib = AssetDatabase.LoadAllAssetsAtPath($"{Root}/Meshes/{id}.asset").OfType<Mesh>().ToDictionary(m => m.name);
-            return fieldParts[file] = GlbFile.Read(Art(file)).Parts.Select(p => new Part { Name = p.Name, Mesh = lib[p.Name], Material = FieldMaterial(p.Material.Replace("Palette", "Paint").Replace("Equipment", "Paint")), Pivot = p.Pivot }).ToList();
+            return fieldParts[file] = GlbFile.Read(Art(file)).Parts.Select(p => new Part { Name = p.Name, Mesh = lib[p.Name], Material = LookSetup.Coated(p.Name, FieldMaterial(p.Material.Replace("Palette", "Paint").Replace("Equipment", "Paint"))), Pivot = p.Pivot }).ToList();
         }
 
         // ------------------------------------------------------------ 재질
@@ -179,7 +179,7 @@ namespace Ceasefire.EditorTools
         }
         static void Field(string name)
         {
-            EditorSceneManager.OpenScene($"Assets/Game/Scenes/Field/{name}.unity"); var weather = Object.FindFirstObjectByType<MapWeather>(); weather.Apply(); Probe(); foreach (var p in Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None)) p.Simulate(18, false, true); var views = ContentBuilder.FieldLayout(name)["look"]["views"]; views = Extra(name) ?? views; if (views == null) return; var row = Object.FindFirstObjectByType<LampRow>(); bool dark = row && row.Lamps.Any(l => !l.Light.enabled);
+            EditorSceneManager.OpenScene($"Assets/Game/Scenes/Field/{name}.unity"); var weather = Object.FindFirstObjectByType<MapWeather>(); weather.Apply(); Air.Use(name); Probe(); foreach (var p in Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None)) p.Simulate(18, false, true); var views = ContentBuilder.FieldLayout(name)["look"]["views"]; views = Extra(name) ?? views; if (views == null) return; var row = Object.FindFirstObjectByType<LampRow>(); bool dark = row && row.Lamps.Any(l => !l.Light.enabled);
             void View(Newtonsoft.Json.Linq.JToken v, string tail)
             {
                 Vector3 a = Scenes.P(v["from"]), b = Scenes.P(v["to"]); GameObject fall = null; Camera.main.transform.SetPositionAndRotation(a, Quaternion.LookRotation(b - a));

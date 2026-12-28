@@ -19,8 +19,12 @@ MonoBehaviour:
     Asset: {fileID: 4762705389441906572, guid: a2bca2a4e88b0794b99d3fc5de25812d, type: 3}
   - Name: B1_End
     Asset: {fileID: 4120874299616748983, guid: c0c4a62c3dcb30940bc9a409753c0f3a, type: 3}
+  - Name: B1_P
+    Asset: {fileID: 1112120569451319922, guid: 10df4df716676a849a0b7b80099ec841, type: 3}
   - Name: B1_Repair
     Asset: {fileID: 5106056000734341209, guid: 3ed730136d1c95e4dac8e8b9d6836d46, type: 3}
+  - Name: B1_S
+    Asset: {fileID: 6206274010139096786, guid: 879b7cf702a14524987c1ed983ad6d0e, type: 3}
   - Name: B1I
     Asset: {fileID: 6826030449197313205, guid: 66ee8fc3c4047b844aca6cffc887f686, type: 3}
   - Name: R7
@@ -31,6 +35,8 @@ MonoBehaviour:
     Asset: {fileID: 3935267305489132193, guid: f57129e317393454ea56884b7c72bef7, type: 3}
   - Name: R22
     Asset: {fileID: 884106136336292880, guid: 9818ebed4da67d042a2fdd3d82f02d91, type: 3}
+  - Name: R23
+    Asset: {fileID: 2395910976131175041, guid: 31d06b9c7b35e4e4eb5993433c01c2e4, type: 3}
   - Name: R24
     Asset: {fileID: 6982295020560831122, guid: 60da036c6388c4c40ace656a4f7c06bc, type: 3}
   - Name: Rocket
@@ -43,12 +49,6 @@ MonoBehaviour:
     Asset: {fileID: 8110489544792256940, guid: 6b27a195167a9c54d85dee792c941a53, type: 3}
   - Name: Walker_Old
     Asset: {fileID: 2579392164456442811, guid: f59193e0902a88744917974a23ef8348, type: 3}
-  - Name: R23
-    Asset: {fileID: 2395910976131175041, guid: 31d06b9c7b35e4e4eb5993433c01c2e4, type: 3}
-  - Name: B1_S
-    Asset: {fileID: 6206274010139096786, guid: 879b7cf702a14524987c1ed983ad6d0e, type: 3}
-  - Name: B1_P
-    Asset: {fileID: 1112120569451319922, guid: 10df4df716676a849a0b7b80099ec841, type: 3}
   Clips:
   - Name: beam_fire
     Asset: {fileID: 8300000, guid: f99900f98ea1b9a418811d67b93e42e9, type: 3}
@@ -106,6 +106,8 @@ MonoBehaviour:
     Asset: {fileID: 8300000, guid: a2b919cfa7e6d234391de7b396d6e0bd, type: 3}
   - Name: hurt
     Asset: {fileID: 8300000, guid: 2822ef77a442e7c439f5defdcd961ba1, type: 3}
+  - Name: knock
+    Asset: {fileID: 8300000, guid: dba7e41d17b61a74aaa4e160163154ec, type: 3}
   - Name: land
     Asset: {fileID: 8300000, guid: 44309a66368068f42a30d66b5b55d13a, type: 3}
   - Name: lock
@@ -164,6 +166,16 @@ MonoBehaviour:
     Asset: {fileID: 8300000, guid: 2f2c114e098d44b4eb23ee4246b7194b, type: 3}
   - Name: skid_loop
     Asset: {fileID: 8300000, guid: 24c067e98d6ba1d48b99c5a57637a4e1, type: 3}
+  - Name: smg_drop
+    Asset: {fileID: 8300000, guid: 10803386260dc924d8362f932fb91791, type: 3}
+  - Name: smg_fire
+    Asset: {fileID: 8300000, guid: dfacfba90fc2f0e42b493148637d8f12, type: 3}
+  - Name: smg_load
+    Asset: {fileID: 8300000, guid: 16912127938bb3640a9b33312d054c5d, type: 3}
+  - Name: smg_unload
+    Asset: {fileID: 8300000, guid: 366d25f09fc74064da2c3d71d040e74c, type: 3}
+  - Name: static_loop
+    Asset: {fileID: 8300000, guid: b8d99211f446a974f8d5e1cc588e659f, type: 3}
   - Name: step_1
     Asset: {fileID: 8300000, guid: 2e04e66494f12e64eadf4dd839535ba1, type: 3}
   - Name: step_2

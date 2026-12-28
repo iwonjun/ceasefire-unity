@@ -74,7 +74,7 @@ namespace Ceasefire.Tests
         }
         [Test] public void 수치_파일이_다_읽힌다()
         {
-            Assert.Greater(Balance.PlayerHP, 100); Assert.AreEqual(3, Balance.Difficulties.Count); foreach (var w in new[] { "BeamRifle", "BeamSaber", "BeamPod", "Coolant", "Shotgun", "Blade", "Missile", "Cannon", "Bazooka", "Swarm", "SwarmB1", "Flare" }) Assert.IsTrue(Balance.Weapons.ContainsKey(w), w);
+            Assert.Greater(Balance.PlayerHP, 100); Assert.AreEqual(3, Balance.Difficulties.Count); foreach (var w in new[] { "BeamRifle", "BeamSaber", "BeamPod", "Coolant", "Shotgun", "Blade", "Missile", "Cannon", "Swarm", "SwarmB1", "Flare" }) Assert.IsTrue(Balance.Weapons.ContainsKey(w), w);
             foreach (var e in Balance.Enemies.Values) { Assert.Greater(e.HP, 0); CollectionAssert.AreEquivalent(new[] { "Head", "ArmL", "ArmR", "Legs" }, e.Parts.Keys); }
         }
     }
@@ -87,6 +87,12 @@ namespace Ceasefire.Tests
         static void CamExists(string cam, string[] allowed, string where) { if (cam.StartsWith("still:")) Assert.IsNotNull(Resources.Load<Texture2D>("Stills/" + cam.Substring(6)), where + " " + cam); else CollectionAssert.Contains(allowed, cam, where); }
         static string Words(string number) { var s = Story.Of(number); return string.Join("\n", Scenes(number).Keys.SelectMany(s.Scene).Concat(s.RadioIds.SelectMany(s.Radio)).Select(l => l.Text)); }
 
+        [Test] public void 싸움_소리를_낮추고_들려줄_말이_대본에_있다()
+        {
+            Assert.IsTrue(Story.Of("10").Radio("dora").All(l => Radio.Heard("10", "dora", l.Who)) && Story.Of("10").Radio("dora").Count > 3);
+            foreach (var id in new[] { "t0", "t2", "t7", "t8", "t10" }) Assert.IsTrue(Story.Of("11").Radio(id).Any(l => Radio.Heard("11", id, l.Who)), id);
+            Assert.IsFalse(Radio.Heard("10", "truckHit", "marta"), "싸움을 돕는 말에는 소리를 낮추지 않는다"); Assert.IsFalse(Radio.Heard("11", "van", "marta")); Assert.Greater(Story.Of("06").Radio("names").Count, 3); Assert.Greater(Story.Of("05").Radio("vented").Count, 0);
+        }
         [Test] public void 대본의_이름과_표정이_모두_있다([ValueSource(nameof(Numbers))] string number)
         {
             var s = Story.Of(number); int lines = 0; foreach (var text in new[] { s.Title, s.Place, s.Time, s.Go, s.Back }) Assert.IsFalse(string.IsNullOrWhiteSpace(text)); Assert.AreEqual(number, s.Number);
@@ -103,12 +109,18 @@ namespace Ceasefire.Tests
         }
         [Test] public void 대본의_연출이_코드에_있다()
         {
-            string[] Acts(string number, string scene) => Story.Of(number).Scene(scene).Where(l => l.Do != null).Select(l => l.Do).ToArray();
-            CollectionAssert.AreEqual(new[] { "wire" }, Scenes("05").Keys.SelectMany(k => Acts("05", k))); CollectionAssert.AreEqual(new[] { "record" }, Acts("06", "walker")); CollectionAssert.AreEqual(new[] { "echo" }, Acts("06", "after")); CollectionAssert.IsEmpty(Acts("06", "meet")); CollectionAssert.IsEmpty(Acts("06", "briefing")); CollectionAssert.IsEmpty(Acts("06", "sortie")); CollectionAssert.AreEqual(new[] { "lights" }, Acts("07", "hall")); CollectionAssert.IsEmpty(Acts("07", "station")); CollectionAssert.AreEqual(new[] { "hammer", "tape" }, Acts("07", "after")); CollectionAssert.AreEqual(new[] { "wait", "pull", "dark" }, Acts("12", "order"));
+            string[] Acts(string number, string scene) => Story.Of(number).Scene(scene).Where(l => l.Do != null && l.Do != "hold").Select(l => l.Do).ToArray(); // hold는 화면만 보여 주는 줄이라 세지 않는다
+            CollectionAssert.AreEqual(new[] { "wire" }, Scenes("05").Keys.SelectMany(k => Acts("05", k))); CollectionAssert.AreEqual(new[] { "record" }, Acts("06", "walker")); CollectionAssert.AreEqual(new[] { "echo" }, Acts("06", "after")); CollectionAssert.IsEmpty(Acts("06", "meet")); CollectionAssert.IsEmpty(Acts("06", "briefing")); CollectionAssert.IsEmpty(Acts("06", "sortie")); CollectionAssert.AreEqual(new[] { "lights" }, Acts("07", "hall")); CollectionAssert.IsEmpty(Acts("07", "station")); CollectionAssert.AreEqual(new[] { "hammer", "tape" }, Acts("07", "after")); CollectionAssert.AreEqual(new[] { "door", "windows", "mother", "wait", "pull", "dark", "last", "front" }, Acts("12", "order"));
+            CollectionAssert.AreEqual(new[] { "seven" }, Acts("01", "briefing")); CollectionAssert.AreEqual(new[] { "papers", "night" }, Acts("01", "after")); CollectionAssert.AreEqual(new[] { "depot", "dome" }, Acts("02", "after")); CollectionAssert.AreEqual(new[] { "fold", "leave" }, Acts("09", "voice")); CollectionAssert.AreEqual(new[] { "shutter" }, Acts("10", "sortie")); CollectionAssert.AreEqual(new[] { "fold", "leave" }, Acts("11", "stand")); foreach (var n in new[] { "03", "04", "08", "13" }) CollectionAssert.IsEmpty(Scenes(n).Keys.SelectMany(k => Acts(n, k)), n);
+        }
+        [Test] public void 움직이는_그림과_소리가_모두_있다()
+        {
+            void Pictures(params string[] names) { foreach (var n in names) Assert.IsNotNull(Resources.Load<Texture2D>("Stills/" + n), n); } Pictures(Enumerable.Range(0, 33).Select(i => "lever_" + i).Concat(Enumerable.Range(0, 8).Select(i => "front_" + i)).Concat(Enumerable.Range(0, 40).Select(i => "dome_" + i)).Concat(Enumerable.Range(0, 3).Select(i => "m02_depot_" + i)).ToArray()); Pictures("lever_off", "front", "m02_depot", "m10_open", "w_all", "w_dark", "w_off", "t_papers", "t_order"); Assert.IsNotNull(Resources.Load<Shader>("Fx/StillMix")); Assert.IsNotNull(GameAssets.Clip("static_loop"));
+            foreach (var number in Numbers) foreach (var scene in Scenes(number).Keys) foreach (var l in Story.Of(number).Scene(scene).Where(l => l.Do == "hold")) { Assert.Greater(l.Wait, 0, number + " " + scene); Assert.LessOrEqual(l.Wait, 5, number + " " + scene + ": 말 없는 화면이 너무 길다"); if (l.Act != null) Assert.IsNotNull(GameAssets.Clip(l.Act.TrimEnd('~').Split('*')[0]), l.Act); }
         }
         [Test] public void 무전의_빈칸은_아는_이름뿐이다([ValueSource(nameof(Numbers))] string number)
         {
-            var known = new[] { "heat", "last", "next", "side", "meters", "sec", "bus", "truck" }; foreach (var id in Story.Of(number).RadioIds) foreach (var l in Story.Of(number).Radio(id)) foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(l.Text, "{(.*?)}")) CollectionAssert.Contains(known, m.Groups[1].Value);
+            var known = new[] { "heat", "last", "next", "side", "meters", "sec", "bus", "truck", "left" }; foreach (var id in Story.Of(number).RadioIds) foreach (var l in Story.Of(number).Radio(id)) foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(l.Text, "{(.*?)}")) CollectionAssert.Contains(known, m.Groups[1].Value);
         }
         [Test] public void 여섯번째_미션의_대사_속_숫자가_실제와_같다()
         {
@@ -194,26 +206,40 @@ namespace Ceasefire.Tests
             // 앞에서 가슴 높이로 쏘면 열린 코어가 몸통보다 먼저 맞는다. 조종실은 코어보다 위에 있다
             for (int i = 0; i < 2; i++) { f.Heart[i].enabled = true; Physics.SyncTransforms(); var c = f.Heart[i].bounds.center; Assert.IsTrue(Physics.Raycast(new Vector3(c.x, 2.8f, c.z + 30), c - new Vector3(c.x, 2.8f, c.z + 30), out var h, 60, 1 << Layers.HitZone, QueryTriggerInteraction.Collide)); Assert.AreEqual(f.Heart[i], h.collider); } Assert.Greater(f.Muzzle.position.z, 4); Assert.Greater(f.Eye.position.y, 14); Assert.IsTrue(g.GetComponent<MechRig>().Areas.Any(a => a.Zone == Zone.Head && a.Box.bounds.min.y > f.Heart[0].bounds.max.y - 0.3f)); Object.DestroyImmediate(g);
         }
-        [Test] public void 바주카는_날아가며_쫓고_예전_포드만큼_세다()
+        [Test] public void 다연장_미사일은_여럿을_잡고_한_번에_격파하지_못한다()
         {
-            Balance.Load(); var w = Balance.Weapons["Bazooka"]; var old = Balance.Weapons["BeamPod"]; Assert.AreEqual("유도 바주카", w.Name); Assert.Greater(w.Turn, 1); Assert.Greater(w.LockAngle, 0); Assert.GreaterOrEqual(w.Speed * w.Life, w.LockRange, "잡은 곳까지 날아가야 한다"); Assert.Less(w.Speed / w.Turn, 25, "크게 돌면 옆으로 빠지는 적을 놓친다");
-            Assert.AreEqual(old.Damage * old.Count, w.Damage, 8); Assert.AreEqual(old.Cooldown, w.Cooldown); Assert.AreEqual(old.Heat, w.Heat);
-        }
-        [Test] public void 다연장_미사일은_여럿을_잡고_바주카보다_자주_쏘지_못한다()
-        {
-            Balance.Load(); var pod = Balance.Weapons["Bazooka"]; foreach (var id in new[] { "Swarm", "SwarmB1" })
+            Balance.Load(); Assert.IsFalse(Balance.Weapons.ContainsKey("Bazooka"), "바주카는 뺐다"); var old = Balance.Weapons["BeamPod"]; foreach (var id in new[] { "Swarm", "SwarmB1" })
             {
-                var w = Balance.Weapons[id]; Assert.Greater(w.Locks, 1, id); Assert.GreaterOrEqual(w.Count, w.Locks, "잡은 적마다 한 발은 간다"); Assert.Greater(w.Cooldown, pod.Cooldown); Assert.LessOrEqual(w.Damage * w.Count, pod.Damage, "한 적에게 몰아도 바주카보다 세지 않다"); Assert.Greater(w.LockAngle, pod.LockAngle); Assert.GreaterOrEqual(w.Speed * w.Life, w.LockRange * 1.3f, "휘어 날아도 닿는다"); Assert.Less(w.Locks * w.LockTime, 1.2f, "다 잡는 데 오래 걸리지 않는다"); Assert.Less(w.Damage * w.Count, Balance.Enemies["R21"].HP * 0.5f);
+                var w = Balance.Weapons[id]; Assert.Greater(w.Locks, 1, id); Assert.GreaterOrEqual(w.Count, w.Locks, "잡은 적마다 한 발은 간다"); Assert.AreEqual(0, w.Count % 2, "발사관은 두 줄이다"); Assert.Greater(w.Cooldown, old.Cooldown); Assert.GreaterOrEqual(w.Speed * w.Life, w.LockRange * 1.3f, "휘어 날아도 닿는다"); Assert.Less(w.Locks * w.LockTime, 1.2f, "다 잡는 데 오래 걸리지 않는다"); Assert.Less(w.Damage * w.Count, Balance.Enemies["R21"].HP * 0.5f);
             }
-            Assert.Less(Balance.Weapons["SwarmB1"].Count, Balance.Weapons["Swarm"].Count); Assert.AreEqual(0, Balance.Weapons["SwarmB1"].Heat, "B1은 열을 쓰지 않는다");
+            var b2 = Balance.Weapons["Swarm"]; Assert.Greater(b2.Damage * b2.Count, old.Damage * old.Count, "B2에서는 바주카 자리를 메운다"); Assert.Less(Balance.Weapons["SwarmB1"].Count, b2.Count); Assert.AreEqual(0, Balance.Weapons["SwarmB1"].Heat, "B1은 열을 쓰지 않는다");
+        }
+        [Test] public void 플레이어_기체의_왼_어깨는_발사관_오른_어깨는_플레어다()
+        {
+            foreach (var (n, tail) in new[] { ("RX02", ""), ("B1", "_B1") })
+            {
+                var g = Object.Instantiate(GameAssets.Prefab(n)); var rig = g.GetComponent<MechRig>(); var l = rig["ShoulderL"].Find("SwarmPod" + tail); var r = rig["ShoulderR"].Find("FlarePod" + tail); Assert.IsNotNull(l, n); Assert.IsNotNull(r, n); Assert.IsNull(rig["ShoulderL"].Find("Bazooka"));
+                Assert.IsTrue(rig.PodMuzzles[0].IsChildOf(l)); Assert.IsTrue(rig.PodMuzzles[1].IsChildOf(r)); Assert.Less(rig.PodMuzzles[0].position.x, -0.5f); Assert.Greater(rig.PodMuzzles[1].position.x, 0.5f); Assert.Greater(rig.PodMuzzles[0].position.z, rig["ShoulderL"].position.z + 0.3f, "앞에서 나간다"); Object.DestroyImmediate(g);
+            }
         }
         [Test] public void 플레어는_한_번의_유도탄_공격을_덮고_끝없이_뿌리지_못한다()
         {
             Balance.Load(); var f = Balance.Weapons["Flare"]; var m = Balance.Weapons["Missile"]; Assert.Greater(f.Count, 1); Assert.Greater(f.Life, m.Count * 0.13f + 1, "네 발이 다 나올 때까지 퍼져 있다"); Assert.Greater(f.Range, 50); Assert.Less(f.Radius, 6, "코앞에 온 것만 늦는다"); Assert.Less(f.Life / f.Cooldown, 0.35f, "내내 퍼뜨려 둘 수 없다");
         }
+        [Test] public void 기관단총은_탄이_한정되고_빔_라이플은_열로_묶인다()
+        {
+            Balance.Load(); var g = Balance.Weapons["SMG"]; var b = Balance.Weapons["BeamRifle"]; int all = g.Mag * (g.Packs + 1); Assert.AreEqual(0, g.Heat); Assert.Greater(b.Heat, 0); Assert.AreEqual(0, b.Mag, "빔은 탄을 세지 않는다"); Assert.Greater(g.Damage / g.Interval, b.Damage / b.Interval, "탄이 한정된 만큼 세다");
+            Assert.Less(g.Mag * g.Interval, 6, "탄창 하나를 몇 초에 쓴다"); float pool = all * g.Damage; Assert.Greater(pool, Balance.Enemies["R22"].HP * 4); Assert.Less(pool, Balance.Enemies["R22"].HP * 9, "끝까지 쏘아 댈 만큼 많으면 안 된다"); Assert.Greater(g.Spread, b.Spread); Assert.AreEqual("beam", new Settings.Progress().gun, "옛 저장은 빔 라이플로 이어진다");
+            foreach (var m in MissionSpec.All) if (m.Number == "05" || m.Number == "06") Assert.AreEqual(1, Story.Of(m.Number).Radio("lastGun").Count);
+        }
+        [Test] public void 기관단총은_B2의_손에_숨어_있다가_고르면_나온다()
+        {
+            var o = Object.Instantiate(GameAssets.Prefab("RX02")); var r = o.GetComponent<MechRig>(); Assert.IsNotNull(r.Smg); Assert.IsFalse(r.Smg.activeSelf); Assert.IsTrue(r.Rifle.activeSelf); Assert.AreSame(r.RifleMuzzle, r.Muzzle); r.Hold(true); Assert.IsTrue(r.Smg.activeSelf); Assert.IsFalse(r.Rifle.activeSelf); Assert.AreSame(r.SmgMuzzle, r.Muzzle); Assert.IsTrue(r.Muzzle.IsChildOf(r["WristR"])); Object.DestroyImmediate(o);
+            foreach (var n in new[] { "B1", "RX02_0" }) Assert.IsNull(GameAssets.Prefab(n).GetComponent<MechRig>().Smg, n);
+        }
         [Test] public void 코드가_찾는_소리가_다_있다()
         {
-            foreach (var n in "fall boost_start skid_loop servo_loop plug cable beam_fire beam_hit pod_fire swarm_fire flare_fire saber_swing saber_hit gun_fire cannon_fire missile_fire explosion step_1 step_2 step_3 land dash boost_loop vent_open vent_loop vent_close overheat lock ready part_break mech_stop generator_loop rain_loop ui_move ui_ok text radio hurt repair_loop coolant hangar_loop bus_loop shot_far signal wind_loop bell hum_loop relay cheer breath hammer music_title music_hangar music_talk music_tension music_battle music_duel music_fortress music_sorrow music_end".Split(' ')) Assert.IsNotNull(GameAssets.Clip(n), n);
+            foreach (var n in "fall boost_start skid_loop servo_loop plug cable beam_fire beam_hit pod_fire smg_fire smg_load smg_unload smg_drop swarm_fire flare_fire saber_swing saber_hit gun_fire cannon_fire missile_fire explosion step_1 step_2 step_3 land dash boost_loop vent_open vent_loop vent_close overheat lock ready part_break mech_stop generator_loop rain_loop ui_move ui_ok text radio hurt repair_loop coolant hangar_loop bus_loop shot_far signal wind_loop bell hum_loop relay cheer breath hammer music_title music_hangar music_talk music_tension music_battle music_duel music_fortress music_sorrow music_end".Split(' ')) Assert.IsNotNull(GameAssets.Clip(n), n);
         }
     }
 }

@@ -38,7 +38,7 @@ namespace Ceasefire
         Dictionary<string, HangarStage.Shot> Inside() { Hold(KayaAt, Quaternion.Euler(0, 90, 0)); vilma.Mech.Warp(RivalAt, Quaternion.Euler(0, 270, 0)); vilma.Mech.Bow = true; Truck.gameObject.SetActive(true); return Shots9(vilma.transform, me.transform, Truck); }
         public static Dictionary<string, HangarStage.Shot> Shots9(Transform rival, Transform kaya, Transform truck) => new Dictionary<string, HangarStage.Shot>
         {
-            ["arena"] = new HangarStage.Shot(new Vector3(-13, 2.2f, -4.8f), new Vector3(4, 3.4f, 1), 58, new Vector3(1.2f, 0.2f, 0)), ["rival"] = Cut(rival, new Vector3(-2.4f, 1.5f, 5.4f), new Vector3(0.1f, 2.5f, 0), 42, new Vector3(0.5f, 0.05f, -0.3f)), ["kaya"] = Cut(kaya, new Vector3(2.9f, 1.7f, 5.4f), new Vector3(0, 2.8f, 0), 42, new Vector3(-0.5f, 0.05f, -0.3f)),
+            ["arena"] = new HangarStage.Shot(new Vector3(-13, 2.2f, -7.4f), new Vector3(4, 3.4f, 1), 58, new Vector3(1.2f, 0.2f, 0)), ["rival"] = Cut(rival, new Vector3(-2.4f, 1.5f, 5.4f), new Vector3(0.1f, 2.5f, 0), 42, new Vector3(0.5f, 0.05f, -0.3f)), ["kaya"] = Cut(kaya, new Vector3(2.9f, 1.7f, 5.4f), new Vector3(0, 2.8f, 0), 42, new Vector3(-0.5f, 0.05f, -0.3f)),
             ["truck"] = Cut(truck, new Vector3(5.4f, 2.1f, 7.2f), new Vector3(0, 2, 1), 46, new Vector3(-0.6f, 0.05f, -0.2f)), ["blade"] = new HangarStage.Shot((rival.position + kaya.position) / 2 + new Vector3(0.6f, 3.2f, 6.3f), (rival.position + kaya.position) / 2 + new Vector3(0, 2.8f, -0.2f), 46, new Vector3(-0.5f, 0.1f, -0.5f)),
         };
         IEnumerator Fight()
@@ -54,7 +54,7 @@ namespace Ceasefire
             now = Stage.Halt; vilma.Yield(); vilma.Mech.TakenScale = 0; me.TakenScale = 0; Sound.Music(null, 0); StartCoroutine(Shut(false)); vilma.Plates.Drop(); yield return new WaitForSeconds(0.5f); Radio.Clear(); Radio.Say("half", 4, 20); Sound.Ambience("wind_loop", 0.16f); firedAt = Time.time; Player.OnShot += (p, k) => Fired(); hud.Goal("방아쇠에서 손을 뗀다", "기다린다"); hud.Big("", "", 0.1f); bool asked = false; float held = 0;
             while (Alive && (Radio.Busy || !asked || held < Quietly))
             {
-                me.TakenScale = 0; if (me.Heat.Percent < 81 && !me.Heat.Overheated) me.Heat.Fire((0.81f - me.Heat.Ratio) * Balance.HeatMax); held = Time.time - firedAt; vilma.Mech.Wish = Vector3.zero; vilma.Mech.AimPoint = me.Center; vilma.Mech.Facing = me.transform.position - vilma.transform.position; if (GameInput.Now.Saber || GameInput.Now.Pod || GameInput.Now.Missile) firedAt = Time.time;
+                me.TakenScale = 0; if (me.Heat.Percent < 81 && !me.Heat.Overheated) me.Heat.Fire((0.81f - me.Heat.Ratio) * Balance.HeatMax); held = Time.time - firedAt; vilma.Mech.Wish = Vector3.zero; vilma.Mech.AimPoint = me.Center; vilma.Mech.Facing = me.transform.position - vilma.transform.position; if (GameInput.Now.Saber || GameInput.Now.Missile) firedAt = Time.time;
                 if (!asked && !Radio.Busy) { asked = true; Radio.Say("halt", 4, 30); } hud.GoalSub(held < 1.5f && Time.time - firedAt < 1.5f && asked ? "쏘지 않는다" : "아무것도 하지 않는다"); yield return null;
             }
         }
@@ -68,13 +68,18 @@ namespace Ceasefire
         protected override void Update() { base.Update(); if (now >= Stage.Halt && me) me.TakenScale = 0; }
         IEnumerator Win()
         {
-            now = Stage.Voice; Won = true; Player.CanFire = false; Record(); Game.Last.Guarded = new[] { ("R-9", "쏘지 않았다") }; hud.Goal("", ""); yield return Talk("voice", Blade, null, true); Game.Hangar(Game.HangarPart.After, Story.Now.Back);
+            now = Stage.Voice; Won = true; Player.CanFire = false; Record(); Game.Last.Guarded = new[] { ("R-9", "쏘지 않았다") }; hud.Goal("", ""); yield return Talk("voice", Blade, Act, true); Game.Hangar(Game.HangarPart.After, Story.Now.Back);
         }
         /// <summary>칼끝이 B2의 목 앞에서 멎어 있다</summary>
         Dictionary<string, HangarStage.Shot> Blade()
         {
-            Hold(new Vector3(-2.2f, 0.1f, 0), Quaternion.Euler(0, 90, 0)); me.Bow = false; vilma.Mech.Warp(new Vector3(2.4f, 0.1f, 0.5f), Quaternion.Euler(0, 270, 0)); vilma.Mech.Bow = false; vilma.Mech.Pose.Frozen = 0.24f; Truck.gameObject.SetActive(true); StartCoroutine(Sheathe()); return Shots9(vilma.transform, me.transform, Truck);
+            Hold(new Vector3(-2.2f, 0.1f, 0), Quaternion.Euler(0, 90, 0)); me.Bow = false; vilma.Mech.Warp(new Vector3(2.4f, 0.1f, 0.5f), Quaternion.Euler(0, 270, 0)); vilma.Mech.Bow = false; vilma.Mech.Pose.Frozen = 0.24f; Truck.gameObject.SetActive(true); return Shots9(vilma.transform, me.transform, Truck);
         }
-        IEnumerator Sheathe() { var pose = vilma.Mech.Pose; while (DialogueView.LinesShown < 1 || !DialogueView.Playing) yield return null; int from = DialogueView.LinesShown; while (DialogueView.LinesShown < from + 6) yield return null; for (float t = 0.24f; t < MechPose.SwingEnd; t += Time.deltaTime * 0.6f) { pose.Frozen = t; yield return null; } pose.Frozen = -1; }
+        /// <summary>대본의 do. fold는 칼을 접고, leave는 R-9가 안개 속으로 걸어 나간다. 뛰지 않는다</summary>
+        IEnumerator Act(string id)
+        {
+            var v = vilma.Mech; if (id == "fold") { yield return new WaitForSeconds(0.5f); Sound.At("vent_close", v.Center, 0.7f); for (float t = 0.24f; t < MechPose.SwingEnd; t += Time.deltaTime * 0.5f) { v.Pose.Frozen = t; yield return null; } v.Pose.Frozen = -1; me.Bow = true; yield return new WaitForSeconds(1.1f); yield break; }
+            var at = v.transform.position; for (float t = 0; t < 7; t += Time.deltaTime) { float turn = Mathf.SmoothStep(0, 1, t / 2.2f), pace = 2.6f * Mathf.Clamp01((t - 1.9f) / 0.8f); var way = Quaternion.Euler(0, 270 - 172 * turn, 0); at += way * Vector3.forward * (pace * Time.deltaTime); v.Drive(at, way, way * Vector3.forward * pace); yield return null; }
+        }
     }
 }

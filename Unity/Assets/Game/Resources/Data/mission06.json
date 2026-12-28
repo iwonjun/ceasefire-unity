@@ -3,7 +3,7 @@
  "go": "두 시간 뒤\nC-7 동쪽 변전소", "back": "해가 진 뒤",
  "record": { "gap": 1.2, "after": 14, "own": 2 },
  "briefing": [
-  { "cam": "wide", "text": "비가 그친 새벽. 처마에서 물 떨어지는 소리만 남았다. 밤새 열어 둔 방열판은 다 식어 B2의 등에 도로 접혀 있다." },
+  {"cam": "back", "do": "hold", "wait": 3.2},
   { "who": "dora", "text": "오늘 할 일은 하나다. C-7에 남은 주민 마흔한 명을 버스 두 대로 빼낸다." },
   { "who": "nina", "cam": "terminal", "text": "동쪽 변전소에서 서쪽 집결소까지 큰길로 240미터예요. 길은 열려 있는데… 창문이 너무 많아요. 어디서 나올지 몰라요." },
   { "who": "sea", "text": "규정 22조. 호위 기체는 차량보다 앞에 서되, 차량을 시야에서 놓치지 않습니다. 뒤는 제가 맡겠습니다." },
@@ -112,6 +112,7 @@
   "wave2": [ { "who": "nina", "mood": "hard", "text": "서쪽 교차로에 넷! R-24가 둘이에요!" }, { "who": "yuri", "mood": "hard", "text": "둘이 번갈아 쏠 겁니다. 한 대가 식는 동안 다른 한 대를 보십시오." } ],
   "vent": [ { "who": "marta", "mood": "hard", "text": "이분도 똑같이 식혀 드려야지! 벽 뒤에서 판 열어!" } ],
   "kneel": [ { "who": "kaya", "text": "앉혔다! 조종사는 놔두고, 다음!" } ],
+  "lastGun": [ { "who": "yuri", "mood": "hard", "text": "남은 탄 {left}. {side}으로 {meters}미터. 하나 남았습니다." } ],
   "last": [ { "who": "yuri", "mood": "hard", "text": "하나 남았습니다. {side}으로 {meters}미터. 열 {heat}%, 한 발이면 {next}%입니다." } ],
   "clear2": [ { "who": "nina", "mood": "soft", "text": "움직이는 신호, 없습니다. … 길 열렸어요." }, { "who": "dora", "text": "버스를 보내라. 카야, 옆에서 같이 걸어 줘." } ],
   "names": [ { "who": "samira", "text": "시장 골목에서 세탁소를 하던 오르한." }, { "who": "samira", "wait": 0.8, "text": "시계탑지기 이다. 종이 2분 늦는다고 늘 놀림을 받았대요." }, { "who": "samira", "wait": 0.8, "text": "복구반 용접공 파벨. … 복구반장, 린트." }, { "who": "samira", "wait": 1.4, "text": "젊은이. 성이 린트라고 했지요?" }, { "who": "kaya", "mood": "soft", "wait": 1.6, "text": "… 흔한 성이에요." }, { "who": "samira", "wait": 0.8, "text": "그래요. 흔한 성이에요." } ],

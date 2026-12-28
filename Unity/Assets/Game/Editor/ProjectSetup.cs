@@ -22,7 +22,7 @@ namespace Ceasefire.EditorTools
 
             var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/PC_RPAsset.asset"); var so = new SerializedObject(asset);
             void F(string k, float v) => so.FindProperty(k).floatValue = v; void N(string k, int v) => so.FindProperty(k).intValue = v;
-            F("m_ShadowDistance", 95); N("m_MainLightShadowmapResolution", 4096); N("m_AdditionalLightsShadowmapResolution", 4096); N("m_AdditionalLightsPerObjectLimit", 8);
+            F("m_ShadowDistance", 150); N("m_MainLightShadowmapResolution", 4096); N("m_AdditionalLightsShadowmapResolution", 4096); N("m_AdditionalLightsPerObjectLimit", 8);
             foreach (var off in new[] { "m_MixedLightingSupported", "m_SupportsLightCookies", "m_SupportsLightLayers", "m_EnableLODCrossFade", "m_SupportsTerrainHoles" }) so.FindProperty(off).boolValue = false; // 안 쓰는 기능을 꺼서 빌드를 줄인다
             so.ApplyModifiedProperties(); EditorUtility.SetDirty(asset);
         }
@@ -31,7 +31,7 @@ namespace Ceasefire.EditorTools
         {
             var data = AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/Settings/PC_Renderer.asset"); var f = data.rendererFeatures.OfType<FullScreenPassRendererFeature>().FirstOrDefault();
             if (f) { data.rendererFeatures.Remove(f); AssetDatabase.RemoveObjectFromAsset(f); Object.DestroyImmediate(f, true); }
-            foreach (var ao in data.rendererFeatures.OfType<ScreenSpaceAmbientOcclusion>()) { var so = new SerializedObject(ao); void F(string k, float v) => so.FindProperty("m_Settings." + k).floatValue = v; F("Intensity", 1.15f); F("Radius", 0.55f); F("DirectLightingStrength", 0.12f); F("Falloff", 120); so.FindProperty("m_Settings.Samples").intValue = 0; so.ApplyModifiedProperties(); EditorUtility.SetDirty(ao); }
+            foreach (var ao in data.rendererFeatures.OfType<ScreenSpaceAmbientOcclusion>()) { var so = new SerializedObject(ao); void F(string k, float v) => so.FindProperty("m_Settings." + k).floatValue = v; F("Intensity", 1.15f); F("Radius", 0.8f); F("DirectLightingStrength", 0.2f); F("Falloff", 120); so.FindProperty("m_Settings.Samples").intValue = 0; so.ApplyModifiedProperties(); EditorUtility.SetDirty(ao); }
             data.SetDirty(); EditorUtility.SetDirty(data);
         }
 

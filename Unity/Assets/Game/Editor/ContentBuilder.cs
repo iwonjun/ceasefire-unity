@@ -181,7 +181,7 @@ namespace Ceasefire.EditorTools
             {
                 // 같은 이름의 메시는 내용만 바꿔 프리팹의 연결을 지킨다
                 if (old.TryGetValue(p.Name, out var mesh)) { EditorUtility.CopySerialized(p.Mesh, mesh); mesh.name = p.Name; mesh.MarkModified(); mesh.UploadMeshData(false); } else { mesh = p.Mesh; AssetDatabase.AddObjectToAsset(mesh, lib); }
-                used.Add(p.Name); string m = p.Material.Replace("Palette", "Paint").Replace("Equipment", "Paint"); result.Add(new Part { Name = p.Name, Mesh = mesh, Material = m.StartsWith("Srf") ? Surface(m) : (make ?? Mat)(m), Pivot = p.Pivot });
+                used.Add(p.Name); string m = p.Material.Replace("Palette", "Paint").Replace("Equipment", "Paint"); result.Add(new Part { Name = p.Name, Mesh = mesh, Material = m.StartsWith("Srf") ? LookSetup.Coated(p.Name, Surface(m)) : (make ?? Mat)(m), Pivot = p.Pivot });
             }
             foreach (var o in old) if (!used.Contains(o.Key)) Object.DestroyImmediate(o.Value, true);
             lib.Meshes = result.Select(r => r.Mesh).ToArray(); EditorUtility.SetDirty(lib); return result;

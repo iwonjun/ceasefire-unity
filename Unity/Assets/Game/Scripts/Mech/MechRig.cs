@@ -17,7 +17,9 @@ namespace Ceasefire
         public Transform[] PodMuzzles = Array.Empty<Transform>();
         public Vector3 BarrelAxis;   // 팔을 내렸을 때 총열이 향하는 쪽 (팔 기준)
         public bool IsB2;
-        public GameObject SaberBlade;
+        public GameObject SaberBlade; /// <summary>카야의 B2만: 빔 라이플과, 같은 손에 숨겨 둔 기관단총. 출격할 때 하나만 남긴다</summary>
+        public GameObject Rifle, Smg; public Transform RifleMuzzle, SmgMuzzle;
+        public void Hold(bool live) { if (!Smg || !Rifle) return; Rifle.SetActive(!live); Smg.SetActive(live); Muzzle = live ? SmgMuzzle : RifleMuzzle; }
 
         Dictionary<string, Transform> map;
         public Transform this[string name]

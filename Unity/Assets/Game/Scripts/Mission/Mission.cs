@@ -46,7 +46,7 @@ namespace Ceasefire
         protected void Quiet(Mech body) { Radio = gameObject.AddComponent<Radio>(); hud = Hud.Create(true); hud.Radio = Radio; me = body; }
         protected void View(float yaw) { cam = Camera.main.gameObject.AddComponent<CameraRig>(); cam.Target = me; cam.Yaw = yaw; cam.Snap(); Hook(); Game.Mouse(false); }
         protected void Carry() { carriedTime = baseTime + Time.time - began; carried = Report(); }
-        protected Game.Report Report() => new Game.Report { MaxHeat = maxHeat, Overheats = overheats, Hot = hotShots, Shots = shots, Legs = legs, Weak = weak, Reloads = reloads, B1 = Player && Player.B1 };
+        protected Game.Report Report() => new Game.Report { MaxHeat = maxHeat, Overheats = overheats, Hot = hotShots, Shots = shots, Legs = legs, Weak = weak, Reloads = reloads, B1 = Player && Player.B1, Live = Player && Player.Live, Thrown = Player && Player.Thrown };
         protected void Record() { Game.Last = Report(); Game.Last.Time = baseTime + Time.time - began; Game.Last.HP = me.HP / me.MaxHP; Game.Last.Tries = Game.Tries; Game.Last.Guarded = Ward.All.Select(w => (w.Label, $"{Mathf.RoundToInt(w.Ratio * 100)}%")).ToArray(); Settings.Save.Finish(Game.Mission, Game.Last.Time); Settings.SaveProgress(); }
         /// <summary>이기고 정비고로 돌아간다</summary>
         protected IEnumerator Finish(string radio, string title, string sub = "")
@@ -62,19 +62,34 @@ namespace Ceasefire
             if (Over) yield break; Lost = true; Game.Tries++; Radio.Clear(); Radio.Say(radio, 9); Sound.Music(null, 0); Player.Control = false; Time.timeScale = 0.4f; yield return new WaitForSecondsRealtime(1.4f); Time.timeScale = 1; yield return new WaitForSeconds(2.2f); hud.Hidden = true; Menus.Failed(why, tip);
         }
 
-        /// <summary>싸움터 안의 대화. last면 화면을 다시 밝히지 않는다</summary>
+        /// <summary>짧은 컷이나 직접 버티는 장면이 진행 중이다. 자동 시험이 촘촘히 찍는다</summary>
+        public static bool Filming;
+        /// <summary>싸움터 안의 대화. 까만 화면 없이 들어가고, 끝나면 카메라가 어깨 뒤로 돌아온다. last면 화면을 어둡게 하고 끝낸다(다음 장면을 불러온다)</summary>
         protected IEnumerator Talk(string scene, Func<Dictionary<string, HangarStage.Shot>> set, Func<string, IEnumerator> act = null, bool last = false)
         {
-            float since = Time.time; Talking = true; Player.Control = Player.CanFire = false; hud.Hidden = true; hud.Point(null, ""); hud.Hint(""); Radio.Clear(); Sound.Music(null, 0); yield return FieldTalk.Run(scene, set, act); if (last) { Talking = false; yield break; }
-            me.Bow = false; Player.Refill(); cam.Snap(); hud.Hidden = false; Player.Control = Player.CanFire = true; Talking = false; began += Time.time - since; /* 읽는 시간은 기록에 넣지 않는다 */ StartCoroutine(Game.Shade(0, 0.8f));
+            float since = Time.time; Talking = true; Player.Control = Player.CanFire = false; hud.Off(); hud.Behind(null); hud.Point(null, ""); hud.Hint(""); Radio.Clear(); Sound.Music(null, 0); yield return FieldTalk.Run(scene, set, act, 55, last); if (last) { Talking = false; yield break; }
+            me.Bow = false; Player.Refill(); hud.Hidden = false; Player.Control = Player.CanFire = true; Talking = false; began += Time.time - since; /* 읽는 시간은 기록에 넣지 않는다 */
         }
-        /// <summary>말 없이 잠깐 다른 곳을 비춘다. 그동안 카야는 멈춰 있고 다치지 않으며, 기록에도 넣지 않는다</summary>
-        protected IEnumerator Show(HangarStage.Shot shot, IEnumerator act)
+        /// <summary>말 없이 잠깐 다른 곳을 비춘다. 그동안 카야는 멈춰 있고 다치지 않으며, 기록에도 넣지 않는다. 화면을 어둡게 하지 않고 바로 자르며, 끝나면 어깨 뒤로 돌아온다. 넘기기 단추를 누르고 있으면 빨리 지나간다</summary>
+        protected IEnumerator Show(HangarStage.Shot shot, IEnumerator act, float home = 0.9f)
         {
-            float since = Time.time, taken = me.TakenScale; bool fire = Player.CanFire; Talking = true; Player.Control = Player.CanFire = false; hud.Hidden = true; me.TakenScale = 0; yield return Game.Shade(1, 0.3f); cam.enabled = false; var eye = cam.Cam; eye.fieldOfView = shot.Fov; var run = StartCoroutine(Drift(eye.transform, shot)); StartCoroutine(Game.Shade(0, 0.3f)); yield return act; yield return Game.Shade(1, 0.3f);
-            StopCoroutine(run); cam.enabled = true; cam.Snap(); hud.Hidden = false; me.TakenScale = taken; Player.Control = true; Player.CanFire = fire; Talking = false; began += Time.time - since; StartCoroutine(Game.Shade(0, 0.4f));
+            float since = Time.time, taken = me.TakenScale; bool fire = Player.CanFire; Talking = true; Player.Control = Player.CanFire = false; hud.Off(); me.TakenScale = 0; Filming = true; cam.enabled = false; var eye = cam.Cam; eye.fieldOfView = shot.Fov; Bright.Cut(); var run = StartCoroutine(Drift(eye.transform, shot)); var hurry = StartCoroutine(Hurry()); yield return act; StopCoroutine(hurry); if (Time.timeScale > 2) Time.timeScale = 1; Filming = false;
+            StopCoroutine(run); cam.Return(home); hud.Hidden = false; me.TakenScale = taken; Player.Control = true; Player.CanFire = fire; Talking = false; began += Time.time - since;
         }
-        static IEnumerator Drift(Transform eye, HangarStage.Shot s) { for (float t = 0; ; t += Time.deltaTime) { var from = s.From + s.Drift * (1 - Mathf.Exp(-t * 0.12f)); eye.SetPositionAndRotation(from, Quaternion.LookRotation(s.To - from)); yield return null; } }
+        static IEnumerator Hurry() { while (true) { if (GameInput.FastForward) Time.timeScale = 8; else if (Time.timeScale > 2 && !GameInput.Bot) Time.timeScale = 1; yield return null; } }
+        /// <summary>벽이나 기둥에 가리지 않는 첫 자리를 고른다. 싸우던 곳에서 바로 일어나는 컷은 자리를 미리 정해 둘 수 없다</summary>
+        /// <param name="tries">좋은 자리부터</param> <param name="seen">꼭 보여야 하는 곳</param>
+        protected static HangarStage.Shot Clear(IEnumerable<HangarStage.Shot> tries, params Vector3[] seen)
+        {
+            var best = default(HangarStage.Shot); int least = int.MaxValue; foreach (var s in tries)
+            {
+                int shut = Physics.CheckSphere(s.From, 0.7f, Layers.WorldMask) ? 100 : 0; foreach (var p in seen) { var way = p - s.From; if (Physics.SphereCast(s.From, 0.3f, way, out _, Mathf.Max(0.1f, way.magnitude - 1), Layers.WorldMask)) shut++; } if (shut < least) { least = shut; best = s; } if (least == 0) break;
+            }
+            return best;
+        }
+        /// <summary>컷 안에서 땅이 울린다. 조작 중의 흔들림은 CameraRig.Shake다</summary>
+        protected static float jolt;
+        static IEnumerator Drift(Transform eye, HangarStage.Shot s) { jolt = 0; for (float t = 0; ; t += Time.deltaTime) { jolt = Mathf.MoveTowards(jolt, 0, Time.deltaTime * 1.1f); float j = jolt * jolt, n = Time.time * 24; var from = s.From + s.Drift * (1 - Mathf.Exp(-t * 0.12f)); eye.SetPositionAndRotation(from, Quaternion.LookRotation(s.To - from) * Quaternion.Euler((Mathf.PerlinNoise(n, 1) - 0.5f) * 7 * j * Settings.Shake, (Mathf.PerlinNoise(1, n) - 0.5f) * 5 * j * Settings.Shake, 0)); yield return null; } }
         protected void Hold(Vector3 at, Quaternion look) { me.Warp(at, look); cam.Yaw = look.eulerAngles.y; cam.Pitch = -4; }
         protected static HangarStage.Shot Cut(Transform t, Vector3 from, Vector3 to, float fov, Vector3 drift) => new HangarStage.Shot(t.TransformPoint(from), t.TransformPoint(to), fov, t.TransformDirection(drift));
         /// <summary>소리도 말도 없이 끝난다</summary>
@@ -88,7 +103,7 @@ namespace Ceasefire
         protected string Side(Vector3 at) { var d = at - me.transform.position; float a = Vector3.SignedAngle(Quaternion.Euler(0, cam.Yaw, 0) * Vector3.forward, new Vector3(d.x, 0, d.z), Vector3.up); return Mathf.Abs(a) < 25 ? "정면" : Mathf.Abs(a) > 135 ? "뒤쪽" : a < 0 ? "왼쪽" : "오른쪽"; }
         protected void LastOne(EnemyPilot e)
         {
-            int h = me.Heat.Percent; Radio.Say("last", 2, 4, false, Fill("heat", h.ToString(), "next", Mathf.Min(100, h + Mathf.RoundToInt(Balance.Weapons["BeamRifle"].Heat / Balance.HeatMax * 100)).ToString(), "side", Side(e.transform.position), "meters", Mathf.RoundToInt(Vector3.Distance(e.transform.position, me.transform.position)).ToString()));
+            if (Player.Live) { Radio.Say("lastGun", 2, 4, false, Fill("left", Player.Left > 0 ? $"{Player.Left}발" : "없음", "side", Side(e.transform.position), "meters", Mathf.RoundToInt(Vector3.Distance(e.transform.position, me.transform.position)).ToString())); return; } int h = me.Heat.Percent; Radio.Say("last", 2, 4, false, Fill("heat", h.ToString(), "next", Mathf.Min(100, h + Mathf.RoundToInt(Balance.Weapons["BeamRifle"].Heat / Balance.HeatMax * 100)).ToString(), "side", Side(e.transform.position), "meters", Mathf.RoundToInt(Vector3.Distance(e.transform.position, me.transform.position)).ToString()));
         }
         void Aimed(EnemyPilot e) { if (Fighting) OnAimed(e); }
         protected virtual void OnAimed(EnemyPilot e) => Radio.Say(e.Spec.Kind == "R24" ? "beam" : "cannon", 3, 3, false, Fill("side", Side(e.transform.position)));
@@ -128,15 +143,17 @@ namespace Ceasefire
                 if (d.From == me) hud.Hit(true); if (z == Zone.Legs) { legs++; if (d.From == me) Radio.Say("kneel", 1, 4); } else if ((z == Zone.ArmL || z == Zone.ArmR) && d.From == me && Radio.Said("kneel")) Radio.Say("arm", 1, 3);
             };
         }
+        int spent;
         void Hook()
         {
             EnemyPilot.OnAim += Aimed; EnemyPilot.OnOpen += Opened; EnemyPilot.OnTell += Told; var heat = me.Heat;
             Player.OnShot += (percent, power) =>
             {
-                lastHeat = percent; shots++; maxHeat = Mathf.Max(maxHeat, percent); if (power > 1) hotShots++; if (!Fighting) return;
+                lastHeat = percent; if (!Player.Live) shots++; else { shots += Player.Spent - spent; spent = Player.Spent; } maxHeat = Mathf.Max(maxHeat, percent); if (power > 1) hotShots++; if (!Fighting) return;
                 if (percent >= 50 && percent < 70) Radio.Say("hot", 2, 2.5f, false, Fill("heat", percent.ToString())); if (percent >= 80) Radio.Say("vent", 2, 5);
             };
             heat.OnOverheat += () => { overheats++; if (!Fighting) return; Radio.Say("vent", 2, 5); hud.Hint($"과열 — {GameInput.Key("vent")} 방열판을 열거나 {GameInput.Key("coolant")} 냉각 탱크를 쓴다", 4); };
+            Player.OnThrow += () => hud.Hint($"탄을 다 썼다 — 빈 총을 버린다. 이제 {GameInput.Key("saber")} 세이버로 싸운다", 6);
             Player.OnReload += () => reloads++; Player.OnEmpty += () => { if (Fighting) Radio.Say("empty", 1, 3); };
             heat.OnVentEnd += () => { if (Fighting && heat.Value < 5) Radio.Say("vented", 1, 6, false, Fill("last", lastHeat.ToString())); };
             Player.OnRoll += perfect => { if (!perfect) return; if (Player.Evades == 1) hud.Hint($"잠깐 동안 공격이 세진다 — {GameInput.Key("saber")} 되받아친다", 4); };

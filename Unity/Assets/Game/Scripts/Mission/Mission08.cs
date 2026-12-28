@@ -91,7 +91,7 @@ namespace Ceasefire
             now = Stage.Hold; hud.Point(null, ""); float from = Time.time; Sound.Music("music_sorrow", 0.65f); hud.Big($"{Need:0}초", "명부가 다 들어올 때까지 버틴다", 3); Radio.Say("signal", 3, 20); Player.CanFire = true; bool told = false;
             while (Alive && clock < Need - 0.5f)
             {
-                clock = Time.time - from; if (!off && clock > 3 && !Radio.Busy) { off = true; foreach (var p in pasu) p.Hold = false; Sound.Ui("plug", 0.9f); hud.Big("식별 신호 끔", "총구가 이쪽을 본다", 2.6f); hud.Hint("머리의 둥근 것이나 총 든 팔을 쏜다. 몸통에는 사람이 타고 있다", 8); Radio.Say("rule", 3, 20); }
+                clock = Time.time - from; if (!off && clock > 3 && !Radio.Busy) { off = true; hud.Blink(); foreach (var p in pasu) p.Hold = false; Sound.Ui("plug", 0.9f); hud.Big("식별 신호 끔", "총구가 이쪽을 본다", 2.6f); hud.Hint("머리의 둥근 것이나 총 든 팔을 쏜다. 몸통에는 사람이 타고 있다", 8); Radio.Say("rule", 3, 20); }
                 if (off && pasu.Any(p => p.Bursts > 0)) Radio.Say("beat", 1, 30); foreach (var (t, id) in new[] { (30, "t30"), (60, "t60"), (80, "t80") }) if (clock > t && clock < t + 4) Radio.Say(id, 4, 4);
                 if (clock > 56 && down < 2) Help(); var c = LastOne; bool two = down >= 2; if (!c && two && clock > 40) { c = Out(2, PostC, true); c.Hold = false; if (!told) hud.Hint("북쪽 창고 뒤에서 한 기가 더 나온다", 4); } if (c && two && !told) { told = true; now = Stage.Last; Player.CanFire = false; Radio.Say("down2", 3, 12); hud.Big("쏘지 않는다", "마지막 파수와 행렬 사이에 선다", 3.4f); }
                 bool aimed = pasu.Any(p => p.OnPeople); hud.Goal(now == Stage.Last ? "쏘지 않고 막아선다" : "행렬 앞에서 버틴다", $"명부 확인까지 {Mathf.CeilToInt(Need - clock)}초"); if (c) hud.Point(Guard, "막아설 곳"); if (aimed && off) hud.Hint("총구가 행렬을 겨눈다 — 그 앞을 막아선다", 0.4f); yield return null;

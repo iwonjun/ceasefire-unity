@@ -37,6 +37,8 @@
     "cooled":    { "Say": "", "Text": "냉각 완료", "Group": "heat", "Rank": 20, "Cool": 8, "Stale": 1.5, "Tone": "tone_ok", "Lead": 0, "Rest": 0 },
     "swarmReady": { "Say": "", "Text": "다연장 미사일 장전 완료", "Rank": 21, "Cool": 3, "Stale": 2, "Tone": "tone_ready", "Lead": 0, "Rest": 0 },
     "flareFull": { "Say": "", "Text": "채프 · 플레어 보충 완료", "Group": "flare", "Rank": 18, "Cool": 6, "Stale": 2, "Tone": "tone_ready", "Lead": 0, "Rest": 0 },
+    "gunOut":    { "Say": "Out.", "Text": "탄 소진 — 총 버림", "Rank": 44, "Cool": 3, "Stale": 2, "Tone": "tone_low", "Lead": 0.22, "Rest": 20 },
+    "magLast":   { "Say": "Low.", "Text": "마지막 탄창", "Rank": 36, "Cool": 3, "Stale": 1.5, "Tone": "tone_low", "Lead": 0.22, "Rest": 30 },
     "loaded":    { "Say": "", "Text": "장전 완료", "Rank": 20, "Cool": 3, "Stale": 1.2, "Tone": "tone_ok", "Lead": 0, "Rest": 0 },
     "boot":      { "Say": "", "Text": "전 계통 정상", "Rank": 10, "Cool": 60, "Stale": 6, "Tone": "tone_ok", "Lead": 0, "Rest": 0 }
   }

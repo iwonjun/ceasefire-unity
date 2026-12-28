@@ -11,7 +11,10 @@ namespace Ceasefire
         public Line Current { get; private set; } public string CurrentText { get; private set; } public float Shown { get; private set; }
         public bool Busy => now != null || queue.Count > 0; public readonly List<string> Log = new List<string>();
         public bool Said(string id) => said.Contains(id);
-        public void Mute(string id) => said.Add(id);
+        public void Mute(string id) => said.Add(id); /// <summary>지금 나가는 무전의 묶음 이름</summary>
+        public string On => now?.Id;
+        /// <summary>싸움 소리를 낮추고 들려줄 말: 10번 도라의 고백, 11번에서 나가는 기록</summary>
+        public static bool Heard(string mission, string id, string who) => mission == "10" && id == "dora" || mission == "11" && who == "log";
         public void Forget(params string[] ids) { foreach (var i in ids) said.Remove(i); }
 
         /// <param name="stale">이 시간(초) 안에 내보내지 못하면 버린다. 순간을 놓친 말은 하지 않는다</param>
@@ -23,8 +26,12 @@ namespace Ceasefire
             queue.Add(e); queue.Sort((a, b) => a.Priority != b.Priority ? b.Priority.CompareTo(a.Priority) : a.Born.CompareTo(b.Born)); return true;
         }
         public void Clear() { queue.Clear(); now = null; Current = null; }
+        /// <summary>재밍이 낀 무전. 3월의 회랑에서만 말 뒤에 잡음이 깔린다. 10월(7번)과 스위치를 내린 뒤(13번)에는 없다</summary>
+        static bool Jammed => Game.Mission != "07" && Game.Mission != "13"; AudioSource air;
         void Update()
         {
+            if (Jammed) { if (!air) { air = Sound.Loop("static_loop", transform, 0, true); air.volume = 0; } air.volume = Mathf.MoveTowards(air.volume, Current != null && Shown > 0 ? 0.16f * Settings.Effects : 0, Time.unscaledDeltaTime * 1.6f); }
+            if (now != null && Heard(Game.Mission, now.Id, Current?.Who)) Sound.Lull(0.35f, 0.5f);
             Shown += Time.deltaTime; if (Time.time < until) return;
             if (Current != null) { Current = null; gap = Time.time + 0.18f; }
             if (Time.time < gap) return;

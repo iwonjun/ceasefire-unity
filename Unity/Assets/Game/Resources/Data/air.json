@@ -1,0 +1,17 @@
+{
+  "_": "전장의 공기. Density 바닥 안개(1m마다), Floor 바닥 높이(m), Height 옅어지는 높이(m), Rays 빛줄기, Most 가장 짙을 때 가리는 정도, Far 먼 안개에 곱하는 값, Mirror 젖은 바닥 반사",
+  "Camp_M01":    { "Density": 0.005, "Height": 6, "Rays": 1.2, "Most": 0.45, "Far": 0.8 },
+  "Factory_M02": { "Density": 0.007, "Height": 6, "Rays": 0.7, "Most": 0.60, "Far": 0.8, "Mirror": 0.9 },
+  "Ridge_M03":   { "Density": 0.014, "Height": 7, "Rays": 0.75, "Most": 0.62, "Far": 0.75 },
+  "Ridge_M04":   { "Density": 0.010, "Height": 5, "Rays": 0.6, "Most": 0.50, "Far": 0.85, "Mirror": 1 },
+  "City_M06":    { "Density": 0.009, "Height": 8, "Rays": 0.9, "Most": 0.55, "Far": 0.8 },
+  "City_M07":    { "Density": 0.008, "Height": 5, "Rays": 0.6, "Most": 0.45, "Far": 0.85 },
+  "Factory_M08": { "Density": 0.008, "Height": 5, "Rays": 0.6, "Most": 0.45, "Far": 0.85 },
+  "Plant_M09":   { "Density": 0.012, "Height": 7, "Rays": 0.8, "Most": 0.68, "Far": 0.75, "Mirror": 0.9 },
+  "Camp_M10":    { "Density": 0.012, "Height": 5, "Rays": 0.7, "Most": 0.55, "Far": 0.85, "Mirror": 1 },
+  "Ridge_M11":   { "Density": 0.010, "Height": 5, "Rays": 0.6, "Most": 0.50, "Far": 0.85 },
+  "Plant_M12":   { "Density": 0.008, "Height": 5, "Rays": 0.6, "Most": 0.45, "Far": 0.85 },
+  "City_End":    { "Density": 0.007, "Height": 5, "Rays": 0.5, "Most": 0.40, "Far": 0.9 },
+  "Camp_Base":   { "Density": 0.010, "Height": 5, "Rays": 0.6, "Most": 0.50, "Far": 0.85 },
+  "Camp07":      { "Density": 0.009, "Height": 5, "Rays": 0.6, "Most": 0.48, "Far": 0.85, "Mirror": 1 }
+}

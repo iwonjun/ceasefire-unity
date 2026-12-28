@@ -35,7 +35,7 @@
   {"who": "yuri", "cam": "back", "text": "… 숨은 것이 아닐 겁니다. 부르는 겁니다."}
  ],
  "sortie": [
-  {"cam": "still:river", "place": "발전소 P-6 앞 — 새벽", "text": "새벽. 안개가 강에서 올라온다. 발전소의 불빛이 물속에 있는 것처럼 번진다. 지휘 트럭이 멈춘다."},
+  {"cam": "still:river", "place": "발전소 P-6 앞 — 새벽", "do": "hold", "wait": 3.6},
   {"who": "nina", "mood": "soft", "text": "저기요. 저 강가 사택, 세 번째 줄 왼쪽에서 둘째 창문. 저기가 우리 집이었어요."},
   {"who": "kaya", "text": "불 켜져 있네요."},
   {"who": "nina", "text": "엄마가 새벽 근무 나가시나 봐요. 볼렌 쪽 터빈 기술자거든요. 열한 살 때 버스 타고 나온 뒤로 못 봤어요. … 편지는 일 년에 두 번 와요. 요새는 허리가 아프대요."},
@@ -62,11 +62,11 @@
  ],
  "voice": [
   {"who": "yuri", "cam": "blade", "text": "편대장님. 바스입니다. 살아 있습니다."},
-  {"text": "R-9의 칼이 B2의 목 앞에서 멎는다. 칼끝에서 물이 떨어진다."},
+  {"cam": "blade", "do": "hold", "wait": 3},
   {"who": "vilma", "cam": "rival", "text": "… 착륙할 때 왼발부터 딛는 버릇은 고쳤나."},
   {"who": "yuri", "cam": "truck", "text": "아직입니다."},
   {"who": "vilma", "cam": "rival", "text": "그럼 바스가 맞군."},
-  {"cam": "blade", "text": "칼이 접힌다. B2도 총을 내린다."},
+  {"cam": "blade", "do": "fold"},
   {"who": "vilma", "cam": "rival", "text": "CAMP 07을 태우라는 명령이 나갔다는 것은 들었다. 기체 때문인 줄 알았다. 네가 거기 있다는 말은 없었다. … 통지는 병기총국이 먼저 뜯었겠지. 우리 쪽에는 실종이라고만 왔다."},
   {"who": "yuri", "mood": "soft", "cam": "truck", "text": "… 그분들도 다 살아 있습니다. 태우러 왔던 사람들 말입니다."},
   {"who": "vilma", "cam": "rival", "text": "07소대가?"},
@@ -76,7 +76,7 @@
   {"who": "vilma", "cam": "rival", "text": "반년 가까이 돌려주지 않았다. 잃어버렸다고 했다. 07소대, 이 소위에게 기록을 다시 읽혀 다오. 나는 시험이 취소됐다고 들었다. 그 말을 믿은 것까지가 내 잘못이다."},
   {"who": "yuri", "cam": "truck", "text": "편대장님 잘못이 아닙니다."},
   {"who": "vilma", "cam": "rival", "text": "그건 읽고 나서 말해라, 바스."},
-  {"cam": "blade", "text": "R-9가 안개 속으로 걸어 나간다. 뛰지 않는다."},
+  {"cam": "arena", "do": "leave"},
   {"who": "kaya", "cam": "kaya", "text": "유리, 왼쪽 방열판 봐 줘. 돌아가자."},
   {"who": "yuri", "mood": "soft", "cam": "truck", "text": "… 확인했습니다. 돌아가십시오, 카야."}
  ],

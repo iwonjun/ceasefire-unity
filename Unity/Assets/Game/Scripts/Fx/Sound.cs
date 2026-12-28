@@ -9,7 +9,7 @@ namespace Ceasefire
         static Sound it;
         static readonly Dictionary<string, float> last = new Dictionary<string, float>();
         readonly List<AudioSource> pool = new List<AudioSource>(); int next;
-        AudioSource ui, music, past, ambience, voice, rwr; float duckUntil, duck = 1; float musicTarget, ambienceTarget; string musicName; float level;
+        AudioSource ui, music, past, ambience, voice, rwr; float duckUntil, duck = 1; float musicTarget, ambienceTarget; string musicName; float level; readonly float[] loud = new float[28]; float lullUntil, fightTo = 1, songTo = 1, fight = 1, song = 1;
 
         static Sound I
         {
@@ -34,7 +34,7 @@ namespace Ceasefire
             if (last.TryGetValue(name, out var t) && Time.unscaledTime - t < 0.03f) return;
             last[name] = Time.unscaledTime;
             var s = I.pool[I.next = (I.next + 1) % I.pool.Count];
-            s.transform.position = at; s.clip = clip; s.volume = volume * Settings.Effects; s.pitch = pitch > 0 ? pitch : Random.Range(0.94f, 1.06f); s.Play();
+            s.transform.position = at; s.clip = clip; it.loud[it.next] = volume * Settings.Effects; s.volume = it.loud[it.next] * it.fight; s.pitch = pitch > 0 ? pitch : Random.Range(0.94f, 1.06f); s.Play();
         }
         public static void Ui(string name, float volume = 1) { var c = GameAssets.Clip(name); if (c) I.ui.PlayOneShot(c, volume * Settings.Effects); }
         /// <summary>기체의 경보음. side는 위협이 있는 쪽(-1 왼쪽, 1 오른쪽)</summary>
@@ -44,6 +44,8 @@ namespace Ceasefire
         {
             var c = GameAssets.Clip(name); if (!c) return; var v = I.voice; v.Stop(); v.clip = c; v.pitch = pitch; v.volume = Settings.Effects; v.PlayDelayed(delay); it.duckUntil = Time.unscaledTime + delay + c.length / pitch;
         }
+        /// <summary>꼭 들어야 할 말이나 소리가 나는 동안 싸움 소리와 음악을 멀리 보낸다. 매 프레임 부르고, 부르지 않으면 저절로 돌아온다. 경보음, 무전, 이어지는 소리는 그대로다</summary>
+        public static void Lull(float fight, float song) { var s = I; s.fightTo = fight; s.songTo = song; s.lullUntil = Time.unscaledTime + 0.4f; }
         public static void Hush() { if (!it) return; it.voice.Stop(); it.duckUntil = 0; }
         public static AudioSource Loop(string name, Transform parent, float volume, bool flat = false)
         {
@@ -66,7 +68,7 @@ namespace Ceasefire
         }
         void Update()
         {
-            duck = Mathf.MoveTowards(duck, Time.unscaledTime < duckUntil ? 0.5f : 1, Time.unscaledDeltaTime * 4); level = Mathf.MoveTowards(level, musicTarget * Settings.Music, Time.unscaledDeltaTime * 0.35f); music.volume = level * duck; if (past.isPlaying) { past.volume = Mathf.MoveTowards(past.volume, 0, Time.unscaledDeltaTime * 0.3f); if (past.volume <= 0) past.Stop(); }
+            duck = Mathf.MoveTowards(duck, Time.unscaledTime < duckUntil ? 0.5f : 1, Time.unscaledDeltaTime * 4); level = Mathf.MoveTowards(level, musicTarget * Settings.Music, Time.unscaledDeltaTime * 0.35f); bool low = Time.unscaledTime < lullUntil; float was = fight; fight = Mathf.MoveTowards(fight, low ? fightTo : 1, Time.unscaledDeltaTime * 0.9f); song = Mathf.MoveTowards(song, low ? songTo : 1, Time.unscaledDeltaTime * 0.7f); if (fight != was) for (int i = 0; i < pool.Count; i++) if (pool[i].isPlaying) pool[i].volume = loud[i] * fight; music.volume = level * duck * song; if (past.isPlaying) { past.volume = Mathf.MoveTowards(past.volume, 0, Time.unscaledDeltaTime * 0.3f); if (past.volume <= 0) past.Stop(); }
             ambience.volume = Mathf.MoveTowards(ambience.volume, ambienceTarget * Settings.Effects, Time.unscaledDeltaTime * 0.6f);
         }
     }

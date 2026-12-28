@@ -24,7 +24,7 @@ namespace Ceasefire
         {
             I = this; pilot = GetComponent<PlayerPilot>(); me = pilot.Mech; calls = new Callouts(Length); missiles = Sound.Loop("tone_missile", transform, 0, true); lastEN = 1; lastRounds = pilot.Rounds; bootAt = Time.time + 2.5f;
             me.Heat.OnOverheat += () => Say("overheat"); me.Heat.OnVentEnd += () => { if (me.Heat.Value < 5) Say("cooled"); };
-            pilot.OnEmpty += () => Say("ammoOut"); me.OnBreak += (z, d) => { if (z != Zone.Core) Say(z == Zone.Legs ? "legs" : z == Zone.ArmL ? "armL" : z == Zone.ArmR ? "armR" : "head"); };
+            pilot.OnEmpty += () => Say("ammoOut"); pilot.OnThrow += () => Say("gunOut"); me.OnBreak += (z, d) => { if (z != Zone.Core) Say(z == Zone.Legs ? "legs" : z == Zone.ArmL ? "armL" : z == Zone.ArmR ? "armR" : "head"); };
             // 기본 무장: 기만체가 줄고, 유도탄을 끌어가고, 미사일이 다시 채워진 것을 알린다
             pilot.OnFlare += left => { if (left <= 1) Say(left == 1 ? "flareLow" : "flareOut"); }; pilot.OnNoFlare += () => Say("flareOut"); pilot.OnFlareFill += () => { if (pilot.Flares == pilot.FlareMax) Say("flareFull"); }; pilot.OnDecoy += n => { markUntil = 0; missiles.volume = 0; calls.Drop("launch"); Say("decoy"); }; pilot.OnSwarmReady += () => Say("swarmReady");
             me.OnStop += d => { calls.Clear(); if (!Mission.I || !Mission.I.Over) Say("stop"); };
@@ -76,6 +76,7 @@ namespace Ceasefire
             if (en <= 0.001f && lastEN > 0.001f) Say("enOut"); else if (en < LowEN && lastEN >= LowEN) Say("enLow");
             if (hp < 0.3f && lastHP >= 0.3f) Say("hullLow"); else if (hp < 0.5f && lastHP >= 0.5f) Say("hullHalf");
             if (pilot.B1) { if (pilot.Rounds == 3 && lastRounds > 3) Say("ammoLow"); if (pilot.Rounds == pilot.Mag && lastRounds == 0) Say("loaded"); }
+            else if (pilot.Live && pilot.Rounds > lastRounds) Say(pilot.Reserve == 0 ? "magLast" : "loaded");
             if (me.LostLimbs > 0 || hp < 0.7f) worn = true; else if (worn && me.LostLimbs == 0 && hp > 0.999f) { worn = false; if (pilot.InRepair) Say("repaired"); }
         }
         // 지켜야 하는 것: 절반과 4분의 1 아래로 떨어질 때 한 번씩

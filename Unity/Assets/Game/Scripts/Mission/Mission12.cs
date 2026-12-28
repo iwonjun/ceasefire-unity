@@ -22,7 +22,7 @@ namespace Ceasefire
         {
             get
             {
-                if (now == Stage.Prep) { foreach (var s in marks.All("approach")) if (s.At.z < me.transform.position.z - 3) return s.At; return new Vector3(-13, 0, -98); }
+                if (now == Stage.Prep) { foreach (var s in marks.All("approach")) if (s.At.z < me.transform.position.z - 7) return s.At; return new Vector3(-13, 0, -98); }
                 return now == Stage.Fall ? me.transform.position - LeanTo * 20 : now == Stage.Gate ? new Vector3(-16, 0, -112) : (Vector3?)null;
             }
         }
@@ -93,16 +93,31 @@ namespace Ceasefire
         /// <summary>팔이 배관 쪽으로 넘어온다. B2의 어깨로 받아 앞으로 밀면 담 밑으로 넘어간다</summary>
         IEnumerator Falling()
         {
-            now = Stage.Fall; Player.CanFire = Player.Control = false; Radio.Clear(); Sound.Music(null, 0); boss.Kneel(); hud.Goal("", ""); hud.Point(null, ""); foreach (var p in Pipes) p.Scale = 0; Radio.Say("core2", 5, 30); yield return null; while (Radio.Busy) yield return null; Sound.At("part_break", boss.Arm[0].position, 1, 0.6f); yield return Game.Shade(1, 0.35f);
-            boss.enabled = true; boss.transform.SetPositionAndRotation(Knelt, Quaternion.identity); boss.Kneel(true); boss.Pose(1, true); var arm = boss.Shed(ArmAt); arm.rotation = ArmTurn(24); Hold(ArmAt + LeanTo * Under, Quaternion.LookRotation(-LeanTo)); cam.Snap(); me.Heat.Reset(); Radio.Say("armFall", 5, 60); yield return Game.Shade(0, 0.35f); CameraRig.Shake(ArmAt, 0.8f, 60); Sound.At("fall", ArmAt, 1, 0.7f);
-            hud.Goal("팔을 밀어낸다", "배관 바깥으로"); var strain = Sound.Loop("servo_loop", me.transform, 0.8f, true); strain.pitch = 0.55f; float lean = 0.12f, spark = 0; push = 0; var stand = me.transform.position; var turn = Quaternion.LookRotation(-LeanTo);
+            now = Stage.Fall; Player.CanFire = Player.Control = false; Radio.Clear(); Sound.Music(null, 0); boss.Kneel(); hud.Goal("", ""); hud.Point(null, ""); foreach (var p in Pipes) p.Scale = 0; Radio.Say("core2", 5, 30); yield return null; while (Radio.Busy) yield return null; hud.Quiet = true; yield return Show(new HangarStage.Shot(new Vector3(21, 2.4f, -140.5f), new Vector3(13, 5.4f, -156), 62, new Vector3(-1.6f, 0, -1.4f)), Catch(), 1.2f); Player.CanFire = Player.Control = false; var arm = fallen; Radio.Say("armFall", 5, 60);
+            hud.Goal("배관 바깥으로 밀어낸다"); var strain = Sound.Loop("servo_loop", me.transform, 0.8f, true); strain.pitch = 0.55f; float lean = 0.12f, spark = 0; push = 0; var stand = me.transform.position; var turn = Quaternion.LookRotation(-LeanTo);
             while (Alive && push < 1)
             {
                 float dt = Time.deltaTime; bool on = GameInput.Now.Move.y > 0.3f; push += dt * (on ? 1 / 7f : -1 / 11f); if (push < -0.55f) { yield return Drop(arm, 24 + 20 * 0.55f, 74, 0.5f); foreach (var p in Pipes) p.Scale = 1; yield return Lose("failPipe", "배관 위로 떨어졌다", $"{GameInput.Key("move")}의 앞쪽을 계속 눌러 팔을 밀어내십시오."); yield break; }
-                float shake = Mathf.Sin(Time.time * 31) * 0.35f + Mathf.Sin(Time.time * 13) * 0.4f; arm.rotation = ArmTurn((push < 0 ? 24 - 20 * push : Mathf.Lerp(24, -9, push)) + shake * (on ? 1 : 0.4f)); me.Warp(stand - LeanTo * (Mathf.Max(0, push) * 1.9f + shake * 0.02f), turn); me.Heat.Force(Mathf.Lerp(0.42f, 1, push)); me.AimPoint = ArmAt + Vector3.up * 6; strain.volume = (on ? 0.9f : 0.35f) * Settings.Effects; strain.pitch = 0.5f + 0.35f * Mathf.Max(0, push); lean = Mathf.MoveTowards(lean, on ? 0.3f : 0.12f, dt);
-                CameraRig.Shake(me.transform.position, lean * 0.1f, 30); if ((spark -= dt) < 0) { spark = on ? 0.09f : 0.3f; var hit = me.Center + Vector3.up * 1.3f - LeanTo * 0.9f; Fx.Impact(hit, LeanTo, Fx.Style.Bullet); Fx.Steam(me.Center + LeanTo, LeanTo + Vector3.up * 0.4f, 1); } hud.Hint($"{GameInput.Key("move")} — 앞으로 민다", 0.3f); hud.GoalSub($"열 {me.Heat.Percent}%"); yield return null;
+                float shake = Mathf.Sin(Time.time * 31) * 0.35f + Mathf.Sin(Time.time * 13) * 0.4f; arm.rotation = ArmTurn((push < 0 ? 24 - 20 * push : Mathf.Lerp(24, -9, push)) + shake * (on ? 1 : 0.4f)); me.Warp(stand - LeanTo * (Mathf.Max(0, push) * 1.9f + shake * 0.02f), turn); me.Heat.Force(Mathf.Lerp(0.42f, 1, push)); me.AimPoint = ArmAt + Vector3.up * 6; if (me.Pose.Playing != "Brace") me.Pose.Play("Brace", 1, null, 1, 0.5f); me.Pose.Bear(push < 0 ? 0.6f - push : 0.6f); strain.volume = (on ? 0.9f : 0.35f) * Settings.Effects; strain.pitch = 0.5f + 0.35f * Mathf.Max(0, push); lean = Mathf.MoveTowards(lean, on ? 0.3f : 0.12f, dt);
+                CameraRig.Shake(me.transform.position, lean * 0.1f, 30); if ((spark -= dt) < 0) { spark = on ? 0.09f : 0.3f; var hit = me.Center + Vector3.up * 1.3f - LeanTo * 0.9f; Fx.Impact(hit, LeanTo, Fx.Style.Bullet); Fx.Steam(me.Center + LeanTo, LeanTo + Vector3.up * 0.4f, 1); } if (!on || push < 0.12f) hud.Hint($"{GameInput.Key("move")} — 앞으로 민다", 0.3f); hud.GoalSub($"열 {me.Heat.Percent}%"); yield return null;
             }
-            if (!Alive) yield break; Won = true; Destroy(strain.gameObject); hud.Goal("", ""); hud.Hint(""); yield return Drop(arm, -9, -84, 1.1f); while (Radio.Busy) yield return null; me.Heat.Force(1); me.Bow = true; Fx.Shutdown(me); Sound.At("mech_stop", me.Center, 1); yield return new WaitForSeconds(0.6f); Radio.Say("armDone", 5, 30); yield return null; while (Radio.Busy) yield return null; yield return new WaitForSeconds(1);
+            if (!Alive) yield break; Won = true; Destroy(strain.gameObject); hud.Goal("", ""); hud.Hint(""); cam.Close = 0; me.Pose.Cut(0.5f); yield return Drop(arm, -9, -84, 1.1f); while (Radio.Busy) yield return null; me.Heat.Force(1); me.Bow = true; Fx.Shutdown(me); Sound.At("mech_stop", me.Center, 1); yield return new WaitForSeconds(0.6f); Radio.Say("armDone", 5, 30); yield return null; while (Radio.Busy) yield return null; yield return new WaitForSeconds(1);
+        }
+        Transform fallen;
+        /// <summary>무릎 꿇은 R-7의 어깨에서 팔이 떨어져 팔꿈치로 서고, 배관 쪽으로 기우는 것을 카야가 뛰어들어 받는다. 까만 화면으로 가리지 않는다</summary>
+        IEnumerator Catch()
+        {
+            var end = ArmAt + LeanTo * Under; var from = end + new Vector3(15, 0, 1); var way = (end - from).normalized; var face = Quaternion.LookRotation(way); var push_ = Quaternion.LookRotation(-LeanTo); boss.enabled = true; boss.transform.SetPositionAndRotation(Knelt, Quaternion.identity); boss.Kneel(true); boss.Pose(1, true); me.Warp(from, face); me.Heat.Reset(); me.AimPoint = ArmAt + Vector3.up * 6; me.Poised();
+            yield return new WaitForSeconds(0.6f); var joint = boss.Arm[0]; Vector3 was = joint.position; var turn = joint.rotation; Fx.Explosion(was, 1.4f); Sound.At("part_break", was, 1, 0.5f); Sound.At("explosion", was, 0.7f, 0.8f); jolt = 0.6f; var arm = fallen = boss.Shed(ArmAt); var r0 = turn * Quaternion.Inverse(joint.localRotation); var p0 = was - r0 * joint.localPosition;
+            for (float t = 0; t < 1; t += Time.deltaTime / 0.75f) { arm.SetPositionAndRotation(new Vector3(Mathf.Lerp(p0.x, ArmAt.x, t), Mathf.Lerp(p0.y, ArmAt.y, t * t), Mathf.Lerp(p0.z, ArmAt.z, t)), Quaternion.Slerp(r0, ArmTurn(-7), Mathf.SmoothStep(0, 1, t))); yield return null; }
+            arm.SetPositionAndRotation(ArmAt, ArmTurn(-7)); Fx.Slam(ArmAt, 2.6f); Sound.At("fall", ArmAt, 1, 0.6f); jolt = 1; for (int i = 0; i < 8; i++) Fx.Dust(ArmAt + UnityEngine.Random.insideUnitSphere * 3, 3); const float time = 1.7f; bool gone = false, held = false, laid = false; // 팔꿈치로 선 채 멈칫하다가 배관 쪽으로 기운다
+            for (float t = 0; t < time; t += Time.deltaTime)
+            {
+                arm.rotation = ArmTurn(Mathf.Lerp(-7, 24, Mathf.Pow(t / time, 2.6f))); float k = Mathf.InverseLerp(0.3f, time - 0.08f, t); if (k > 0 && !gone) { gone = true; Sound.At("dash", from, 1, 0.9f); Fx.Slam(from, 0.8f); } if (t > time - 0.24f && !held) { held = true; me.Pose.Play("Brace"); } if (!laid && k > 0.3f) { laid = true; LaidGun.Drop(me, end - way * 6 + Vector3.Cross(Vector3.up, way) * 1.8f, way); } // 두 손을 쓰려고 총을 놓는다
+                me.Drive(Vector3.Lerp(from, end, Mathf.SmoothStep(0, 1, k)), Quaternion.Slerp(face, push_, k * k), way * (6 * k * (1 - k) * Vector3.Distance(from, end) / (time - 0.38f)), k > 0.02f && k < 0.82f); yield return null;
+            }
+            me.Drive(end, push_, null); arm.rotation = ArmTurn(24); HitStop.Do(0.13f); jolt = 1; Sound.At("ram_hit", end, 1, 0.55f); Sound.At("fall", end, 0.8f, 0.8f); Fx.Slam(end, 1.6f); var hand = me.Center + Vector3.up * 2 - LeanTo * 0.9f; for (int i = 0; i < 5; i++) Fx.Impact(hand + UnityEngine.Random.insideUnitSphere * 0.6f, LeanTo, Fx.Style.Bullet);
+            for (float t = 0; t < 1.3f; t += Time.deltaTime) { arm.rotation = ArmTurn(24 + 3.5f * Mathf.Exp(-4.5f * t) * Mathf.Cos(14 * t)); me.Warp(end + LeanTo * (0.35f * (1 - Mathf.Exp(-7 * t))), push_); yield return null; } cam.Yaw = push_.eulerAngles.y; cam.Pitch = -4; cam.Close = 1;
         }
         IEnumerator Drop(Transform arm, float from, float to, float time)
         {
@@ -111,16 +126,28 @@ namespace Ceasefire
 
         // ------------------------------------------------------------ 스위치
         public static Dictionary<string, HangarStage.Shot> Shots12() => new Dictionary<string, HangarStage.Shot> { ["yard"] = new HangarStage.Shot(new Vector3(31, 12.5f, -90.5f), new Vector3(-9, 5.5f, -150), 64, new Vector3(-1.4f, 0.3f, -0.8f)) };
+        /// <summary>남문 기둥의 등. 무대에 붙박이로 놓인 등이라 골라서 끈다</summary>
+        void GateOff()
+        {
+            var at = new Vector3(0, 6, -166); var ours = boss ? boss.transform : null; foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type != LightType.Directional && Flat(l.transform.position - at) < 26 && !(ours && l.transform.IsChildOf(ours)) && !l.transform.IsChildOf(me.transform)) l.enabled = false; var none = new MaterialPropertyBlock(); none.SetColor("_EmissionColor", Color.black);
+            foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)) { if (Flat(r.bounds.center - at) > 26 || r.bounds.size.x > 12 || ours && r.transform.IsChildOf(ours) || r.transform.IsChildOf(me.transform)) continue; var m = r.sharedMaterials; for (int i = 0; i < m.Length; i++) if (m[i] && m[i].HasProperty("_EmissionColor") && m[i].GetColor("_EmissionColor").maxColorComponent > 0.05f) r.SetPropertyBlock(none, i); }
+        }
         IEnumerator Act(string id)
         {
             var view = FindFirstObjectByType<DialogueView>(); string key = GameInput.Key("next");
-            if (id == "dark") { yield return new WaitForSeconds(0.8f); LampRow.I.Run("grid", false, 0.42f, i => Sound.Ui("relay", Mathf.Lerp(0.65f, 0.2f, i / 9f))); yield return new WaitForSeconds(2.2f); yield break; }
+            if (id == "dark") { yield return new WaitForSeconds(0.8f); GateOff(); Sound.Ui("relay", 0.7f); yield return new WaitForSeconds(0.42f); int n = LampRow.I.Steps("grid"); float gap = 0.42f; for (int i = 0; i < n; i++) { if (!System.Array.Exists(LampRow.I.Lamps, l => l.Group == "grid" && l.Order == i)) continue; if (i == n - 1) yield return new WaitForSeconds(1.3f); LampRow.I.Step("grid", i, false); Sound.Ui("relay", Mathf.Lerp(0.65f, 0.2f, i / 9f)); yield return new WaitForSeconds(gap); gap = Mathf.Min(1, gap * 1.1f); } yield return new WaitForSeconds(1.6f); yield break; } // 남문에서 탑 쪽으로, 갈수록 느리게. 마지막 등 앞에서 한 번 멈칫한다
             if (id == "wait") // 표시는 떠 있지만 아직 내리면 안 된다
             {
                 float since = Time.unscaledTime; bool said = false; view.Prompt(null, "", $"{key} — 스위치"); while (Time.unscaledTime - since < (said ? 6.5f : 5)) { if (GameInput.Next && !said) { said = true; since = Time.unscaledTime; Sound.Ui("cable", 0.25f); view.Prompt("kaya", "… 아니. 아직. 아직이야.", ""); } yield return null; } view.Prompt(null, "", ""); yield break;
             }
-            // 내리는 동안에는 아무 말도 없다
-            view.Picture("lever_0"); view.Prompt(null, "", $"{key} — 스위치를 내린다"); while (!GameInput.Next) yield return null; view.Prompt(null, "", ""); Sound.Ambience(null, 0); Sound.Ui("cable", 0.5f); for (int i = 1; i <= 8; i++) { yield return new WaitForSecondsRealtime(Mathf.Lerp(0.24f, 0.07f, i / 8f)); view.Picture("lever_" + i); } Sound.Ui("plug", 1); yield return new WaitForSecondsRealtime(1.6f);
+            // 내리는 동안에는 아무 말도 없다. 누르고 있는 만큼 내려오고, 놓으면 그 자리에 멈춘다
+            const int last = 32; const float whole = 3.2f; view.Reel("lever", 0, last); view.Prompt(null, "", $"{key} 누르고 있기 — 스위치를 내린다"); float down = 0, still = 0; int click = 0; bool held = false; var creak = Sound.Loop("servo_loop", view.transform, 0.32f, true); creak.pitch = 0.34f; float full = creak.volume; creak.volume = 0;
+            while (down < 1)
+            {
+                bool on = GameInput.Grip; if (on && !held) { Sound.Ambience(null, 0); Sound.Ui("cable", 0.4f); view.Prompt(null, "", ""); } held = on; still = on ? 0 : still + Time.unscaledDeltaTime; if (still > 1.6f && down > 0) view.Prompt(null, "", $"{key} 누르고 있기"); if (on) down += Time.unscaledDeltaTime / whole * Mathf.Lerp(0.8f, 1.5f, down * down); // 무거워서 처음에는 더디고, 반을 넘으면 제 무게로 내려온다
+                creak.volume = Mathf.MoveTowards(creak.volume, on ? full : 0, 3 * Time.unscaledDeltaTime); creak.pitch = 0.34f + 0.1f * down; if (down > (click + 1) * 0.24f) { click++; Sound.Ui("step_3", 0.12f); } view.Reel("lever", Mathf.Min(1, down) * last, last); yield return null;
+            }
+            Destroy(creak.gameObject); Sound.Ui("plug", 1); view.Prompt(null, "", ""); yield return new WaitForSecondsRealtime(0.12f); view.Picture("lever_32"); view.Ready("lever_off"); Sound.Ui("relay", 0.7f); yield return view.Turn(-1, 0.1f); yield return new WaitForSecondsRealtime(1.9f);
         }
         IEnumerator Win() { now = Stage.Order; Won = true; Record(); Game.Last.Guarded = new[] { ("온수 배관", $"{Mathf.RoundToInt(Pipes.Min(p => p.Ratio) * 100)}%"), ("조종실", "여섯 명 모두 무사") }; yield return Talk("order", Shots12, Act, true); now = Stage.Done; Game.Hangar(Game.HangarPart.After, Story.Now.Back); }
     }

@@ -14,12 +14,13 @@ namespace Ceasefire
         public Transform Rig; // 장면을 만들 때 놓아 둔 트럭
         /// <summary>정문이 반만 열린 정도와 트럭이 지나갈 수 있는 정도(m)</summary>
         public const float Half = 8.5f, Wide = 17.5f, GateX = -10.1f;
+        static readonly Vector3 HomeAt = new Vector3(0, 13.4f, 137); const float HomeLight = 300;
         public static readonly Vector3[] Road = { new Vector3(-5.4f, 0, -33), new Vector3(-5.4f, 0, -24), new Vector3(-5.2f, 0, -10), new Vector3(-4, 0, 6), new Vector3(-6.6f, 0, 26), new Vector3(-9.5f, 0, 42), new Vector3(-15.6f, 0, 54), new Vector3(-15.7f, 0, 67), new Vector3(-11, 0, 79), new Vector3(-4.6f, 0, 89), new Vector3(-1.6f, 0, 102), new Vector3(0, 0, 114), new Vector3(0, 0, 130), new Vector3(0, 0, 146), new Vector3(0, 0, 178) };
         enum Stage { Prep, Ally, Roll, Inspect, Gate, Chase, Road_, Clear }
         Stage now; Truck truck; Transform shutter, gate; Vector3 ammo; float open = Half; readonly List<EnemyPilot> foes = new List<EnemyPilot>();
         public override string StageName => now.ToString(); protected override bool Fighting => now == Stage.Ally || now == Stage.Inspect || now == Stage.Chase; protected override string MechTip => "냉각 탱크는 한 번뿐입니다. 열이 80%를 넘으면 벽 뒤에서 방열판을 여십시오. 붉은 선이 보이면 옆으로 대시하십시오.";
         Vector3 Edge => new Vector3(GateX + open, 0, 133.2f);
-        public override Vector3? Errand => now == Stage.Gate ? (me.transform.position.z < 131.5f || me.transform.position.x > Edge.x + 1 ? new Vector3(Edge.x - 2.8f, 0, 139) : Mathf.Abs(me.transform.position.z - Edge.z) > 2 ? Edge + new Vector3(-2, 0, -3) : Edge + Vector3.right * 6) : now == Stage.Prep ? new Vector3(3, 0, 2) : Beside;
+        public override Vector3? Errand => now == Stage.Gate ? (me.transform.position.z < 131.5f || me.transform.position.x > Edge.x + 2 ? new Vector3(Edge.x - 2.8f, 0, 139) : Mathf.Abs(me.transform.position.z - Edge.z) > 2 ? Edge + new Vector3(-2, 0, -3) : me.transform.position + Vector3.right * 5) : now == Stage.Prep ? new Vector3(3, 0, 2) : Beside;
         Vector3 Beside { get { var p = truck.Track.Point(Mathf.Min(truck.At + 14, truck.Track.Length)); var d = truck.Track.Point(Mathf.Min(truck.At + 16, truck.Track.Length)) - p; d.y = 0; d = d.sqrMagnitude > 0.01f ? d.normalized : Vector3.forward; return p + new Vector3(d.z, 0, -d.x) * 5.5f; } }
         public override bool Urgent => now == Stage.Gate; public override string Note => $"트럭 {truck.At:0}/{truck.Stop:0} {truck.transform.position:0} 정문 {open:0.0}{(truck.InWay ? " 막힘 " + truck.InWay.Label : "")}";
 
@@ -66,7 +67,7 @@ namespace Ceasefire
             now = Stage.Gate; Sound.Music("music_tension", 0.45f); Ride(new Vector3(0, 0, 120)); Radio.Say("gate", 2, 20); hud.Goal("정문을 어깨로 민다", "문 옆에 붙어 동쪽으로 걷는다"); hud.Hint("열린 틈에 서서 문 쪽으로 계속 걸으면 문이 밀린다", 8); AudioSource groan = Sound.Loop("skid_loop", gate, 0, false);
             while (Alive && open < Wide)
             {
-                hud.Point(Edge + Vector3.up * 2, "정문"); var d = me.transform.position - Edge; bool on = d.x > -3.4f && d.x < 1 && Mathf.Abs(d.z) < 3 && me.Wish.x > 0.35f && !me.Kneeling; if (on) { float step = (me.Boosting ? 2.3f : 1.5f) * Time.deltaTime; open += step; gate.position += Vector3.right * step; CameraRig.Shake(gate.position, 0.05f, 30); if (Random.value < Time.deltaTime * 14) Fx.Impact(new Vector3(Random.Range(Edge.x, Edge.x + 6), 0.1f, 132.7f), Vector3.back, Fx.Style.Bullet); } groan.volume = Mathf.MoveTowards(groan.volume, on ? 0.7f * Settings.Effects : 0, Time.deltaTime * 3); hud.GoalSub($"문 옆에 붙어 동쪽으로 걷는다 · {Mathf.RoundToInt(Mathf.InverseLerp(Half, Wide, open) * 100)}%"); yield return null;
+                hud.Point(Edge + Vector3.up * 2, "정문"); var d = me.transform.position - Edge; bool on = d.x > -3.4f && d.x < 2 && Mathf.Abs(d.z) < 3 && me.Wish.x > 0.35f && !me.Kneeling; if (on) { float step = (me.Boosting ? 2.3f : 1.5f) * Time.deltaTime; open += step; gate.position += Vector3.right * step; CameraRig.Shake(gate.position, 0.05f, 30); if (Random.value < Time.deltaTime * 14) Fx.Impact(new Vector3(Random.Range(Edge.x, Edge.x + 6), 0.1f, 132.7f), Vector3.back, Fx.Style.Bullet); } groan.volume = Mathf.MoveTowards(groan.volume, on ? 0.7f * Settings.Effects : 0, Time.deltaTime * 3); hud.GoalSub($"문 옆에 붙어 동쪽으로 걷는다 · {Mathf.RoundToInt(Mathf.InverseLerp(Half, Wide, open) * 100)}%"); yield return null;
             }
             Destroy(groan.gameObject); hud.Point(null, ""); Sound.At("mech_stop", Edge, 0.8f, 0.8f);
         }
@@ -79,6 +80,15 @@ namespace Ceasefire
         {
             now = Stage.Road_; truck.Cruise = 1.9f; Ride(Road[Road.Length - 1]); Radio.Say("keller", 3, 30); hud.Goal("트럭 곁에서 걷는다"); Sound.Music(null, 0); while (Alive && (!truck.There || Radio.Busy)) { Follow(); yield return null; }
         }
-        IEnumerator Win() { now = Stage.Clear; Won = true; Player.CanFire = false; Record(); hud.Goal("임무 완료", ""); hud.Big("아무도 따라오지 않는다", "", 4); Radio.Say("clear", 3, 20); yield return new WaitForSeconds(1); while (Radio.Busy) yield return null; yield return new WaitForSeconds(1.2f); Game.Hangar(Game.HangarPart.After, Story.Now.Back); }
+        IEnumerator Win() { now = Stage.Clear; Won = true; Player.CanFire = false; Record(); hud.Goal("임무 완료", ""); hud.Big("아무도 따라오지 않는다", "", 4); Radio.Say("clear", 3, 20); yield return new WaitForSeconds(1); while (Radio.Busy) yield return null; yield return Home(); Game.Hangar(Game.HangarPart.After, Story.Now.Back); }
+        /// <summary>떠나온 CAMP 07의 정문 밑에 등이 하나 켜진다. 밖에서 기지를 돌아보는 짧은 컷이다</summary>
+        IEnumerator Home()
+        {
+            var lamp = new GameObject("HomeLamp").AddComponent<Light>(); lamp.transform.position = HomeAt; lamp.type = LightType.Point; lamp.color = new Color(1, 0.72f, 0.4f); lamp.range = 34; lamp.intensity = 0;
+            Material Disc(float size, float power) { var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(q.GetComponent<Collider>()); q.transform.SetParent(lamp.transform, false); q.transform.localScale = Vector3.one * size; var r = q.GetComponent<MeshRenderer>(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.material = new Material(GameAssets.Mat("FxFlare")); r.material.SetFloat("_Shape", 0); r.material.SetColor("_BaseColor", new Color(lamp.color.r * power, lamp.color.g * power, lamp.color.b * power, 1)); return r.material; }
+            Disc(1.3f, 5); Disc(6, 0.2f); lamp.gameObject.SetActive(false); // 전구와 둘레의 번짐
+            IEnumerator On() { yield return new WaitForSeconds(1.9f); Sound.Ui("relay", 0.45f); lamp.gameObject.SetActive(true); for (float t = 0; t < 4.6f; t += Time.deltaTime) { float on = t < 0.12f || t > 0.22f && t < 0.3f ? 0.3f : 1; lamp.intensity = HomeLight * on; lamp.transform.rotation = cam.Cam.transform.rotation; yield return null; } }
+            var gate = new Vector3(0, 9, 135); yield return Show(Clear(new[] { 5.5f, -5.5f, 2.5f, -2.5f }.Select(x => new HangarStage.Shot(new Vector3(x, 2.6f, 161), new Vector3(-x * 0.2f, 8.2f, 135), 46, new Vector3(0, 0.25f, 3))), gate, HomeAt), On());
+        }
     }
 }

@@ -33,6 +33,7 @@ Shader "Ceasefire/Surface"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma shader_feature_local_fragment _GLASS
+            #pragma shader_feature_local_fragment _CLEARCOAT
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
@@ -48,6 +49,7 @@ Shader "Ceasefire/Surface"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DBuffer.hlsl"
+            #include "WetMirror.hlsl"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION; float3 p : TEXCOORD0; float3 n : TEXCOORD1; float4 uv : TEXCOORD2; half4 tint : TEXCOORD3; nointerpolation half4 kind : TEXCOORD4; half2 ao : TEXCOORD5; half fog : TEXCOORD6; half3 vertexSH : TEXCOORD7;
@@ -74,6 +76,9 @@ Shader "Ceasefire/Surface"
                 k.albedo *= shade; k.ao *= shade;
             #endif
                 SurfaceData s = (SurfaceData)0; s.albedo = k.albedo; s.metallic = k.metal; s.smoothness = 1 - k.rough; s.occlusion = k.ao; s.emission = k.emission; s.normalTS = half3(0, 0, 1); s.alpha = 1;
+            #ifdef _CLEARCOAT
+                s.clearCoatMask = k.coat * 0.85; s.clearCoatSmoothness = 0.9;
+            #endif
                 InputData d = (InputData)0; d.positionWS = i.p; d.normalWS = k.n; d.viewDirectionWS = q.view; d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS); d.fogCoord = InitializeInputDataFog(float4(i.p, 1), i.fog);
             #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
                 d.shadowCoord = TransformWorldToShadowCoord(i.p);
@@ -87,7 +92,7 @@ Shader "Ceasefire/Surface"
                 d.bakedGI = SampleSHPixel(i.vertexSH, d.normalWS); d.shadowMask = half4(1, 1, 1, 1);
             #endif
                 if (_SurfDebug > 0.5) { float4 L = SURFACE_LAYERS[(int)(q.ex.x + 0.5)]; return half4(_SurfDebug < 1.5 ? q.tint.rgb : _SurfDebug < 2.5 ? half3(q.ex.x / 27, q.ex.y / 3, q.ex.z) : _SurfDebug < 3.5 ? k.albedo : _SurfDebug < 4.5 ? d.normalWS * 0.5 + 0.5 : _SurfDebug < 5.5 ? half3(k.rough, k.metal, k.ao) : half3(L.x / 8, L.y, L.z), 1); }
-                half4 c = UniversalFragmentPBR(d, s);
+                half4 c = UniversalFragmentPBR(d, s); d.positionCS = i.positionCS; c.rgb += WetMirror(d, s, i.n);
             #ifdef _GLASS
                 half f = pow(1 - saturate(dot(d.normalWS, d.viewDirectionWS)), 4); c.a = saturate(0.30 + 0.5 * f + k.rough * 0.5); c.rgb = MixFog(c.rgb, d.fogCoord); return c;
             #endif
@@ -162,6 +167,27 @@ Shader "Ceasefire/Surface"
                 return o;
             }
             half4 Frag(Slim i, bool face : SV_IsFrontFace) : SV_Target { SlimCut(i); return half4(normalize(i.n) * (face ? 1 : -1), 0); }
+            ENDHLSL
+        }
+        Pass // 움직이는 버스와 화물차의 속도. 모션 블러가 쓴다
+        {
+            Name "MotionVectors" Tags { "LightMode" = "MotionVectors" } ColorMask RG Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MotionVectorsCommon.hlsl"
+            struct Moved { Slim s; float4 now : TEXCOORD6; float4 old : TEXCOORD7; };
+            Moved Vert(Attributes v)
+            {
+                Moved o = (Moved)0; UNITY_SETUP_INSTANCE_ID(v); float3 p = TransformObjectToWorld(v.positionOS.xyz); o.s.positionCS = TransformWorldToHClip(p); o.s.n = TransformObjectToWorldNormal(v.normalOS);
+                o.now = mul(_NonJitteredViewProjMatrix, float4(p, 1)); o.old = mul(_PrevViewProjMatrix, mul(UNITY_PREV_MATRIX_M, float4(v.positionOS.xyz, 1)));
+            #ifdef _CUT
+                o.s.p = p; o.s.st = v.st; o.s.mode = v.ex.y; o.s.len = v.ex.w; o.s.size = SURFACE_LAYERS[(int)(v.ex.x + 0.5)].x;
+            #endif
+                return o;
+            }
+            float4 Frag(Moved i) : SV_Target { SlimCut(i.s); return float4(CalcNdcMotionVectorFromCsPositions(i.now, i.old), 0, 0); }
             ENDHLSL
         }
     }

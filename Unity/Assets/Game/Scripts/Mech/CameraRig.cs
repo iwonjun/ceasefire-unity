@@ -13,6 +13,19 @@ namespace Ceasefire
         /// <summary>정조준의 배율. 휠로 두 단계를 고른다</summary>
         public float Zoom => far ? Balance.Gun("ZoomFar") : Balance.Gun("Zoom"); bool far, tight; float climb, sway, climbAt; float Sights => PlayerPilot.I && PlayerPilot.I.Mech == Target ? PlayerPilot.I.Sights : 0; float Calm => Mathf.Lerp(1, 0.4f / (far ? 1.7f : 1), Sights);
 
+        // ---- 이어 찍기: 장면이 비추던 자리에서 어깨 뒤로 미끄러져 돌아온다
+        Vector3 shotAt; Quaternion shotLook; float shotFov, shotSince = -9, shotTime = 1;
+        /// <summary>장면이 끝났다. 가까우면 지금 자리에서 어깨 뒤로 미끄러지고, 멀거나 벽 너머면 바로 바꾼다</summary>
+        public void Return(float time = 0.9f)
+        {
+            var at = transform.position; var look = transform.rotation; float lens = Cam.fieldOfView; enabled = true; shotSince = -9; fov = Fov; Snap(); var to = transform.position; if (time <= 0 || Vector3.Distance(at, to) > 24 || Physics.Linecast(at, to, Layers.WorldMask)) { Bright.Cut(); return; }
+            shotAt = at; shotLook = look; shotFov = lens; shotTime = time; shotSince = Time.time; Place(0);
+        }
+        /// <summary>등 뒤의 큰일. 단추를 누르고 있는 동안만 그쪽을 본다</summary>
+        [System.NonSerialized] public Vector3? Behind; public bool Looking => glance > 0.01f; float glance;
+        /// <summary>무거운 것을 받치는 동안 어깨 바로 뒤로 다가간다(0~1). 위에 얹힌 것에 가려지지 않는다</summary>
+        [System.NonSerialized] public float Close; float close;
+
         void Awake() { I = this; Cam = GetComponent<Camera>(); }
         void OnDestroy() { if (I == this) I = null; }
         void OnDisable() { if (Target) Veil(false); veiled = null; } // 대화 장면이 카메라를 가져갈 때
@@ -42,6 +55,7 @@ namespace Ceasefire
             if (dt > 0)
             {
                 var input = GameInput.Now; float slow = Cam.fieldOfView / Fov;
+                bool back = Behind.HasValue && input.Back; glance = Mathf.MoveTowards(glance, back ? 1 : 0, dt / 0.28f); close = Mathf.MoveTowards(close, Close, dt / 0.7f); if (back) input.Look = Vector2.zero; // 돌아보는 동안에는 보던 쪽을 그대로 둔다
                 Yaw += input.Look.x * slow * Assist(input); float down = input.Look.y * slow; if (down < 0 && climb > 0) { float took = Mathf.Min(climb, -down); climb -= took; down += took; } Pitch = Mathf.Clamp(Pitch + down, -48, 58);
                 if (Mathf.Abs(input.Zoom) > 0.01f && Sights > 0.3f && far != input.Zoom > 0) { far = input.Zoom > 0; Sound.Ui("ui_move", 0.7f); } if (Time.time > climbAt) { climb = Mathf.Lerp(climb, 0, 1 - Mathf.Exp(-7 * dt)); sway = Mathf.Lerp(sway, 0, 1 - Mathf.Exp(-7 * dt)); }
                 kick = Mathf.Lerp(kick, 0, 1 - Mathf.Exp(-6 * dt)); dashKick = Mathf.MoveTowards(dashKick, 0, 15 * dt);
@@ -109,6 +123,19 @@ namespace Ceasefire
             else AimPoint = from + look * Vector3.forward * 300;
             // 자동 조준: 바로 옆을 스치는 조준을 살짝 당긴다
             if (!AimAt && Settings.Assist > 0 && Shots.Ray(from, look * Vector3.forward, 260, Target, out _, out var near, false, 0.35f + 0.55f * Settings.Assist * (GameInput.UsingPad ? 1.6f : 1)) && near) { AimAt = near; AimPoint = near.GetComponent<Collider>().bounds.center; }
+            if (close > 0) Draw_(close); if (glance > 0) Glance(); float back = (Time.time - shotSince) / shotTime; if (back >= 1) return; back = Mathf.SmoothStep(0, 1, back); transform.SetPositionAndRotation(Vector3.Lerp(shotAt, transform.position, back), Quaternion.Slerp(shotLook, transform.rotation, back)); Cam.fieldOfView = Mathf.Lerp(shotFov, Cam.fieldOfView, back);
+        }
+        // 어깨 바로 뒤. 위에 얹힌 것이 화면을 덮지 않게 낮게 붙는다
+        void Draw_(float k)
+        {
+            k = Mathf.SmoothStep(0, 1, k); var look = Quaternion.Euler(-Mathf.Clamp(Pitch, -16, 40), Yaw, 0); var at = Target.transform.position + Vector3.up * 2.9f + look * new Vector3(2.7f, 0.1f, -6.6f); at.y = Mathf.Max(at.y, Target.transform.position.y + 0.9f);
+            transform.SetPositionAndRotation(Vector3.Lerp(transform.position, at, k), Quaternion.Slerp(transform.rotation, look * Quaternion.Euler(0, -4, 0), k)); Cam.fieldOfView = Mathf.Lerp(Cam.fieldOfView, 62, k); if (k > 0.5f) Veil(false);
+        }
+        // 보던 쪽에서 등 뒤로 돌아간다. 카메라가 기체 둘레를 돈다
+        void Glance()
+        {
+            if (!(Behind is Vector3 b)) { glance = 0; return; } float k = Mathf.SmoothStep(0, 1, glance); var body = Target.transform.position + Vector3.up * Focus; var to = Quaternion.LookRotation(b - body).eulerAngles; var look = Quaternion.Euler(Mathf.Lerp(-Pitch, Mathf.Clamp(Mathf.DeltaAngle(0, to.x), -30, 25), k), Yaw + Mathf.DeltaAngle(Yaw, to.y - 5) * k, 0);
+            var side = Fit(body, focus, look, out float room); transform.SetPositionAndRotation(side + look * Vector3.back * room, look);
         }
     }
 }

@@ -273,6 +273,20 @@ namespace Ceasefire
             Add("V_Disarm", 1.9f, held(0), held(0.36f),
                 new Key { T = 0.46f, Yaw = -30, Roll = 16, Pitch = 20, L = new Arm(40, 30), R = new Arm(10, 40, 0, 20, 0), HipL = 60, KneeL = 80, HipR = 20, KneeR = 76, Ease = 2 }, held(1.1f), held(1.9f));
             foreach (var n in new[] { "V_Pierce", "V_Cross", "V_Drop", "V_Back" }) all[n].Hold = true;
+            // ---------------------------------------------------------------- 무거운 것을 받친다. 왼손이 먼저 닿고, 총을 등 뒤로 돌린 오른팔이 뒤따라 받친다. 0.6초가 버티는 자세, 1.2초가 눌린 자세다
+            Key bear(float t) => new Key { T = t, Pitch = 10, Yaw = -6, L = new Arm(158, 10, 4, 30, 30), R = new Arm(146, 20, -4, 52, -75), HipL = 50, KneeL = 58, HipR = -30, KneeR = 30, Head = -24 };
+            Key sag(float t) => new Key { T = t, Pitch = 22, Yaw = -10, L = new Arm(146, 16, 4, 68, 30), R = new Arm(132, 26, -4, 84, -80), HipL = 84, KneeL = 104, HipR = -22, KneeR = 74, Head = -30 };
+            Add("Brace", 1.6f,
+                new Key { T = 0, L = rest, R = fold },
+                new Key { T = 0.2f, Pitch = -6, Yaw = 16, L = new Arm(164, 6, 0, 16, 30), R = new Arm(60, 24, 0, 70, 0), HipL = 44, KneeL = 40, HipR = -26, KneeR = 24, Head = -26, Ease = 1 }, // 왼손이 먼저 나간다
+                new Key { T = 0.34f, Pitch = 26, Yaw = -8, L = new Arm(140, 14, 4, 84, 30), R = new Arm(130, 24, -4, 88, -80), HipL = 88, KneeL = 108, HipR = -20, KneeR = 78, Head = -30, Ease = 2 }, // 무게가 실리며 주저앉는다
+                bear(0.6f), sag(1.2f), sag(1.6f)).Hold = true;
+            // 받치던 것을 소리 나지 않게 내려놓는다. 뒷걸음으로 물러나며 팔이 어깨에서 허리까지 내려온다
+            Add("SetDown", 4.1f, bear(0),
+                new Key { T = 1.3f, Pitch = 12, L = new Arm(128, 12, 4, 40, 20), R = new Arm(118, 20, -4, 58, -70), HipL = 46, KneeL = 60, HipR = -24, KneeR = 40, Head = -14 },
+                new Key { T = 2.9f, Pitch = 26, L = new Arm(78, 10, 4, 34, 10), R = new Arm(70, 16, -4, 44, -50), HipL = 60, KneeL = 82, HipR = -16, KneeR = 62, Head = -4 },
+                new Key { T = 3.4f, Pitch = 30, L = new Arm(62, 10, 4, 26, 0), R = new Arm(56, 16, -4, 34, -40), HipL = 64, KneeL = 90, HipR = -10, KneeR = 66, Head = 4 },
+                new Key { T = 4.1f, L = rest, R = gun });
         }
 
         /// <summary>t초의 자세. 앞뒤 두 자세와 그 사이의 정도</summary>

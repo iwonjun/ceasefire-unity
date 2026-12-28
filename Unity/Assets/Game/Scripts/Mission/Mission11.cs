@@ -66,9 +66,19 @@ namespace Ceasefire
         /// <summary>5분. 추격중대가 비탈에서 멈춘다. 그동안 다른 적은 움직이지 않는다</summary>
         IEnumerator Stand_()
         {
-            now = Stage.Stand; foreach (var e in Left(foes)) e.Active = false; yield return Talk("stand", North); foreach (var g in north) Destroy(g); foreach (var e in Left(foes)) e.Active = true; KeepAt("half"); clock = 300; hud.Big("추격중대가 돌아간다", "송출은 이어진다", 3);
+            now = Stage.Stand; foreach (var e in Left(foes)) e.Active = false; yield return Talk("stand", North, Act); foreach (var g in north) Destroy(g); foreach (var e in Left(foes)) e.Active = true; KeepAt("half"); clock = 300; hud.Big("추격중대가 돌아간다", "송출은 이어진다", 3);
         }
-        Dictionary<string, HangarStage.Shot> North() { Hold(Watch_, Quaternion.Euler(0, 0, 0)); north = Company().ToArray(); return Shots11(north[0].transform, me.transform); }
+        Dictionary<string, HangarStage.Shot> North() { Hold(Watch_, Quaternion.Euler(0, 0, 0)); north = Company().ToArray(); north[0].GetComponent<MechPose>().Frozen = 0.5f; return Shots11(north[0].transform, me.transform); }
+        /// <summary>대본의 do. fold는 R-9가 칼을 접고, leave는 추격중대가 돌아서서 비탈을 올라간다</summary>
+        IEnumerator Act(string id)
+        {
+            var pose = north.Select(g => g.GetComponent<MechPose>()).ToArray(); if (id == "fold") { yield return new WaitForSeconds(1.2f); Sound.At("vent_close", north[0].transform.position, 0.6f); for (float t = 0.5f; t < MechPose.SwingEnd; t += Time.deltaTime * 0.32f) { pose[0].Frozen = t; yield return null; } pose[0].Frozen = -1; yield return new WaitForSeconds(1.2f); yield break; }
+            for (float t = 0; t < 7.5f; t += Time.deltaTime)
+            {
+                for (int i = 0; i < north.Length; i++) { float mine = t - (i == 0 ? 1.5f : i * 0.24f), turn = Mathf.SmoothStep(0, 1, mine / 2.2f), pace = 2.9f * Mathf.Clamp01((mine - 2) / 0.9f); var g = north[i].transform; var way = Quaternion.Euler(0, 180 + 176 * turn, 0); var p = g.position + way * Vector3.forward * (pace * Time.deltaTime); if (Physics.Raycast(new Vector3(p.x, 40, p.z), Vector3.down, out var h, 60, Layers.WorldMask)) p.y = Mathf.MoveTowards(g.position.y, h.point.y + 0.05f, 2 * Time.deltaTime); g.SetPositionAndRotation(p, way); pose[i].Velocity = way * Vector3.forward * pace; } yield return null;
+            }
+            foreach (var p in pose) p.Velocity = Vector3.zero;
+        }
         /// <summary>비탈 중간의 R-9와 뒤에 선 다섯</summary>
         public static IEnumerable<GameObject> Company()
         {

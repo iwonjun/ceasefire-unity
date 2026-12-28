@@ -26,7 +26,9 @@ namespace Ceasefire
         public string Name => $"{Number} 「{Story.Of(Number).Title}」";
         public string Place => Story.Of(Number).Place.Split('·')[0].Trim();
         public static MissionSpec Now => Of(Game.Mission); /// <summary>이번 미션에서 카야가 B1을 탄다</summary>
-        public static bool OnB1 => Now.B1 || Now.Rides && Settings.Save.ride == "B1";
+        public static bool OnB1 => Now.B1 || Now.Rides && Settings.Save.ride == "B1"; /// <summary>B2로 싸우는 미션이라 오른손 무장을 고를 수 있다</summary>
+        public static bool Picks => !Now.Quiet && !OnB1; /// <summary>기관단총을 들고 나간다</summary>
+        public static bool Live => Picks && Settings.Save.gun == "smg";
         public static MissionSpec Of(string number) { foreach (var m in All) if (m.Number == number) return m; return All[0]; }
         public static MissionSpec After(string number) { for (int i = 0; i + 1 < All.Length; i++) if (All[i].Number == number) return All[i + 1]; return null; }
         /// <summary>체크포인트의 이름. 처음이거나 모르는 곳이면 null</summary>

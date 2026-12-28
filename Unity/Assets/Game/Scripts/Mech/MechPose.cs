@@ -24,11 +24,12 @@ namespace Ceasefire
         static readonly Dictionary<string, float> Freq = new Dictionary<string, float>
         {
             ["Vent"] = 2.4f, ["ArmKick"] = 2.6f, ["ElbowKick"] = 2.4f, ["BodyP"] = 1.7f, ["BodyR"] = 1.8f, ["BodyZ"] = 1.9f, ["Land"] = 1.65f,
-            ["PodL"] = 2.4f, ["PodR"] = 2.4f, ["LeanP"] = 1.15f, ["LeanR"] = 1.15f, ["Sway"] = 1.5f,
+            ["PodL"] = 2.4f, ["PodR"] = 2.4f, ["LeanP"] = 1.15f, ["LeanR"] = 1.15f, ["Sway"] = 1.5f, ["Nod"] = 0.75f, ["NodYaw"] = 0.6f,
         };
         static readonly Dictionary<string, Kick> Kicks = new Dictionary<string, Kick>
         {
             ["Shotgun"] = new Kick { Arm = 0.32f, Elbow = 0.25f, Pitch = 0.05f, Z = 0.3f }, ["Marksman"] = new Kick { Arm = 0.2f, Elbow = 0.1f, Pitch = 0.035f, Z = 0.18f },
+            ["SMG"] = new Kick { Arm = 0.05f, Elbow = 0.035f, Pitch = 0.008f, Z = 0.04f },
             ["BeamRifle"] = new Kick { Arm = 0.42f, Elbow = 0.24f, Pitch = 0.1f, Z = 0.6f },
         };
         static readonly Swing[] Winds =
@@ -101,6 +102,8 @@ namespace Ceasefire
         }
 
         public void Impulse(string name, float peak) { springs.TryGetValue(name, out var s); s.V += peak * Tau * Freq[name] * (float)Math.E; springs[name] = s; }
+        /// <summary>총을 버렸다. 긴 총을 들던 팔 모양을 푼다</summary>
+        public void Unarm() => carry = 0.25f;
         public void Fire(string weapon)
         {
             if (!Kicks.TryGetValue(weapon, out var k)) k = new Kick { Arm = 0.08f, Elbow = 0.05f, Pitch = 0.01f, Z = 0.05f };
@@ -113,6 +116,8 @@ namespace Ceasefire
             Impulse("BodyP", heavy ? 0.16f : 0.02f);
             if (heavy) { Impulse("BodyZ", 0.75f); Impulse("Land", 0.45f); }
         }
+        /// <summary>말하는 사람의 기체가 고개를 조금 움직인다. 큰 머리라 천천히 숙였다 돌아온다</summary>
+        public void Nod(float way) { Impulse("Nod", 0.075f * way); Impulse("NodYaw", UnityEngine.Random.Range(-0.05f, 0.05f)); Impulse("BodyP", 0.012f * way); }
         public void Flinch(bool heavy) { Impulse("BodyP", heavy ? 0.2f : 0.03f); Impulse("BodyR", (UnityEngine.Random.value < 0.5f ? -1 : 1) * (heavy ? 0.14f : 0.02f)); if (heavy) { Impulse("BodyZ", 0.45f); Impulse("Land", 0.25f); } }
         /// <summary>왼손에 칼이 있으면 손목을 숙여 든다. 칼을 나중에 쥐여 주면 다시 부른다</summary>
         public void Grip() { if (rig["WristL"] && rig["WristL"].Find("Blade")) hold = BladeWrist; }
@@ -153,6 +158,8 @@ namespace Ceasefire
             float low = float.MaxValue; foreach (var (at, box) in hull) { var m = transform.worldToLocalMatrix * at.localToWorldMatrix; Vector3 c = m.MultiplyPoint3x4(box.center), e = box.extents; low = Mathf.Min(low, c.y - (Mathf.Abs(m.m10) * e.x + Mathf.Abs(m.m11) * e.y + Mathf.Abs(m.m12) * e.z) * 0.86f); } // 모서리가 깎여 있어 상자보다 조금 안쪽이 닿는다
             return hull.Length > 0 ? low : 0;
         }
+        /// <summary>버티는 자세의 깊이를 밖에서 정한다. 무게에 눌리면 무릎이 더 굽는다</summary>
+        public void Bear(float t) { if (move != null && move.Hold) moveTime = Mathf.MoveTowards(moveTime, t, 0.06f); }
         public void Cut(float fade = 0.18f) { if (move == null) return; moveTime = Mathf.Max(moveTime, move.Length - fade * moveSpeed); }
         void Layer(float dt)
         {
@@ -298,7 +305,7 @@ namespace Ceasefire
             Set("ShoulderL", Rx(podL)); Set("ShoulderR", Rx(podR));
             float vent = Follow("Vent", Venting ? Balance.VentOpen : Overheated ? Balance.VentHalf : 0, dt) * Mathf.Deg2Rad;
             Set("VentL", Rx(0.12f * vent) * Rz(vent)); Set("VentR", Rx(0.12f * vent) * Rz(-vent));
-            Set("Head", Ry(-yaw * 0.7f * (1 - down) - turn * 0.6f) * Rx(pitch * 0.35f * (1 - down) - bodyPitch * 0.5f - 0.3f * down));
+            float nod = Follow("Nod", 0, dt), nodYaw = Follow("NodYaw", 0, dt); Set("Head", Ry(-yaw * 0.7f * (1 - down) - turn * 0.6f + nodYaw) * Rx(-nod) * Rx(pitch * 0.35f * (1 - down) - bodyPitch * 0.5f - 0.3f * down));
             Layer(dt);
         }
     }

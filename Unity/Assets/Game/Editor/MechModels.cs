@@ -21,7 +21,7 @@ namespace Ceasefire.EditorTools
         sealed class Piece { public string Name; public Mesh Mesh; public Material[] Materials; public Vector3 Pivot; public List<Piece> Far = new List<Piece>(); }
 
         // ------------------------------------------------------------ 손에 드는 무기
-        static readonly string[] Weapons = { "BeamRifle", "Marksman", "BeamSaber", "Blade", "Bazooka" };
+        static readonly string[] Weapons = { "BeamRifle", "SMG", "Marksman", "BeamSaber", "Blade", "SwarmPod", "SwarmPod_B1", "FlarePod", "FlarePod_B1" };
         static readonly Dictionary<string, List<Piece>> gear = new Dictionary<string, List<Piece>>();
         static void BuildWeapons() { gear.Clear(); foreach (var n in Weapons) gear[n] = LoadMech(n); }
         static Transform Mount(string id, Transform joint, Vector3 at, Quaternion turn)
@@ -180,6 +180,7 @@ namespace Ceasefire.EditorTools
             if (right != null)
             {
                 var turn = Quaternion.LookRotation(rig.BarrelAxis, Rbx.Dir(0, 0, -1)); var gun = Mount(right, joints["WristR"], gripR - turn * Rbx.Point(0, -0.70f, 0.78f), turn); rig.Muzzle = Point("Muzzle", gun, Rbx.Point(0, 0.05f, right.StartsWith("BeamRifle") ? -5.6f : -6.35f));
+                if (name == "RX02") { var smg = Mount("SMG", joints["WristR"], gripR - turn * Rbx.Point(0, -0.70f, 0.78f), turn); rig.Rifle = gun.gameObject; rig.RifleMuzzle = rig.Muzzle; rig.Smg = smg.gameObject; rig.SmgMuzzle = Point("Muzzle", smg, Rbx.Point(0, 0.05f, -3.65f)); rig.Smg.SetActive(false); } // 카야의 B2: 출격 전에 고른 총만 켠다
                 joints["ElbowR"].localRotation = Rbx.Rx(MechPose.CarryElbow); // 편집기 사진과 첫 화면에서도 총이 바닥을 뚫지 않는다
             }
             else if (name == "R24") { rig.BarrelAxis = Rbx.Dir(0.389f, -0.846f, -0.370f).normalized; rig.Muzzle = Point("Muzzle", joints["WristR"], Tip(Shape("WristR"), rig.BarrelAxis, 0.12f)); } // 오른 손목부터가 빔포다
@@ -193,7 +194,10 @@ namespace Ceasefire.EditorTools
             // 어깨 무장은 기체 모양에 들어 있다. 쏘는 자리만 잡는다: 개틀링은 총구, 나머지는 어깨 앞쪽 위
             rig.PodMuzzles = new[] { "ShoulderL", "ShoulderR" }.Select(sh =>
             {
-                if (name == "RX02" && sh == "ShoulderL") { var s = Shape(sh).bounds; var tube = Mount("Bazooka", joints[sh], new Vector3(s.center.x, s.max.y + 0.02f, s.center.z), Quaternion.identity); return Point("PodPoint", tube, Rbx.Point(0, 0.86f, -2.76f)); } // 유도 바주카는 왼 어깨 윗면에 얹는다
+                if (name == "RX02" || name == "B1") // 카야가 모는 두 기체: 왼 어깨 윗면에 다연장 발사관, 오른 어깨 윗면에 채프·플레어 발사기를 얹는다
+                {
+                    bool l = sh == "ShoulderL"; var s = Shape(sh).bounds; var box = Mount((l ? "SwarmPod" : "FlarePod") + (b2 ? "" : "_B1"), joints[sh], new Vector3(s.center.x, s.max.y + 0.02f, s.center.z), Quaternion.identity); return Point("PodPoint", box, l ? Rbx.Point(0, 0.90f, -1.30f) : Rbx.Point(0.16f, 1.02f, 0.10f));
+                }
                 var b = Shape(sh).bounds; bool barrel = name == "R22" && sh == "ShoulderR"; return Point("PodPoint", joints[sh], barrel ? Tip(Shape(sh), Vector3.forward) : name == "R22" ? new Vector3(b.center.x, b.max.y, 0) : new Vector3(b.center.x, b.max.y - 0.08f, b.max.z - 0.1f));
             }).ToArray();
 

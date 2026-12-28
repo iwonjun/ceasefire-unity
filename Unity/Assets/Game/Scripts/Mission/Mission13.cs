@@ -14,8 +14,8 @@ namespace Ceasefire
     {
         // 장면을 만들 때 놓아 둔다
         public Transform[] People; public Transform Child, Knob;
-        public const string Row = "alley"; public const int First = 9; public static readonly Vector3 Stop = new Vector3(-65.5f, 0.05f, 5.5f), Under = new Vector3(-71.2f, 0, 10.6f); /// <summary>마지막에 골목을 내려다보는 자리</summary>
-        public static readonly Vector3 Above = new Vector3(-61, 92, -27), Below = new Vector3(-59, 0, 3); const float Speed = 4.2f, Use = 6.5f, Quietly = 6;
+        public const string Row = "alley"; public const int First = 9; public static readonly Vector3 Stop = new Vector3(-65.5f, 0.05f, 5.5f), Under = new Vector3(-71.2f, 0, 10.6f);
+        const float Speed = 4.2f, Use = 6.5f, Quietly = 6;
         enum Stage { Walk, Switch, Listen, Alley, Done }
         Stage now; WorkLamp work; Vector3[] lamps; bool[] lit; bool held; float breath;
         int Lit => lit?.Count(x => x) ?? 0;
@@ -48,7 +48,7 @@ namespace Ceasefire
         /// <summary>정류장 앞의 대화. 카메라 자리는 그림을 찍을 때도 쓴다</summary>
         IEnumerator Talk()
         {
-            float since = Time.time; Talking = true; hud.Hidden = true; hud.Point(null, ""); hud.Hint(""); Radio.Clear(); yield return FieldTalk.Run("street", () => { me.Warp(Stop, Quaternion.Euler(0, 315, 0)); cam.Yaw = 315; cam.Pitch = -4; return Shots13(me.transform); }, null, 12); cam.Snap(); hud.Hidden = false; Talking = false; began += Time.time - since; StartCoroutine(Game.Shade(0, 0.9f));
+            float since = Time.time; Talking = true; hud.Off(); hud.Point(null, ""); hud.Hint(""); Radio.Clear(); yield return FieldTalk.Run("street", () => { me.Warp(Stop, Quaternion.Euler(0, 315, 0)); cam.Yaw = 315; cam.Pitch = -4; return Shots13(me.transform); }, null, 12); hud.Hidden = false; Talking = false; began += Time.time - since;
         }
         public static Dictionary<string, HangarStage.Shot> Shots13(Transform kaya) => new Dictionary<string, HangarStage.Shot>
         {
@@ -80,13 +80,30 @@ namespace Ceasefire
             held = true; hud.Hint(""); hud.Point(null, ""); Light(i, 0.8f); int n = Lit; hud.GoalSub($"켠 등 {n}/{lamps.Length}"); yield return new WaitForSeconds(1.6f); if (n >= 5) { Sound.Ui("hum_song_" + (1 + (n - 5) % 4), 0.55f); yield return new WaitForSeconds(2.6f); } if (n == 6) { Radio.Say("hum", 3); while (Radio.Busy) yield return null; } if (n == 8) StartCoroutine(Bells()); held = false;
         }
         IEnumerator Bells() { var top = new Vector3(0, 22, 0); for (int i = 0; i < 9; i++) { Sound.At("bell", top, 1, 1); yield return new WaitForSeconds(2.1f); } }
-        /// <summary>골목이 끝까지 밝다. 화면이 천천히 위로 올라간다</summary>
+        const float Axis = -58.5f, From = 15, Pace = 2.3f, Turned = 3.2f, Whole = 17; // 골목의 가운데 줄, 걷기 시작하는 곳, 걷는 빠르기, 돌아서는 데 걸리는 때, 전체 길이
+        /// <summary>마지막 카메라가 가는 길(t는 0~1). B1의 앞에서 골목을 따라 물러나며 켜진 등을 한 줄로 담는다. 위에서 내려찍지 않는다</summary>
+        public static (Vector3 At, Vector3 Look, float Fov) Leaving(float t)
+        {
+            float k = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.1f, 1, t)), up = k * k; return (new Vector3(Mathf.Lerp(-55.6f, -53.6f, k), Mathf.Lerp(2, 4.6f, up), Mathf.Lerp(5.6f, -45, k)), new Vector3(Axis, Mathf.Lerp(3.2f, 7.5f, k), Mathf.Lerp(From + 1, 0, k)), Mathf.Lerp(50, 46, k));
+        }
+        /// <summary>걷기 시작한 지 s초 뒤에 B1이 있는 곳(골목을 따라 남쪽으로)</summary>
+        public static float Gone(float s) => s <= 0 ? 0 : s < 1.2f ? Pace * s * s / 2.4f : Pace * (s - 0.6f);
+        /// <summary>뒤따르는 등불들의 자리. 두셋씩 흩어져 걷는다</summary>
+        public static Vector3 Follow(int i, float z) => Floor(new Vector3(Axis - 3.4f + i % 4 * 2.2f + (i * 7 % 5) * 0.22f, 0, z + 6 + i / 4 * 2.3f + (i * 5 % 3) * 0.6f));
+        static Vector3 Floor(Vector3 p) => new Vector3(p.x, Physics.Raycast(new Vector3(p.x, 3, p.z), Vector3.down, out var h, 6, Layers.WorldMask) ? h.point.y : 0.05f, p.z);
+        /// <summary>골목이 끝까지 밝다. B1이 사람들을 돌아보고, 앞장서서 걷는다. 등불들이 뒤를 따르고 카메라는 등이 켜진 골목을 따라 물러난다</summary>
         IEnumerator End()
         {
             now = Stage.Done; held = true; hud.Goal(""); hud.Point(null, ""); hud.Hint(""); Game.Last = new Game.Report { Time = Time.time - began, HP = 1, Tries = Game.Tries, Guarded = new[] { ("켠 등", $"{lamps.Length}개") } }; Settings.Save.Finish(Game.Mission, Game.Last.Time); Settings.SaveProgress(); yield return new WaitForSeconds(1.5f);
-            cam.enabled = false; var eye = cam.transform; Vector3 a = eye.position, b = Above; var from = eye.rotation; var to = Quaternion.LookRotation(Below - b); float fov = cam.Cam.fieldOfView; Sound.Ui("hum_song_4", 0.4f);
-            for (float t = 0; t < 1; t += Time.deltaTime / 13) { float k = Mathf.SmoothStep(0, 1, t); eye.SetPositionAndRotation(Vector3.Lerp(a, b, k * k), Quaternion.Slerp(from, to, Mathf.SmoothStep(0, 1, t * 1.6f))); cam.Cam.fieldOfView = Mathf.Lerp(fov, 50, k); yield return null; }
-            Sound.Music("music_end", 0.6f); hud.Big("정전", "", 5); yield return new WaitForSeconds(5.5f); Won = true; yield return Game.Shade(1, 1.6f); Game.Hangar(Game.HangarPart.After, Story.Now.Back);
+            cam.enabled = false; hud.Off(); var eye = cam.transform; Bright.Cut(); Filming = true; var folk = People.Where(p => p != Child).Take(22).ToArray(); bool sang = false, named = false; UnityEngine.UI.Text a = null, b = null; var all = folk.Append(Child).ToArray();
+            for (float t = 0; t < Whole + 4.5f; t += Time.deltaTime)
+            {
+                float gone = Gone(t - Turned), v = t < Turned ? 0 : Mathf.Min(1, (t - Turned) / 1.2f) * Pace, z = From - gone; me.Drive(Floor(new Vector3(Axis, 0, z)), Quaternion.Euler(0, Mathf.Lerp(-22, 180, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.9f, Turned, t))), 0), Vector3.back * v); me.AimPoint = me.Center + me.transform.forward * 30;
+                for (int i = 0; i < all.Length; i++) { float late = 0.5f + i % 5 * 0.22f, mine = Gone(t - Turned - late); all[i].SetPositionAndRotation(Follow(i, From - mine), Quaternion.Euler(0, 180 + (i * 37 % 24) - 12, 0)); Crowd.Carry(all[i], t > Turned + late, Time.deltaTime, i); }
+                var (at, look, fov) = Leaving(t / Whole); eye.SetPositionAndRotation(at, Quaternion.LookRotation(look - at)); cam.Cam.fieldOfView = fov; if (!sang && t > 1) { sang = true; Sound.Ui("hum_song_4", 0.4f); } if (!named && t > Whole * 0.62f) { named = true; Sound.Music("music_end", 0.6f); var c = Ui.Canvas("EndTitle", 30).transform; a = Ui.Label(c, "정전", 118, default, new Vector2(0.5f, 0.5f), new Vector2(0, 268), new Vector2(900, 150), TextAnchor.MiddleCenter, true, false); b = Ui.Label(c, "停戰", 40, default, new Vector2(0.5f, 0.5f), new Vector2(0, 172), new Vector2(900, 60), TextAnchor.MiddleCenter, false, false); }
+                if (a) { float k = Mathf.SmoothStep(0, 1, (t - Whole * 0.62f) / 2.6f); a.color = new Color(1, 0.84f, 0.56f, k); b.color = new Color(1, 0.84f, 0.56f, 0.85f * Mathf.Clamp01(k * 2 - 1)); } /* 켜진 등과 같은 색 */ yield return null;
+            }
+            Filming = false; Won = true; yield return Game.Shade(1, 1.6f); Game.Hangar(Game.HangarPart.After, Story.Now.Back);
         }
         protected override void Update()
         {

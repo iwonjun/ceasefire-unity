@@ -12,7 +12,7 @@ namespace Ceasefire.EditorTools
         const int W = 1280, H = 720; static string dir;
         static void Shoot(string name, Vector3 from, Vector3 to, float fov)
         {
-            var cam = Camera.main; cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from)); cam.fieldOfView = fov; var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); cam.targetTexture = rt; cam.Render(); cam.Render();
+            var cam = Camera.main; cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from)); cam.fieldOfView = fov; var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); cam.targetTexture = rt; WetMirror.Draw(cam); cam.Render(); cam.Render();
             RenderTexture.active = rt; var t = new Texture2D(W, H, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, W, H), 0, 0); t.Apply(); File.WriteAllBytes(Path.Combine(dir, name + ".png"), t.EncodeToPNG()); cam.targetTexture = null; RenderTexture.active = null; Object.DestroyImmediate(rt); Object.DestroyImmediate(t);
         }
         public static void All() { Prepare(); Hangar(); Mechs(); Camp(); EditorApplication.Exit(0); }
@@ -51,6 +51,21 @@ namespace Ceasefire.EditorTools
             EditorSceneManager.OpenScene("Assets/Game/Scenes/Camp07.unity"); int i = 0; var o = new Vector3(-6, 0.05f, 36); foreach (var n in new[] { "RX02", "R21", "R22", "B1" }) { var g = Put(n, o + Vector3.right * i++ * 4.4f, 180); if (n == "RX02") g.GetComponent<MechRig>().SaberBlade.SetActive(true); }
             var l = new GameObject("Key").AddComponent<Light>(); l.type = LightType.Point; l.range = 30; l.intensity = 170; l.transform.position = o + new Vector3(3, 8, -9);
             Shoot("mechs_front", o + new Vector3(6.6f, 2.8f, -14), o + new Vector3(6.6f, 2.5f, 0), 48); Shoot("mechs_side", o + new Vector3(-9, 3.2f, -5), o + new Vector3(4, 2.4f, 0), 50); Shoot("mechs_back", o + new Vector3(4.6f, 3.4f, 12), o + new Vector3(6.6f, 2.5f, 0), 52); Shoot("mechs_close", o + new Vector3(1.6f, 3.4f, -6), o + new Vector3(0.3f, 3f, 0), 46);
+        }
+        /// <summary>플레이어 기체의 양 어깨 무장을 다시 조립해 앞, 뒤, 위와 게임 화면의 자리에서 찍는다</summary>
+        public static void Pods()
+        {
+            try
+            {
+                if (System.Environment.GetEnvironmentVariable("CF_KEEP") == null) ContentBuilder.Mechs(); Prepare(); Balance.Load();
+                foreach (var n in new[] { "RX02", "B1", "SMG" }) // SMG는 기관단총을 든 B2
+                {
+                    EditorSceneManager.OpenScene("Assets/Game/Scenes/Camp07.unity"); var o = new Vector3(0, 0.05f, 40); Put(n == "SMG" ? "RX02" : n, o, 0); if (n == "SMG") foreach (var r in Object.FindObjectsByType<MechRig>(FindObjectsSortMode.None)) r.Hold(true); var l = new GameObject("Key").AddComponent<Light>(); l.type = LightType.Point; l.range = 30; l.intensity = 170; l.transform.position = o + new Vector3(3, 8, 9);
+                    Shoot("pods_" + n + "_front", o + new Vector3(-3.4f, 5.6f, 7.5f), o + new Vector3(0, 3.6f, 0), 42); Shoot("pods_" + n + "_side", o + new Vector3(6.5f, 6.2f, 3), o + new Vector3(0, 4, 0), 42); Shoot("pods_" + n + "_play", o + new Vector3(3.2f, 4.6f, -10.6f), o + new Vector3(3.2f, 4.6f, 30), 57); Shoot("pods_" + n + "_aim", o + new Vector3(2.2f, 4.6f, -Balance.Gun("Near")), o + new Vector3(2.2f, 4.6f, 30), 40);
+                }
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception e) { Debug.LogException(e); EditorApplication.Exit(2); }
         }
         static void Camp()
         {

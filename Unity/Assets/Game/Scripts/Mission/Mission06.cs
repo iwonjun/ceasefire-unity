@@ -67,7 +67,8 @@ namespace Ceasefire
             {
                 bool block = front.InWay == me || back.InWay == me; blockFor = block ? blockFor + Time.deltaTime : 0; if (blockFor > 1 && Time.time > blockAt) { blockAt = Time.time + 16; Radio.Say("block", 2, 3, true); }
                 bool far = Mathf.Min(Flat(front.transform.position - me.transform.position), Flat(back.transform.position - me.transform.position)) > 60; farFor = far ? farFor + Time.deltaTime : 0; if (farFor > 1.5f && Time.time > farAt) { farAt = Time.time + 20; Radio.Say("far", 2, 3, true); }
-                if (now != Stage.Depart || Time.time > began + 9) hud.GoalSub(block ? "버스 앞을 막고 있다" : $"서쪽 집결소까지 {Mathf.CeilToInt(front.Track.Length - front.At)}m"); yield return null;
+                bool names = Radio.On == "names"; if (names != hud.Quiet) { hud.Quiet = names; hud.Goal(names ? "" : "버스 곁에서 함께 걷는다", ""); if (names) hud.Point(null, ""); } // 이름을 읽는 동안 화면에는 이름만 남는다
+                if (!names && (now != Stage.Depart || Time.time > began + 9)) hud.GoalSub(block ? "버스 앞을 막고 있다" : $"서쪽 집결소까지 {Mathf.CeilToInt(front.Track.Length - front.At)}m"); yield return null;
             }
         }
         IEnumerator Fight(Stage stage, string radio, string title, params (string Id, MapMarkers.Spot From, Vector3 Post, bool Hunts, bool Stay)[] who)
@@ -135,7 +136,7 @@ namespace Ceasefire
         }
         IEnumerator Win()
         {
-            Won = true; front.Go = back.Go = false; Record(); hud.Goal("임무 완료", ""); while (Radio.Busy) yield return null; Radio.Say("arrive", 2, 20); hud.Big("대피 완료", "마흔한 명 전원", 4); yield return new WaitForSeconds(1); while (Radio.Busy) yield return null; yield return new WaitForSeconds(1.2f); Game.Hangar(Game.HangarPart.After, Story.Now.Back);
+            Won = true; front.Go = back.Go = false; Record(); while (Radio.Busy) yield return null; hud.Quiet = false; hud.Goal("임무 완료", ""); Radio.Say("arrive", 2, 20); hud.Big("대피 완료", "마흔한 명 전원", 4); yield return new WaitForSeconds(1); while (Radio.Busy) yield return null; yield return new WaitForSeconds(1.2f); Game.Hangar(Game.HangarPart.After, Story.Now.Back);
         }
     }
 }

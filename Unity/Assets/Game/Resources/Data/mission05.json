@@ -2,7 +2,7 @@
  "title": "남의 기체", "number": "05", "place": "CAMP 07 · 북쪽 고개 기지", "time": "협정 12년 3월, 비 오는 밤",
  "go": "비가 그치지 않는다.", "back": "두 시간 뒤",
  "briefing": [
-  { "cam": "wide", "text": "정비고의 백열등이 깜빡인다. 젖은 바닥 위에 흑철색과 진홍색의 낯선 기체가 서 있다. 카야의 B1은 다리가 분해돼 있다." },
+  {"cam": "b2", "do": "hold", "wait": 3},
   { "who": "dora", "text": "다들 모여라. 본부에서 회신이 왔다. 켈러 중령님 서명이야." },
   { "who": "nina", "text": "“노획 기체 현장 검수 승인. 고생 많으세요, 07소대. 인계 차량은 내일 오전 도착합니다.” … 되게 친절하시네요." },
   { "who": "sea", "cam": "b2", "text": "규정 14조. 미식별 시제기는 즉시 봉인 후 후방 이송입니다. 왜 밤새 여기 둡니까?" },
@@ -36,7 +36,7 @@
   { "who": "dora", "mood": "hard", "text": "카야, 나가라. 바스 소위, 무전은 열어 두마. 이상한 소리 하면 바로 끊는다." }
  ],
  "after": [
-  { "cam": "b2", "text": "B2의 방열판에서 김이 천천히 올라온다. 카야가 조종석에서 내려와 장갑을 벗는다." },
+  {"cam": "back", "do": "hold", "wait": 3.4, "act": "vent_loop~"},
   { "who": "dora", "cam": "wide", "text": "수고했다. 발전기도 무사하고, 저쪽 조종사들도 다 살아 있어." },
   { "who": "marta", "cam": "chest", "act": "B2에 기대며", "text": "고생 많으셨어요. 린트 손이 제법 맞으시나 봐요. 열 기록이 아주 고우세요." },
   { "who": "nina", "text": "세아 선배 저격도 딱이었어요!" },
@@ -72,6 +72,7 @@
   "legs": [ { "who": "sea", "mood": "hard", "text": "린트, {side} 돌격기는 다리를 노리십시오. 붙으면 그 장갑으론 못 버팁니다." } ],
   "kneel": [ { "who": "kaya", "text": "확인! 앉혔다!" }, { "who": "marta", "text": "오, 살살 다뤄 줘서 고맙다. 떨어진 부품은 끝나고 회수하자." } ],
   "arm": [ { "who": "kaya", "mood": "hard", "text": "한쪽 팔 뗐고, 다음!" } ],
+  "lastGun": [ { "who": "yuri", "mood": "hard", "text": "남은 탄 {left}. {side}으로 {meters}미터. 하나 남았습니다." } ],
   "last": [ { "who": "yuri", "mood": "hard", "text": "열 {heat}%. 한 발이면 {next}%입니다. {side}으로 {meters}미터. 하나 남았습니다." } ],
   "finish": [ { "who": "kaya", "mood": "hard", "text": "{last}%짜리 받아라!" } ],
   "finishCool": [ { "who": "kaya", "text": "… 멈췄다. 이제 끝이지?" } ],

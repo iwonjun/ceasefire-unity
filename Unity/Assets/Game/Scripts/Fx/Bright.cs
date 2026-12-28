@@ -12,7 +12,7 @@ namespace Ceasefire
     /// </summary>
     public sealed class Bright : MonoBehaviour
     {
-        static Bright it; ColorAdjustments tone; LiftGammaGain curve; float exposure, lift; /// <summary>기체 가장자리를 밝히는 정도. 0이면 밝히지 않는다</summary>
+        static Bright it; ColorAdjustments tone; LiftGammaGain curve; MotionBlur blur; float exposure, lift; /// <summary>기체 가장자리를 밝히는 정도. 0이면 밝히지 않는다</summary>
         public static float Rim { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -25,8 +25,12 @@ namespace Ceasefire
         }
         void Make()
         {
-            var v = gameObject.AddComponent<Volume>(); v.isGlobal = true; v.priority = 20; v.sharedProfile = ScriptableObject.CreateInstance<VolumeProfile>(); tone = v.sharedProfile.Add<ColorAdjustments>(); curve = v.sharedProfile.Add<LiftGammaGain>();
+            var v = gameObject.AddComponent<Volume>(); v.isGlobal = true; v.priority = 20; v.sharedProfile = ScriptableObject.CreateInstance<VolumeProfile>(); tone = v.sharedProfile.Add<ColorAdjustments>(); curve = v.sharedProfile.Add<LiftGammaGain>(); blur = v.sharedProfile.Add<MotionBlur>(); blur.mode.Override(MotionBlurMode.CameraAndObjects); blur.quality.Override(MotionBlurQuality.Medium); blur.clamp.Override(0.035f);
         }
+        /// <summary>번지는 길이를 프레임이 아니라 시간(1/180초)에 맞춘다. 프레임이 느려도 화면이 뭉개지지 않는다</summary>
+        public static void Cut() { if (it) it.still = 2; } int still; // 카메라가 다른 자리로 바로 바뀌면 그 프레임은 번지지 않게 한다
+        void LateUpdate() { float frame = Mathf.Max(Time.deltaTime, Time.unscaledDeltaTime); still--; blur.intensity.Override(Settings.Blur && still < 0 && frame > 0 ? Mathf.Min(0.6f, 1 / 180f / frame) : 0); var me = PlayerPilot.I ? PlayerPilot.I.Mech : null; if (me == sharp) return; sharp = me; if (me) foreach (var r in me.GetComponentsInChildren<Renderer>(true)) r.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion; } // 내 기체는 또렷하게 두고 둘레만 번진다
+        Mech sharp;
         /// <summary>설정에서 밝기를 바꾸면 바로 보인다</summary>
         public static void Apply()
         {

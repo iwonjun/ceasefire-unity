@@ -12,7 +12,7 @@ namespace Ceasefire
         public static HangarPart Part = HangarPart.Title;
         public static string Mission = "01"; // 지금 미션의 번호. MissionSpec과 Story가 이 값을 따른다
         public static string Checkpoint = ""; // 전투를 시작할 곳
-        public struct Report { public float Time, HP; public int MaxHeat, Overheats, Hot, Shots, Legs, Tries, Weak, Reloads; public bool B1; public (string Name, string Value)[] Guarded; }
+        public struct Report { public float Time, HP; public int MaxHeat, Overheats, Hot, Shots, Legs, Tries, Weak, Reloads; public bool B1, Live, Thrown; public (string Name, string Value)[] Guarded; }
         public static Report Last; public static int Tries;
         static Game it; Image shade; Text label; bool busy;
 

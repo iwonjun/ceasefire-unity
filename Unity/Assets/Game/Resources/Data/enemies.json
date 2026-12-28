@@ -51,10 +51,11 @@
  "Weapons": {
   "_주석": "이 게임에만 있거나 쏘는 느낌을 바꾼 무기. 이름이 같으면 이 값이 이긴다. balance.json은 Roblox 수치에서 다시 만들어지므로 여기에 둔다. LockAngle은 조준점에서 이만큼 안에 있는 적을 자동으로 잡는 각도",
   "BeamRifle": { "Name": "빔 라이플", "Damage": 88, "Interval": 0.45, "Heat": 25, "Range": 550, "Spread": 0.15, "BoostSpread": 1.6 },
+  "_기관단총": "B2의 오른손에 빔 라이플 대신 든다. 열이 없고, Mag × (Packs + 1)발이 들고 나가는 탄의 전부다. 다 쓰면 총을 버린다",
+  "SMG": { "Name": "기관단총", "Damage": 20, "Interval": 0.09, "Mag": 40, "Packs": 7, "Reload": 1.6, "Range": 400, "Spread": 0.5, "BoostSpread": 1.9, "FalloffStart": 100, "FalloffMin": 0.6 },
   "Marksman": { "Name": "마크스맨", "Damage": 33, "Interval": 0.27, "Mag": 10, "Packs": 5, "Reload": 1.5, "Range": 600, "Spread": 0.12, "BoostSpread": 2.2 },
-  "Bazooka": { "Name": "유도 바주카", "Damage": 160, "Splash": 80, "Radius": 12, "Speed": 120, "Turn": 2.6, "Life": 3.4, "LockRange": 300, "LockAngle": 9, "Cooldown": 9, "Heat": 25 },
-  "_다연장": "두 기체의 기본 무장. Count는 한 번에 쏘는 발수, Locks는 한꺼번에 잡는 적의 수, LockTime은 하나를 더 잡기까지의 초, Interval은 발과 발 사이의 초. B1은 어깨 발사기가 작다",
-  "Swarm": { "Name": "다연장 미사일", "Count": 8, "Damage": 20, "Splash": 8, "Radius": 6, "Speed": 135, "Turn": 3.2, "Life": 4, "LockRange": 300, "LockAngle": 17, "Locks": 4, "LockTime": 0.22, "Interval": 0.07, "Cooldown": 14, "Heat": 10 },
+  "_다연장": "두 기체의 기본 무장. 왼 어깨 발사관에서 나간다. B2의 유도 바주카를 빼고 그만큼 세게 했다(2026-12-27). Count는 한 번에 쏘는 발수(발사관의 칸 수와 같다), Locks는 한꺼번에 잡는 적의 수, LockTime은 하나를 더 잡기까지의 초, Interval은 발과 발 사이의 초. B1은 어깨 발사기가 작다",
+  "Swarm": { "Name": "다연장 미사일", "Count": 8, "Damage": 26, "Splash": 10, "Radius": 6, "Speed": 135, "Turn": 3.2, "Life": 4, "LockRange": 300, "LockAngle": 17, "Locks": 4, "LockTime": 0.22, "Interval": 0.07, "Cooldown": 11, "Heat": 20 },
   "SwarmB1": { "Name": "다연장 미사일", "Count": 6, "Damage": 18, "Splash": 7, "Radius": 6, "Speed": 135, "Turn": 3.2, "Life": 4, "LockRange": 300, "LockAngle": 17, "Locks": 3, "LockTime": 0.25, "Interval": 0.08, "Cooldown": 15 },
   "_플레어": "Count는 쌓아 두는 횟수, Cooldown은 한 번이 채워지는 초(수리 구역에서는 네 배 빠르다), Life는 퍼져 있는 초, Range 안에서 쫓아오는 유도탄을 끌어간다. Radius보다 가까우면 늦었다",
   "Flare": { "Name": "채프 · 플레어", "Count": 3, "Cooldown": 16, "Interval": 0.9, "Life": 2.6, "Range": 320, "Radius": 10 }

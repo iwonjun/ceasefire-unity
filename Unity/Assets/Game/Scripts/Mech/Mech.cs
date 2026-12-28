@@ -248,6 +248,13 @@ namespace Ceasefire
         public bool Jump(float power) { if (!Grounded || Stopped || Stunned || Kneeling || Down || Rolling || Held || jumpAt >= 0 || DashLeft > 0) return false; jumpAt = Time.time + Balance.Weight.JumpWind; jumpPower = power; Pose.Impulse("Land", 0.75f); return true; }
         /// <summary>맞거나 쏘아서 몸이 밀린다</summary>
         public void Shove(Vector3 v) => Velocity += v;
+        /// <summary>장면이 바뀐 순간에 이미 그 자세로 서 있게 한다. 움직이던 몸이 가라앉을 때까지 미리 돌린다</summary>
+        public void Poised()
+        {
+            if (Fixed || !Pose || !Pose.enabled) return; Pose.Velocity = Pose.Pull = Vector3.zero; Pose.Airborne = Pose.Boosting = Pose.Skidding = Pose.Shuffle = false; Pose.LegYaw = 0; Pose.Kneeling = Kneeling || Bow; Pose.Stopped = Stopped; for (int i = 0; i < 50; i++) Pose.Step(0.05f);
+        }
+        /// <summary>연출이 몸을 끌고 간다. 자리는 연출이 정하고, 걸음과 기울기와 불꽃은 그 빠르기대로 움직인다. null이면 놓는다</summary>
+        public void Drive(Vector3 at, Quaternion look, Vector3? speed, bool boost = false) { Warp(at, look); driven = speed; hurry = boost; } Vector3? driven; bool hurry;
         public void Warp(Vector3 at, Quaternion look)
         {
             Body.enabled = false; transform.SetPositionAndRotation(at, look); Body.enabled = true;
@@ -256,7 +263,7 @@ namespace Ceasefire
 
         void Update()
         {
-            float dt = Time.deltaTime; if (dt <= 0) return; if (thudAt > 0 && Time.time >= thudAt) { thudAt = -1; if (Rolling && Grounded) { Sound.At("land", Center, 0.4f, 1.2f); Fx.Dust(transform.position, 3); } } /* 어깨가 바닥에 닿는다 */ if (Fixed) { Heat.Step(dt); return; } if (Held) { Heat.Step(dt); Velocity = Vector3.zero; vertical = 0; legs = transform.eulerAngles.y; Hand(Vector3.zero, dt); return; } if (Time.time - poiseAt > Balance.Of("Poise.Hold")) Poise = Mathf.Max(0, Poise - Balance.Of("Poise.Fade") * dt);
+            float dt = Time.deltaTime; if (dt <= 0) return; if (thudAt > 0 && Time.time >= thudAt) { thudAt = -1; if (Rolling && Grounded) { Sound.At("land", Center, 0.4f, 1.2f); Fx.Dust(transform.position, 3); } } /* 어깨가 바닥에 닿는다 */ if (Fixed) { Heat.Step(dt); return; } if (Held) { Heat.Step(dt); Velocity = Vector3.zero; vertical = 0; legs = transform.eulerAngles.y; Hand(Vector3.zero, dt); return; } if (driven is Vector3 run) { Heat.Step(dt); Boosting = hurry; Velocity = run; Grounded = true; Hand(run, dt); return; } if (Time.time - poiseAt > Balance.Of("Poise.Hold")) Poise = Mathf.Max(0, Poise - Balance.Of("Poise.Fade") * dt);
             var w = new Vector3(Wish.x, 0, Wish.z); Heat.Step(dt); bool rest = Time.time < restUntil;
             if (Stunned && UnityEngine.Random.value < dt * 16) Fx.Jolt(Center + UnityEngine.Random.insideUnitSphere * 1.6f);
             Boosting = WantBoost && !Stopped && !Stunned && !Kneeling && !Down && !Rolling && Time.time > BoostBlockedUntil && w.sqrMagnitude > 0.01f && jumpAt < 0;

@@ -23,7 +23,7 @@ float MapOpen(float3 p)
 }
 
 struct SurfaceIn { float3 p, n; float2 uv, st; half4 tint; half4 ex; float3 view; }; // ex: 층, 방식, 그늘, 녹
-struct SurfaceOut { half3 albedo, emission; half metal, rough, ao; float3 n; };
+struct SurfaceOut { half3 albedo, emission; half metal, rough, ao, coat; float3 n; }; // coat: 도장 위의 투명한 막
 
 // 화면 미분으로 탄젠트를 만든다. 정점 탄젠트가 필요 없고 좌우가 뒤집힌 무늬도 맞는다
 float3 Bend(float3 n, float3 dpx, float3 dpy, float2 dx, float2 dy, float2 t)
@@ -56,7 +56,7 @@ SurfaceOut Shade(SurfaceIn i)
         half4 c = SAMPLE_TEXTURE2D_GRAD(_Atlas, sampler_Atlas, i.uv, ux, uy), d = SAMPLE_TEXTURE2D_GRAD(_AtlasB, sampler_Atlas, i.uv, ux, uy); base *= c.rgb; tone = lerp(1, tone, 0.75); pic = 1; half shine = saturate((0.45 - d.b) * 4); rough = lerp(max(rough, d.b), d.b, shine); metal = d.a; tone = lerp(tone, 1, shine * 0.7);
         bumped = n + bend * (1 - shine * 0.8) + Bend(n, dpx, dpy, ux, uy, d.xy * 2 - 1); wear *= 1 - shine; glow = c.rgb;
     }
-    half3 albedo = base * tone;
+    half3 albedo = base * tone; half coat = info.z > 0 && info.z < 1.5 && pic < 0.5 ? 1 : 0;
     if (info.w > 0) albedo = lerp(albedo, half3(0.30, 0.29, 0.27) * tone, A.a * 0.85); // 줄눈
     UNITY_BRANCH if (mode == 8 && i.ex.w > 0.01 && n.y > 0.3) // 바위와 자갈 위에 앉은 모래: 오목한 데부터 덮는다
     {
@@ -69,14 +69,14 @@ SurfaceOut Shade(SurfaceIn i)
     {
         bool lane = info.z > 1.5; float spot = MapNoise(p.xz * 1.3 + p.y * 1.9) * MapNoise(p.zy * 0.45 + p.x * 0.31 + 7), edge = wear * wear, th = lane ? 0.16 + 0.42 * broad + 0.3 * edge : 0.05 + 0.62 * edge * smoothstep(0.05, 0.6, spot) + 0.12 * (broad - 0.4) * i.ex.w; float k = max(grain * 0.8, 0.025) + far * 0.1; half chip = smoothstep(th + k, th - k, A.a), halo = smoothstep(th + 0.16, th, A.a) * (1 - chip);
         half old = saturate(i.ex.w * 1.35 - 0.25 + (big - 1) * 1.4 + (broad - 0.5) * 0.8); half3 under = lerp(half3(0.36, 0.36, 0.36), lerp(half3(0.115, 0.05, 0.026), half3(0.26, 0.115, 0.045), saturate(big - 0.5)), old) * tone;
-        if (lane) { under = lerp(half3(0.075, 0.076, 0.08), half3(0.27, 0.27, 0.255), i.ex.w) * tone; old = 1; halo = 0; } albedo = lerp(albedo, albedo * lerp(half3(0.8, 0.8, 0.8), half3(0.62, 0.42, 0.30), old), halo * 0.75); albedo = lerp(albedo, under, chip); metal = lerp(metal, 1 - old, chip); rough = lerp(rough, lerp(0.42, lane ? 0.8 : 0.88, old), chip); ao *= 1 - 0.25 * halo;
+        if (lane) { under = lerp(half3(0.075, 0.076, 0.08), half3(0.27, 0.27, 0.255), i.ex.w) * tone; old = 1; halo = 0; } albedo = lerp(albedo, albedo * lerp(half3(0.8, 0.8, 0.8), half3(0.62, 0.42, 0.30), old), halo * 0.75); albedo = lerp(albedo, under, chip); metal = lerp(metal, 1 - old, chip); rough = lerp(rough, lerp(0.42, lane ? 0.8 : 0.88, old), chip); ao *= 1 - 0.25 * halo; coat *= (1 - chip) * (1 - 0.7 * halo);
     }
     else { albedo *= 1 + 0.16 * wear * wear * (1 - metal); rough = saturate(rough + 0.06 * wear); }
     // 때: 바닥 가까이 튄 흙과 벽을 타고 흐른 자국
     float side = saturate(1 - abs(n.y) * 1.4); if (side > 0.01 && pic < 0.5 || mode == 1)
     {
         float h = dot(p.xz, normalize(float2(-n.z, n.x) + 1e-4)); half low = saturate(1 - p.y / 1.5) * saturate(p.y * 4 + 1); low *= low * (0.35 + 0.65 * MapNoise(float2(h * 1.7, p.y * 2.3))); half run = smoothstep(0.55, 0.95, MapNoise(float2(h * 5.1, p.y * 0.27)) * 0.65 + MapNoise(float2(h * 17, p.y * 0.8)) * 0.35);
-        half dirt = side * saturate(low * 0.75 + run * 0.30 * (1 - metal * 0.5)); albedo = lerp(albedo, half3(0.105, 0.092, 0.075), dirt * 0.72); rough = lerp(rough, 0.88, dirt * 0.8); metal *= 1 - dirt * 0.8;
+        half dirt = side * saturate(low * 0.75 + run * 0.30 * (1 - metal * 0.5)); albedo = lerp(albedo, half3(0.105, 0.092, 0.075), dirt * 0.72); rough = lerp(rough, 0.88, dirt * 0.8); metal *= 1 - dirt * 0.8; coat *= 1 - dirt;
     }
     else if (n.y > 0.7) {
         UNITY_BRANCH if (layer == 4 || layer == 6 || (layer >= 13 && layer <= 15)) // 넓은 바닥: 오래 밟히고 젖었다 마른 얼룩, 기름 자국
@@ -90,15 +90,15 @@ SurfaceOut Shade(SurfaceIn i)
     bool drift = mode == 5; UNITY_BRANCH if (_MapSnow + _MapWet + (drift ? 1 : 0) > 0.01 && n.y > 0.05)
     {
         float open = MapOpen(p), fine = MapNoise(p.xz * 1.9) * 0.6 + MapNoise(p.xz * 5.3) * 0.4; float wet = _MapWet * open * smoothstep(0.3, 0.8, n.y), dip = (0.5 - B.a) * 0.10, pool = wet * smoothstep(0.50, 0.66, broad + (fine - 0.5) * 0.10 + dip) * smoothstep(0.985, 0.999, n.y);
-        half damp = min(1, wet * 1.4) * smoothstep(0.72 - _MapWet, 1.02 - _MapWet, broad + (fine - 0.5) * 0.25), soak = damp * (1 - metal); /* 비가 약하면 군데군데만 젖는다 */ albedo *= lerp(1, 0.50, soak * 0.9); rough = lerp(rough, rough * 0.38 + 0.06, damp * 0.85); rough = lerp(rough, 0.035, pool); metal *= 1 - pool; ao = lerp(ao, 1, pool); nn = normalize(lerp(nn, n, pool * 0.97));
+        half damp = min(1, wet * 1.4) * smoothstep(0.72 - _MapWet, 1.02 - _MapWet, broad + (fine - 0.5) * 0.25), soak = damp * (1 - metal); /* 비가 약하면 군데군데만 젖는다 */ albedo *= lerp(1, 0.50, soak * 0.9); rough = lerp(rough, n.y > 0.8 ? 0.13 + 0.08 * rough : rough * 0.38 + 0.06, damp * 0.92); /* 젖은 길은 0.2 안팎 */ rough = lerp(rough, 0.03, pool); metal *= 1 - pool; ao = lerp(ao, 1, pool); nn = normalize(lerp(nn, n, pool * 0.97));
         float amount = drift ? max(_MapSnow, i.ex.w) : _MapSnow; float snow = open * smoothstep(0.78 - 0.5 * amount, 1.02 - 0.42 * amount, n.y + (fine - 0.5) * 0.35 + (broad - 0.5) * 0.45 * (1.15 - amount) + (B.a - 0.8) * 0.25) * saturate(amount * 1.6);
         float2 sg = float2(p.x, -p.z) / 5, sx = float2(dpx.x, -dpx.z) / 5, sy = float2(dpy.x, -dpy.z) / 5; half4 sa = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfA, sampler_SurfA, sg, 20, sx, sy), sb = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfB, sampler_SurfA, sg, 20, sx, sy); float2 sn = sb.xy * 2 - 1;
-        albedo = lerp(albedo, half3(0.74, 0.79, 0.86) * sa.rgb * 2 * lerp(0.92, 1.04, fine), snow); rough = lerp(rough, sb.b, snow); metal *= 1 - snow; glow *= 1 - snow; ao = lerp(ao, 1, snow); float2 dq = p.xz * float2(0.42, 0.75); float d0 = MapNoise(dq), d1 = MapNoise(dq + float2(0.35, 0)), d2 = MapNoise(dq + float2(0, 0.35)); nn = normalize(lerp(nn, n + float3(sn.x * 0.35 + (d0 - d1) * 0.75, 0, sn.y * 0.35 + (d0 - d2) * 0.75), snow * 0.9)); // 바람에 물결친 눈
+        albedo = lerp(albedo, half3(0.74, 0.79, 0.86) * sa.rgb * 2 * lerp(0.92, 1.04, fine), snow); rough = lerp(rough, sb.b, snow); metal *= 1 - snow; glow *= 1 - snow; coat *= 1 - snow; ao = lerp(ao, 1, snow); float2 dq = p.xz * float2(0.42, 0.75); float d0 = MapNoise(dq), d1 = MapNoise(dq + float2(0.35, 0)), d2 = MapNoise(dq + float2(0, 0.35)); nn = normalize(lerp(nn, n + float3(sn.x * 0.35 + (d0 - d1) * 0.75, 0, sn.y * 0.35 + (d0 - d2) * 0.75), snow * 0.9)); // 바람에 물결친 눈
     }
     // 멀리서 반짝이는 점을 줄인다
     float3 vx = ddx(nn), vy = ddy(nn); float var = min(0.5 * (dot(vx, vx) + dot(vy, vy)), 0.22); rough = sqrt(saturate(rough * rough + var));
     if (layer == 25 && pic < 0.5) ao *= 0.6; // 창유리 뒤는 어두운 방이라 하늘을 절반만 비춘다
-    o.albedo = saturate(albedo); o.metal = metal; o.rough = clamp(rough, 0.03, 1); o.ao = ao; o.n = nn; o.emission = _Glow > 0 ? (pic > 0.5 ? glow : i.tint.rgb) * _Glow : 0; return o;
+    o.albedo = saturate(albedo); o.metal = metal; o.rough = clamp(rough, 0.03, 1); o.ao = ao; o.coat = coat; o.n = nn; o.emission = _Glow > 0 ? (pic > 0.5 ? glow : i.tint.rgb) * _Glow : 0; return o;
 }
 
 // ---- 뚫린 면(_Cut): 철망 발판과 울타리. 막대 두께만큼 옆에서 보면 막혀 보인다
