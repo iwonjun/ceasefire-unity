@@ -281,6 +281,11 @@ namespace Ceasefire
                 new Key { T = 0.2f, Pitch = -6, Yaw = 16, L = new Arm(164, 6, 0, 16, 30), R = new Arm(60, 24, 0, 70, 0), HipL = 44, KneeL = 40, HipR = -26, KneeR = 24, Head = -26, Ease = 1 }, // 왼손이 먼저 나간다
                 new Key { T = 0.34f, Pitch = 26, Yaw = -8, L = new Arm(140, 14, 4, 84, 30), R = new Arm(130, 24, -4, 88, -80), HipL = 88, KneeL = 108, HipR = -20, KneeR = 78, Head = -30, Ease = 2 }, // 무게가 실리며 주저앉는다
                 bear(0.6f), sag(1.2f), sag(1.6f)).Hold = true;
+            // 왼손을 뻗어 높은 손잡이를 잡아 내린다
+            Add("Reach", 2.3f, new Key { T = 0, L = rest }, new Key { T = 0.6f, Pitch = 6, Yaw = 14, L = new Arm(112, 4, 6, 14, 20), HipL = 26, KneeL = 26, HipR = -14, KneeR = 24, Head = -12 }, new Key { T = 0.85f, Pitch = 6, Yaw = 14, L = new Arm(112, 4, 6, 14, 20), HipL = 26, KneeL = 26, HipR = -14, KneeR = 24, Head = -12 }, new Key { T = 1.1f, Pitch = 14, Yaw = 10, L = new Arm(62, 4, 6, 40, 10), HipL = 32, KneeL = 40, HipR = -16, KneeR = 34, Head = -4, Ease = 1 }, new Key { T = 1.7f, Pitch = 12, Yaw = 10, L = new Arm(60, 4, 6, 40, 10), HipL = 32, KneeL = 38, HipR = -16, KneeR = 32, Head = -10 }, new Key { T = 2.3f, L = rest }).KeepGun = true;
+            // 칼끝을 앉은 상대의 조종석 앞에 겨눈 채 멈춘다
+            Key halt(float t, float ease = 0) => new Key { T = t, Yaw = 24, Pitch = 12, L = new Arm(66, 0, -16, 0, -90), R = new Arm(-20, 26, 0, 50, 0), HipL = 44, KneeL = 50, HipR = -28, KneeR = 26, Head = 12, Ease = ease };
+            Add("Halt", 1.9f, new Key { T = 0, Yaw = -40, Pitch = 16, L = new Arm(70, 0, -70, 10, -88), R = new Arm(-12, 50, 0, 40, 0), HipL = -20, KneeL = 40, HipR = 50, KneeR = 62 }, new Key { T = 0.55f, Yaw = -10, Pitch = 4, L = new Arm(96, 0, 10, 60, -70), R = new Arm(-20, 30, 0, 50, 0), HipL = 14, KneeL = 30, HipR = 6, KneeR = 30, Head = 4 }, halt(1.0f, 1), halt(1.9f)).Blade(0, 99, 0.6f, 0.95f).Hold = true;
             // 받치던 것을 소리 나지 않게 내려놓는다. 뒷걸음으로 물러나며 팔이 어깨에서 허리까지 내려온다
             Add("SetDown", 4.1f, bear(0),
                 new Key { T = 1.3f, Pitch = 12, L = new Arm(128, 12, 4, 40, 20), R = new Arm(118, 20, -4, 58, -70), HipL = 46, KneeL = 60, HipR = -24, KneeR = 40, Head = -14 },

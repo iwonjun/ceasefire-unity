@@ -94,6 +94,11 @@ namespace Ceasefire
         /// <summary>팔다리 하나를 바로 떼어 낸다</summary>
         public void Tear(Zone zone, Damage d) { if (!broken.Contains(zone) && partHP.ContainsKey(zone)) BreakPart(zone, d); }
 
+        /// <summary>지금 맞히면 크게 다치는 상태: 열린 방열판, 무방비, 열린 코어</summary>
+        public bool Bare(Zone zone) => Heat.Venting || Shut > 1 || Stunned && stunWeak || GetComponent<Fortress>() is Fortress f && f.Open && (zone == Zone.ArmL || zone == Zone.ArmR);
+        /// <summary>장갑이 막고 있는 상태</summary>
+        public bool Plated(Zone zone) => zone == Tough || !Heat.Venting && Shut < 1 || Armor > 1.05f && zone == Zone.Core;
+
         /// <summary>대시와 뛰어들기를 바로 끊는다</summary>
         public void Settle() { DashLeft = 0; lungeUntil = 0; rollUntil = 0; restUntil = 0; jumpAt = -1; }
 
@@ -181,9 +186,11 @@ namespace Ceasefire
             partHP[zone] = 0; broken.Add(zone);
             Rig.Break(zone, World.Debris);
             var at = d.Point.sqrMagnitude > 0 ? d.Point : Center;
-            Fx.PartBreak(at); Sound.At("part_break", at, 1f); if (d.From && !d.From.Hostile) HitStop.Do(Balance.Weight.StopBreak);
+            Fx.PartBreak(zone == Zone.ArmL || zone == Zone.ArmR ? Stump(zone, at) : at, Finisher.On); Sound.At("part_break", at, 1f); Sound.At("part_ring", at, 0.75f); if (d.From && !d.From.Hostile) HitStop.Do(Balance.Weight.StopBreak);
             OnBreak?.Invoke(zone, d);
         }
+        /// <summary>떨어져 나간 자리. 불꽃은 여기서 나고 날아가는 팔은 덮지 않는다</summary>
+        Vector3 Stump(Zone zone, Vector3 or) { var a = Rig[zone == Zone.ArmL ? "ArmL" : "ArmR"]; return a ? a.position : or; }
         public void Stop(Damage d)
         {
             if (Stopped) return;
@@ -255,6 +262,8 @@ namespace Ceasefire
         }
         /// <summary>연출이 몸을 끌고 간다. 자리는 연출이 정하고, 걸음과 기울기와 불꽃은 그 빠르기대로 움직인다. null이면 놓는다</summary>
         public void Drive(Vector3 at, Quaternion look, Vector3? speed, bool boost = false) { Warp(at, look); driven = speed; hurry = boost; } Vector3? driven; bool hurry;
+        /// <summary>구르기, 대시, 넘어짐에서 남은 힘을 끊는다. 컷은 싸우던 중에 시작되므로, 그대로 두면 컷이 놓은 자리에서 밀려 나간다</summary>
+        public void StandStill() { Settle(); downUntil = stunUntil = 0; hopping = false; thudAt = -1; Wish = Vector3.zero; WantBoost = WantHover = false; Velocity = new Vector3(0, Velocity.y, 0); if (Pose && (Pose.Playing == "Roll" || Pose.Playing == "Fall")) Pose.Cut(0.12f); }
         public void Warp(Vector3 at, Quaternion look)
         {
             Body.enabled = false; transform.SetPositionAndRotation(at, look); Body.enabled = true;

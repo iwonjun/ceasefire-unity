@@ -35,7 +35,7 @@ namespace Ceasefire
             Skipped = false; Playing = true; yield return FadeTo(1, 0.35f);
             foreach (var l in lines)
             {
-                if (l.Cam != null) Aim(l.Cam); if (l.Place != null && !Skipped) StartCoroutine(Where(l.Place));
+                if (!l.Fits) continue; if (l.Cam != null) Aim(l.Cam); if (l.Place != null && !Skipped) StartCoroutine(Where(l.Place));
                 if (l.Do != null) { if (!Skipped) { Doing = l; yield return FadeTo(0, 0.2f); for (float w = 0; Game.Busy && w < 4; w += Time.unscaledDeltaTime) yield return null; /* 화면이 밝아진 뒤에 움직인다 */ Acting = true; var act_ = StillActs.Of(l, this); yield return act_ != null ? Perform(act_) : OnAction?.Invoke(l.Do); Acting = false; body.text = plate.text = act.text = hint.text = ""; plateBar.gameObject.SetActive(false); bust.enabled = false; bustOf = null; yield return FadeTo(1, 0.2f); } continue; }
                 if (Skipped && l.Pick == "ride") Skipped = false; // 넘기더라도 탈 기체는 고르게 한다
                 if (Skipped) continue;
@@ -45,7 +45,9 @@ namespace Ceasefire
             yield return FadeTo(0, 0.35f); Playing = false;
         }
         /// <summary>그림의 연출을 돌린다. 도는 동안에도 장면을 넘길 수 있다</summary>
-        IEnumerator Perform(IEnumerator e) { var s = new Stack<IEnumerator>(); s.Push(e); while (s.Count > 0) { if (Skip()) { foreach (var a in GetComponentsInChildren<AudioSource>()) Destroy(a.gameObject); yield break; } var top = s.Peek(); if (!top.MoveNext()) { s.Pop(); continue; } if (top.Current is IEnumerator inner) { s.Push(inner); continue; } yield return top.Current; } }
+        IEnumerator Perform(IEnumerator e) { var s = new Stack<IEnumerator>(); s.Push(e); while (s.Count > 0) { if (Skip()) { foreach (var a in GetComponentsInChildren<AudioSource>()) Destroy(a.gameObject); if (Over) Destroy(Over); yield break; } var top = s.Peek(); if (!top.MoveNext()) { s.Pop(); continue; } if (top.Current is IEnumerator inner) { s.Push(inner); continue; } yield return top.Current; } }
+        /// <summary>연출이 그림 위에 따로 얹은 것. 장면을 넘기면 함께 걷는다</summary>
+        public GameObject Over;
         /// <summary>지금 하는 연출의 대본 줄. 글이 함께 적혀 있으면 연출이 때를 맞춰 띄운다</summary>
         public Line Doing { get; private set; } /// <summary>말 없이 화면이 움직이는 중이다. 자동 시험이 촘촘히 찍는다</summary>
         public static bool Acting; /// <summary>지금 장소 그림이 깔려 있다</summary>
@@ -101,14 +103,20 @@ namespace Ceasefire
         /// <summary>고르기. 줄거리는 같고 다음 한두 줄만 달라진다. 가리키는 동안 그 답의 카메라를 보여 준다</summary>
         IEnumerator Choose(Line l)
         {
-            var c = Ui.Canvas("ChoiceCanvas", 25, true); c.transform.SetParent(transform); int done = -1, seen = -1; var list = new List<Button>(); float top = 70 + (l.Options.Count - 1) * 36;
-            for (int i = 0; i < l.Options.Count; i++) { int k = i; list.Add(Ui.Button(c.transform, l.Options[i].Label, new Vector2(0.5f, 0.5f), new Vector2(430, top - i * 72), new Vector2(820, 60), () => done = k, 27)); }
+            var c = Ui.Canvas("ChoiceCanvas", 25, true); c.transform.SetParent(transform); int done = -1, seen = -1; var list = new List<Button>(); float shown = Time.unscaledTime, top = 70 + (l.Options.Count - 1) * 36;
+            bool ride = l.Pick == "ride"; if (ride) Ui.Label(c.transform, "오늘 탈 기체", 25, Ui.Teal, new Vector2(0.5f, 0.5f), new Vector2(430, 232), new Vector2(820, 36), TextAnchor.MiddleLeft, true); // 말투가 아니라 싸우는 법이 달라지는 고르기다. 모양을 다르게 한다
+            for (int i = 0; ride && i < l.Options.Count; i++)
+            {
+                int k = i; var o = l.Options[i]; var part = (o.Label + " — ").Split(new[] { " — " }, StringSplitOptions.None); var b = Ui.Button(c.transform, "", new Vector2(0.5f, 0.5f), new Vector2(430, 130 - i * 160), new Vector2(820, 144), () => done = k); list.Add(b); var r = b.transform; var L = new Vector2(0, 0.5f);
+                Ui.Panel(r, "Bar", L, Vector2.zero, new Vector2(6, 144), Ui.Teal); Ui.Label(r, part[0], 52, Ui.Text, L, new Vector2(34, 0), new Vector2(130, 80), TextAnchor.MiddleLeft, true); Ui.Label(r, o.Role ?? part[1], 30, Ui.Text, L, new Vector2(176, 26), new Vector2(630, 44), TextAnchor.MiddleLeft, true); if (o.Role != null) Ui.Label(r, part[1], 22, Ui.Dim, L, new Vector2(176, -26), new Vector2(630, 36), TextAnchor.MiddleLeft);
+            }
+            for (int i = 0; !ride && i < l.Options.Count; i++) { int k = i; list.Add(Ui.Button(c.transform, l.Options[i].Label, new Vector2(0.5f, 0.5f), new Vector2(430, top - i * 72), new Vector2(820, 60), () => done = k, 27)); }
             for (int i = 0; i < list.Count; i++) { var n = list[i].navigation; n.mode = Navigation.Mode.Explicit; n.selectOnUp = list[(i + list.Count - 1) % list.Count]; n.selectOnDown = list[(i + 1) % list.Count]; list[i].navigation = n; }
             hint.text = "위아래로 고르고 눌러서 정한다"; Game.Mouse(true); yield return null; UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null); list[0].Select();
             while (done < 0)
             {
                 var on = UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject; int at = list.FindIndex(b => b.gameObject == on); if (at < 0) { list[Mathf.Max(0, seen)].Select(); at = Mathf.Max(0, seen); }
-                if (at != seen) { seen = at; if (l.Options[at].Cam != null) Aim(l.Options[at].Cam); } if (GameInput.Bot && GameInput.Next) done = Mathf.Min(l.Pick == "ride" ? BotPick : 0, list.Count - 1); yield return null;
+                if (at != seen) { seen = at; if (l.Options[at].Cam != null) Aim(l.Options[at].Cam); } if (GameInput.Bot && GameInput.Next && Time.unscaledTime - shown > 0.8f /* 시험할 때 고르는 화면이 찍힐 틈 */) done = Mathf.Min(l.Pick == "ride" ? BotPick : 0, list.Count - 1); yield return null;
             }
             Picked = done; Game.Mouse(false); Destroy(c.gameObject); OnPick?.Invoke(l.Pick, l.Options[done].Id); yield return null;
         }

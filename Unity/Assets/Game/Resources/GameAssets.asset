@@ -138,6 +138,8 @@ MonoBehaviour:
     Asset: {fileID: 8300000, guid: 925ae8e0848c3404580265c3d4a8dd4e, type: 3}
   - Name: part_break
     Asset: {fileID: 8300000, guid: fc22a0391e6bba44688e678c7511a9b2, type: 3}
+  - Name: part_ring
+    Asset: {fileID: 8300000, guid: d70e53bd73362104083318a33ce0bd3d, type: 3}
   - Name: plug
     Asset: {fileID: 8300000, guid: 57ace23bbd14de343b53e3c6f060a303, type: 3}
   - Name: pod_fire

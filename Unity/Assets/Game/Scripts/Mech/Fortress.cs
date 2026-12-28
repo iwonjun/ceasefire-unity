@@ -73,9 +73,14 @@ namespace Ceasefire
             yield return null; while (!down)
             {
                 Doing = ""; busy = false; float wait = V("Rest") * Slow * Calm; for (float t = 0; t < wait || !Active; t += Time.deltaTime) { if (down) yield break; yield return null; } var p = PlayerPilot.I; if (!p || p.Mech.Stopped) { yield return null; continue; }
-                busy = true; string what = Choose(Vector3.Distance(p.transform.position, transform.position)); last = Doing = what; if (!seen.Contains(what)) seen.Add(what); openUntil = Time.time + 60; Sound.At("vent_open", Core[Now].position, 1, 0.6f); OnTell?.Invoke(what);
+                busy = true; string what = Choose(Vector3.Distance(p.transform.position, transform.position)); last = Doing = what; if (!seen.Contains(what)) seen.Add(what); openUntil = Time.time + 60; Unlatch(); OnTell?.Invoke(what);
                 yield return what == "gatling" ? Gatling(p) : what == "hammer" ? Hammer(p) : what == "missile" ? Missile(p) : Beam(p); Doing = "rest"; if (down) yield break; openUntil = Time.time + V("Open") * Slow; yield return new WaitForSeconds(V("Open") * Slow);
             }
+        }
+        /// <summary>덧문의 빗장이 풀린다. 큰 쇳소리와 김, 안쪽 불빛으로 어느 쪽이 열리는지 멀리서도 알 수 있다</summary>
+        void Unlatch()
+        {
+            var at = Core[Now].position; Sound.At("vent_open", at, 1, 0.6f); Sound.At("plug", at, 1, 0.5f); Fx.Light(at + transform.forward * 1.6f, new Color(1, 0.55f, 0.25f), 420, 22, 0.7f); for (int i = 0; i < 10; i++) Fx.Steam(at + transform.forward * 0.8f + transform.up * ((i % 2 * 2 - 1) * 0.9f), transform.up * (i % 2 * 2 - 1) + transform.forward * 0.6f, 2);
         }
         string Choose(float far)
         {

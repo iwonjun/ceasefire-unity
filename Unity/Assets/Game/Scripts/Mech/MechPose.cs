@@ -57,7 +57,7 @@ namespace Ceasefire
         readonly Dictionary<string, Spring> springs = new Dictionary<string, Spring>();
         readonly Dictionary<string, float> values = new Dictionary<string, float>();
         readonly Dictionary<Transform, Vector3> rest = new Dictionary<Transform, Vector3>();
-        float phase, leg, pitch, yaw, aim, air, glide, kneel, down, fall, skid, shuffle, legLength = 4.4f, swingAt = -10, seed, kneelDrop = 1.9f, kneelShin, kneelKnee = -1.35f, carry = 0.25f, hold, clock;
+        float phase, leg, pitch, yaw, aim, air, glide, kneel, down, fall, skid, shuffle, legLength = 4.4f, swingAt = -10, seed, kneelDrop = 1.9f, kneelShin, kneelKnee = -1.35f, carry = 0.25f, hold, clock, nodAt, nodBy;
         bool wasAir; int swingKind;
 
         /// <summary>0 이상이면 베는 동작을 그 순간에 멈춰 둔다. 칼끝을 겨눈 채 서 있을 때 쓴다</summary>
@@ -126,7 +126,8 @@ namespace Ceasefire
         float Follow(string name, float target, float dt)
         {
             springs.TryGetValue(name, out var s);
-            float w = Tau * Freq[name]; int n = Mathf.Max(1, Mathf.CeilToInt(dt * 120)); float h = dt / n;
+            float w = Tau * Freq[name]; if (!rig.IsB2 && (name == "BodyP" || name == "Land")) w *= 0.84f; // B1은 무거워서 천천히 일어선다
+            int n = Mathf.Max(1, Mathf.CeilToInt(dt * 120)); float h = dt / n;
             for (int i = 0; i < n; i++) { s.V += (w * w * (target - s.X) - 2 * w * s.V) * h; s.X += s.V * h; }
             springs[name] = s; return s.X;
         }
@@ -221,10 +222,10 @@ namespace Ceasefire
             if (Airborne) fall = Mathf.Min(fall, Velocity.y / Unit);
             else if (wasAir)
             {
-                if (fall < -14) { float k = Mathf.Clamp((-fall - 6) / 60, 0.12f, 0.9f); Impulse("Land", k * 2.1f); Impulse("BodyP", -0.16f * k); OnLand?.Invoke(k); }
+                if (fall < -14) { float k = Mathf.Clamp((-fall - 6) / 60, 0.12f, 0.9f); Impulse("Land", k * (rig.IsB2 ? 1.9f : 2.3f)); nodAt = now + 0.07f; nodBy = k; OnLand?.Invoke(k); } // 발이 닿고, 무릎이 눌리고, 그 뒤에 상체가 숙는다
                 fall = 0;
             }
-            wasAir = Airborne;
+            wasAir = Airborne; if (nodAt > 0 && now >= nodAt) { nodAt = 0; Impulse("BodyP", (rig.IsB2 ? -0.12f : -0.22f) * nodBy); }
             air += ((Airborne ? 1 : 0) - air) * Mathf.Min(1, dt * 6);
             bool gliding = Boosting && !Airborne && speed > 8;
             glide += ((gliding ? 1 : 0) - glide) * Mathf.Min(1, dt * (gliding ? 5 : 3.2f));

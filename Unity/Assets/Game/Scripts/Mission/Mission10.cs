@@ -37,7 +37,7 @@ namespace Ceasefire
         }
         void Hit() { if (truck.Ratio < 0.8f) Radio.Say("truckHit", 3, 5); }
         protected override void OnAimed(EnemyPilot e) { if (e.Prey == truck && Vector3.Distance(e.Mech.AimPoint, truck.Aim) < 9) Radio.Say("truckAim", 4, 2, false, Fill("side", Side(e.transform.position))); }
-        protected override void Sent(EnemyPilot e) { if (e.Spec.Id == "B1_05") Careful(e, "05소대 조종사 부상"); }
+        protected override void Sent(EnemyPilot e) { if (e.Spec.Id != "B1_05") return; Careful(e, "05소대 조종사 부상"); e.Mech.OnStop += d => { if (!Over) hud.Check(e.Mech.Center + Vector3.up * 2, "05소대 — 멈췄다"); }; }
 
         IEnumerator Prep()
         {
@@ -52,7 +52,7 @@ namespace Ceasefire
         IEnumerator Neighbors()
         {
             now = Stage.Ally; Player.CanFire = true; Sound.Music("music_sorrow", 0.6f); hud.Big("05소대", "이웃 소대의 B1 네 기", 3); Radio.Say("ally1", 3, 20); hud.Hint("팔이나 다리 하나만 부순다. 조종석은 쏘지 않는다", 8); foes.Clear(); yield return Send(foes, marks.All("ally1").Select(s => new Foe("B1_05", s)).ToArray()); enemySeen = true;
-            while (Alive && Left(foes).Count > 0) { hud.Goal("05소대를 멈춘다", $"팔이나 다리 하나만 · 남은 기체 {Left(foes).Count}"); yield return null; } if (!Alive) yield break; Radio.Say("down05", 2, 12); Sound.Music("music_tension", 0.4f); now = Stage.Roll; yield return new WaitForSeconds(1); KeepAt("inspect", truck.Ratio);
+            while (Alive && Left(foes).Count > 0) { hud.Goal("05소대를 멈춘다", $"팔이나 다리 하나만 · 멈춘 기체 {foes.Count - Left(foes).Count} / {foes.Count}"); yield return null; } if (!Alive) yield break; Radio.Say("down05", 2, 12); Sound.Music("music_tension", 0.4f); now = Stage.Roll; yield return new WaitForSeconds(1); KeepAt("inspect", truck.Ratio);
         }
         IEnumerator Inspectors()
         {

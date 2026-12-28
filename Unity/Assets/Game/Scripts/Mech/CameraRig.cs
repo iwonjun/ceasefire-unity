@@ -28,10 +28,10 @@ namespace Ceasefire
 
         void Awake() { I = this; Cam = GetComponent<Camera>(); }
         void OnDestroy() { if (I == this) I = null; }
-        void OnDisable() { if (Target) Veil(false); veiled = null; } // 대화 장면이 카메라를 가져갈 때
+        void OnDisable() { if (Target) Veil(false); veiled = null; see = 0; See(0); } // 대화 장면이 카메라를 가져갈 때
         public static void Shake(Vector3 at, float power, float range)
         {
-            if (!I) return; float k = power * Mathf.Clamp01(1 - Vector3.Distance(at, I.transform.position) / range);
+            if (!I) return; float k = power * Finisher.Calm * Mathf.Clamp01(1 - Vector3.Distance(at, I.transform.position) / range);
             I.trauma = Mathf.Min(1, I.trauma + k);
         }
         public static void Bump(float power) { if (I) I.trauma = Mathf.Min(1, I.trauma + power); }
@@ -64,7 +64,15 @@ namespace Ceasefire
                 var turn = Quaternion.Euler(0, Yaw, 0); var lag = Quaternion.Inverse(turn) * (focus - to); lag = new Vector3(Mathf.Clamp(lag.x, -1.3f, 1.3f), Mathf.Clamp(lag.y, -1.1f, 1.1f), Mathf.Clamp(lag.z, -2.6f, 1.8f)); focus = to + turn * lag;
                 tilt = Mathf.Lerp(tilt, 0, 1 - Mathf.Exp(-7 * dt)); Spring(ref dip, ref dipSpeed, 11, dt); Spring(ref push, ref pushSpeed, 12, dt); trauma = Mathf.MoveTowards(trauma, 0, 1.35f * dt);
             }
-            Place(dt);
+            Place(dt); See(dt);
+        }
+        static readonly int seeEye = Shader.PropertyToID("_SeeEye"), seeBody = Shader.PropertyToID("_SeeBody"), seeAim = Shader.PropertyToID("_SeeAim"); float see, heldAt;
+        /// <summary>카메라와 내 기체 사이, 조준선의 앞부분에 걸린 구조물을 솎아 내게 한다(Surface.hlsl). 조준이 건너뛰는 거리까지만이라 탄이 막히는 곳과 보이는 곳은 바뀌지 않는다</summary>
+        void See(float dt)
+        {
+            see = enabled ? Mathf.MoveTowards(see, 1, dt / 0.25f) : 0; if (see <= 0 || !Target) { Shader.SetGlobalVector(seeBody, Vector4.zero); Shader.SetGlobalVector(seeAim, Vector4.zero); return; }
+            Vector3 at = transform.position, body = Target.transform.position + Vector3.up * 2.7f, aim = at + transform.forward * distance; float mine = glance > 0 || close > 0.5f || veiled != null ? 0 : see; // 뒤를 돌아볼 때와 기체를 감췄을 때는 그대로 둔다
+            Shader.SetGlobalVector(seeEye, new Vector4(at.x, at.y, at.z, Target.transform.position.y + 0.25f)); Shader.SetGlobalVector(seeBody, new Vector4(body.x, body.y, body.z, mine)); Shader.SetGlobalVector(seeAim, new Vector4(aim.x, aim.y, aim.z, glance > 0 || close > 0.5f ? 0 : see));
         }
         float Assist(GameInput.State s) => AimAt && AimAt.Owner.Hostile && !AimAt.Owner.Stopped ? 1 - (GameInput.UsingPad ? 0.45f : 0.12f) * Settings.Assist : 1; // 적 위에서는 살짝 무거워진다
 
@@ -106,7 +114,8 @@ namespace Ceasefire
         {
             var look = Quaternion.Euler(-Pitch - kick - climb, Yaw + sway, 0); var side = Fit(Target.transform.position + Vector3.up * Focus, focus, look, out float want); float sights = Sights; want = Mathf.Min(want, Mathf.Lerp(-Offset.z, Balance.Gun("Near"), sights));
             var aside = side - Target.transform.position; aside.y = 0; tight = sights > 0.4f && aside.magnitude < (tight ? 2.8f : 2.5f); if (tight) want = Mathf.Min(want, 0.6f); // 벽에 붙어 카메라가 안쪽으로 밀리면 내 어깨가 조준점을 가린다. 앞으로 나와 겨눈다
-            distance = want < distance ? want : Mathf.Lerp(distance, want, 1 - Mathf.Exp(-(sights > 0.02f ? 14 : 6) * Mathf.Max(dt, 0.0001f)));
+            if (want < distance) { if (want < distance - 0.05f) heldAt = Time.time; distance = want; } // 막히면 바로 당기고, 트이면 잠깐 두었다가 0.2초쯤에 걸쳐 돌아온다. 모서리를 스칠 때 앞뒤로 튀지 않는다
+            else if (sights > 0.02f || Time.time > heldAt + 0.12f) distance = Mathf.Lerp(distance, want, 1 - Mathf.Exp(-(sights > 0.02f ? 14 : 6) * Mathf.Max(dt, 0.0001f)));
             transform.SetPositionAndRotation(side + look * Vector3.back * Mathf.Max(Mathf.Min(1, distance), distance * (1 - 0.14f * lean) - push * Calm) + Vector3.up * (Mathf.Clamp(dip, -0.9f, 0.5f) * Calm), look);
             float gap = Vector3.Distance(transform.position, Target.transform.position + Vector3.up * Focus); Veil(tight || gap < (veiled != null ? 2.4f : 2f));
             float shake = trauma * trauma * Settings.Shake * Calm;

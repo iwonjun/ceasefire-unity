@@ -8,7 +8,8 @@ namespace Ceasefire
     public abstract class Ward : MonoBehaviour
     {
         public static readonly List<Ward> All = new List<Ward>();
-        public string Label = ""; public float MaxHP { get; private set; } = 1; public float HP { get; private set; } = 1; public float LastHurt { get; private set; } = -99; public Vector3 LastPoint { get; private set; }
+        public string Label = ""; public float MaxHP { get; private set; } = 1; public float HP { get; private set; } = 1; public float LastHurt { get; private set; } = -99; public Vector3 LastPoint { get; private set; } /// <summary>마지막으로 쏜 쪽이 서 있던 자리</summary>
+        public Vector3 LastFrom { get; private set; }
         /// <summary>노리지 않은 적의 빗나간 탄이 주는 피해의 배율</summary>
         protected virtual float Stray => 1; /// <summary>적이 아니라 카야가 부술 수 있는 것</summary>
         protected virtual bool Fragile => false;
@@ -27,7 +28,7 @@ namespace Ceasefire
         public void Hurt(Damage d)
         {
             if (Destroyed || d.From && d.From.Hostile == Fragile) return;
-            float hurt = d.Amount * Scale; if (d.From && d.From.TryGetComponent<EnemyPilot>(out var pilot) && !pilot.Hunts) hurt *= Stray; HP = Mathf.Max(0, HP - hurt); LastHurt = Time.time; LastPoint = d.Point; OnHurt?.Invoke(); OnTake?.Invoke(d, hurt);
+            float hurt = d.Amount * Scale; if (d.From && d.From.TryGetComponent<EnemyPilot>(out var pilot) && !pilot.Hunts) hurt *= Stray; HP = Mathf.Max(0, HP - hurt); LastHurt = Time.time; LastPoint = d.Point; LastFrom = d.From ? d.From.transform.position : d.Point - d.Dir * 20; OnHurt?.Invoke(); OnTake?.Invoke(d, hurt);
             if (Destroyed) { Fall(); OnDestroyed?.Invoke(); }
         }
         protected abstract void Fall();

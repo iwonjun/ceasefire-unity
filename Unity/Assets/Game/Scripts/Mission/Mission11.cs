@@ -29,6 +29,12 @@ namespace Ceasefire
         }
         /// <summary>세아의 2번기. 단말 창 앞에 서서 쏜다</summary>
         void Sea() { here = true; var b = Instantiate(GameAssets.Prefab("B1_S"), SeaAt, Quaternion.Euler(0, 40, 0)); b.name = "B1_Sea"; ally = b.AddComponent<AllyPilot>(); ally.Mech.TakenScale = 0; ally.Active = true; }
+        /// <summary>셋 가운데 방금 맞은 것을 가리킨다. 화면 밖이면 가장자리에 걸린다</summary>
+        protected override void Update()
+        {
+            base.Update(); if (!hud || !van || Talking || Over) return; Rack worst = null; if (Fighting) foreach (var w in new[] { van, power, dish }) if (Time.time - w.LastHurt < 3 && (!worst || w.Ratio < worst.Ratio)) worst = w; bool on = worst; if (on) hud.Point(worst.Aim, $"{worst.Label} {Mathf.CeilToInt(worst.Ratio * 100)}%"); else if (pointed) hud.Point(null, ""); pointed = on;
+        }
+        bool pointed;
         protected override void OnAimed(EnemyPilot e) { }
         Foe From(string road, int i, bool hunts) { var s = marks.All(road == "A" ? "waveA" : "waveB")[i % 4]; string id = road == "A" ? "B1I" : road == "H" ? "R22" : "R21B"; return new Foe(id, s, road == "A" ? new Vector3(-34 + 7 * (i % 2), 12, i % 2 == 0 ? 3 : -3) : new Vector3(33, 12, i % 2 == 0 ? 3 : -3), hunts); }
         IEnumerator Wave(string road, int count) { for (int i = 0; i < count && Left(foes).Count < 6; i++) yield return Send(foes, From(road, sent++, i == 0)); }

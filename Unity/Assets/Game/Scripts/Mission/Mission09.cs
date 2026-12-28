@@ -13,7 +13,7 @@ namespace Ceasefire
         public Transform Truck, Doors; // 장면을 만들 때 놓아 둔다. Doors는 네 문을 막는 셔터
         public static readonly Vector3 Door = new Vector3(-20, 0, 0), KayaAt = new Vector3(-9.5f, 0.1f, 0), RivalAt = new Vector3(8.5f, 0.1f, 0); public const float Quietly = 5; // 쏘지 않고 기다려야 하는 시간
         enum Stage { Walk, Meet, Duel, Halt, Voice }
-        Stage now; EnemyPilot vilma; float firedAt; bool bounced;
+        Stage now; EnemyPilot vilma; float firedAt; int after; bool bounced; // after는 둘 다 멈춰 선 뒤에 쏜 수
         public override string StageName => now.ToString(); protected override bool Fighting => now == Stage.Duel; protected override string MechTip => "R-9는 한 번 공격하면 왼 어깨의 겹판이 2초 동안 열립니다. 붉은 선은 옆으로, 바닥 원은 뒤로, 어깨가 벌어지면 상자 뒤로 피하십시오.";
         public override Vector3? Errand { get { if (now != Stage.Walk) return null; foreach (var s in marks.All("approach")) if (s.At.x > me.transform.position.x + 3) return s.At; return new Vector3(-9, 0, 0); } }
         public override bool Cease => now == Stage.Halt; public override string Note => vilma ? $"R-9 {vilma.Mech.HP / vilma.Mech.MaxHP * 100:0}% {(vilma.Open ? "열림" : "")}" : "";
@@ -64,11 +64,11 @@ namespace Ceasefire
             Doors.gameObject.SetActive(true); Sound.At("mech_stop", new Vector3(0, 6, 0), 0.8f, 0.7f); float from = Doors.position.y; for (float t = 0; t < 1; t += Time.deltaTime / 1.3f) { Doors.position = Vector3.up * Mathf.Lerp(from, down ? 0 : 11.2f, down ? t * t : t); yield return null; }
             Doors.position = Vector3.up * (down ? 0 : 11.2f); if (down) { Sound.At("part_break", new Vector3(0, 1, 0), 0.8f, 0.6f); CameraRig.Shake(me.transform.position, 0.35f, 40); } else Doors.gameObject.SetActive(false);
         }
-        void Fired() { firedAt = Time.time; if (now != Stage.Halt || Over) return; hud.Hint("쏘지 않는다. 손을 떼고 기다린다", 3); Radio.Say("shy", 5, 2); }
+        void Fired() { firedAt = Time.time; if (now != Stage.Halt || Over) return; after++; hud.Hint("쏘지 않는다. 손을 떼고 기다린다", 3); Radio.Say("shy", 5, 2); }
         protected override void Update() { base.Update(); if (now >= Stage.Halt && me) me.TakenScale = 0; }
         IEnumerator Win()
         {
-            now = Stage.Voice; Won = true; Player.CanFire = false; Record(); Game.Last.Guarded = new[] { ("R-9", "쏘지 않았다") }; hud.Goal("", ""); yield return Talk("voice", Blade, Act, true); Game.Hangar(Game.HangarPart.After, Story.Now.Back);
+            now = Stage.Voice; Won = true; Player.CanFire = false; Record(); Game.Last.Guarded = new[] { ("R-9", after == 0 ? "멈춘 뒤 쏘지 않았다" : "교전 중지") }; hud.Goal("", ""); yield return Talk("voice", Blade, Act, true); Game.Hangar(Game.HangarPart.After, Story.Now.Back);
         }
         /// <summary>칼끝이 B2의 목 앞에서 멎어 있다</summary>
         Dictionary<string, HangarStage.Shot> Blade()

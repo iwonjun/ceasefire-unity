@@ -36,19 +36,24 @@ namespace Ceasefire
             View(0); Sound.Ambience("wind_loop", 0.3f); while (Game.Busy) yield return null; began = Time.time; if (fresh) { yield return Train(); if (!Alive) yield break; } yield return Raid();
         }
 
-        void Task(Stage s, string goal, string sub, Vector3 at, string name, string radio) { now = s; to = at; hud.Goal(goal, sub); hud.Point(at + Vector3.up * 2, name); if (radio != null) Radio.Say(radio, 2, 40); }
+        void Task(Stage s, string goal, string sub, Vector3 at, string name, string radio) { now = s; to = at; hud.Goal(goal, sub); hud.Point(at + Vector3.up * 2, name); Guide(s.ToString(), radio); }
+        /// <summary>그 단계에서만 쓸모 있는 안내. 먼저 끝내면 지난 안내는 버린다</summary>
+        void Guide(string step, string radio, float stale = 40) { if (Radio.Step != step) Radio.Next(step); Radio.Say(radio, 2, stale, false, null, step); }
+        /// <summary>해냈다. 그 자리에 체크를 띄우고 다음 목표는 기다리지 않는다</summary>
+        void Done(string name) { hud.Check(to + Vector3.up * 2, name); Sound.Ui("ready", 0.55f); }
         bool Near(float r) => Flat(me.transform.position - to) < r;
         IEnumerator Train()
         {
             Player.CanFire = false; hud.Big("01  첫 출근", Story.Now.Place, 3.6f); yield return new WaitForSeconds(1.2f);
-            Task(Stage.Move, "노란 표시까지 걷는다", "", marks.One("move").At, "여기까지", "move"); while (!Near(4.5f)) { hud.Hint($"{GameInput.Key("move")} 걷기 · {GameInput.Key("look")} 둘러보기", 0.4f); yield return null; }
-            Task(Stage.Boost, "흰 선까지 부스트로 간다", "파란 막대가 전기다", marks.One("boost").At, "흰 선", "boost"); while (!Near(6)) { hud.Hint($"{GameInput.Key("dash")} 누르고 있으면 부스트 · {GameInput.Key("roll")} 구르기", 0.4f); yield return null; }
+            Task(Stage.Move, "노란 표시까지 걷는다", "", marks.One("move").At, "여기까지", "move"); while (!Near(4.5f)) { hud.Hint($"{GameInput.Key("move")} 걷기 · {GameInput.Key("look")} 둘러보기", 0.4f); yield return null; } Done("도착");
+            Task(Stage.Boost, "흰 선까지 부스트로 간다", "파란 막대가 전기다", marks.One("boost").At, "흰 선", "boost"); while (!Near(6)) { hud.Hint($"{GameInput.Key("dash")} 누르고 있으면 부스트 · {GameInput.Key("roll")} 구르기", 0.4f); yield return null; } Done("흰 선");
             Player.CanFire = true; foreach (var b in Boards) b.gameObject.SetActive(true); int shots = 0, loads = 0; Player.OnShot += (p, k) => shots++; Player.OnReload += () => loads++; Task(Stage.Target, "표적 셋을 쏜다", "", marks.One("boost").At + new Vector3(0, 0, 4), null, "target"); hud.Point(null, "");
-            while (Next) { int left = Boards.Count(b => !b.Destroyed); hud.Goal("표적 셋을 쏜다", $"남은 표적 {left}"); if (left < 3) Radio.Say("hit", 2, 20); hud.Hint($"{GameInput.Key("fire")} 저격총 · {GameInput.Key("aim")} 누르고 있으면 정조준", 0.4f); yield return null; }
-            hud.Goal("탄창을 간다", $"{GameInput.Key("vent")}"); Radio.Say("reload", 2, 30); while (loads == 0) { hud.Hint($"{GameInput.Key("vent")} 장전 — 탄창은 열 발이다", 0.4f); yield return null; }
-            Task(Stage.Climb, "오름대 위로 올라간다", "뛴 다음 누르고 있으면 떠오른다", marks.One("platform").At, "오름대", "platform"); float high = 0; while (!(Near(8.5f) && me.Grounded && me.transform.position.y > 8)) { hud.Hint($"{GameInput.Key("jump")} 뛰기 · 누르고 있으면 뜬다", 0.4f); high = me.Grounded ? high : Mathf.Max(high, me.transform.position.y); if (high > 5 && me.Grounded && me.transform.position.y < 1) { high = 0; Radio.Say("fall", 2, 6); } yield return null; }
-            while (Radio.Busy) yield return null; Task(Stage.Repair, "수리 구역에 선다", "서쪽 초록 원", RepairZone.I.transform.position, "수리 구역", "repair"); float stood = 0; while (stood < 2.5f) { stood = Player.InRepair ? stood + Time.deltaTime : 0; hud.Hint("초록 원 안에 서 있으면 체력과 부서진 팔다리가 돌아온다", 0.4f); yield return null; }
-            while (Radio.Busy) yield return null; hud.Point(null, ""); hud.Hint(""); hud.Goal("훈련 끝", ""); Radio.Say("done", 3, 40); yield return new WaitForSeconds(3); foreach (var b in Boards) b.enabled = false; while (Radio.Busy) yield return null; KeepAt("wave1");
+            while (Next) { int left = Boards.Count(b => !b.Destroyed); hud.Goal("표적 셋을 쏜다", $"남은 표적 {left}"); if (left < 3) Guide(nameof(Stage.Target), "hit", 20); hud.Hint($"{GameInput.Key("fire")} 저격총 · {GameInput.Key("aim")} 누르고 있으면 정조준", 0.4f); yield return null; }
+            hud.Goal("탄창을 간다", $"{GameInput.Key("vent")}"); Guide("Reload", "reload", 30); while (loads == 0) { hud.Hint($"{GameInput.Key("vent")} 장전 — 탄창은 열 발이다", 0.4f); yield return null; }
+            Task(Stage.Climb, "오름대 위로 올라간다", "뛴 다음 누르고 있으면 떠오른다", marks.One("platform").At, "오름대", "platform"); float high = 0; while (!(Near(8.5f) && me.Grounded && me.transform.position.y > 8)) { hud.Hint($"{GameInput.Key("jump")} 뛰기 · 누르고 있으면 뜬다", 0.4f); high = me.Grounded ? high : Mathf.Max(high, me.transform.position.y); if (high > 5 && me.Grounded && me.transform.position.y < 1) { high = 0; Guide(nameof(Stage.Climb), "fall", 6); } yield return null; }
+            Done("오름대"); Task(Stage.Repair, "수리 구역에 선다", "서쪽 초록 원", RepairZone.I.transform.position, "수리 구역", "repair"); float stood = 0; while (stood < 2.5f) { stood = Player.InRepair ? stood + Time.deltaTime : 0; hud.Hint("초록 원 안에 서 있으면 체력과 부서진 팔다리가 돌아온다", 0.4f); yield return null; }
+            Done("수리 끝"); hud.Point(null, ""); hud.Hint(""); hud.Goal("훈련 끝", ""); Radio.Next("Done"); Radio.Say("done", 2, 60); // 습격은 이 무전이 끝나야 시작한다. 하던 말을 끊지 않으려고 급하기는 앞의 안내와 같다
+            yield return new WaitForSeconds(3); foreach (var b in Boards) b.enabled = false; while (Radio.Busy) yield return null; KeepAt("wave1");
         }
 
         IEnumerator Raid()

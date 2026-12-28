@@ -45,7 +45,7 @@ namespace Ceasefire
             var box = copy.AddComponent<BoxCollider>(); box.center = new Vector3(0, -0.4f, 0.1f); box.size = new Vector3(0.6f, 1.2f, 0.7f);
             copy.layer = 2;
             var body = copy.AddComponent<Rigidbody>(); body.mass = 900; body.angularDamping = 1.2f;
-            body.linearVelocity = part.right * (zone == Zone.ArmR ? 3f : -3f) + Vector3.up * 2.5f; body.angularVelocity = UnityEngine.Random.insideUnitSphere * 2.5f;
+            body.linearVelocity = part.right * (zone == Zone.ArmR ? 5f : -5f) + Vector3.up * 3.6f; body.angularVelocity = UnityEngine.Random.insideUnitSphere * 2.5f;
             part.gameObject.SetActive(false);
             var pod = this[zone == Zone.ArmL ? "PodL" : "PodR"];
             if (pod != null) pod.gameObject.SetActive(false);

@@ -22,6 +22,25 @@ float MapOpen(float3 p)
     s += SAMPLE_TEXTURE2D_LOD(_MapTop, sampler_MapTop, uv + float2(o.x, -o.y), 0).r < p.y + 0.45; s += SAMPLE_TEXTURE2D_LOD(_MapTop, sampler_MapTop, uv - o, 0).r < p.y + 0.45; return s * 0.25;
 }
 
+// 눈의 잔물결. 칸 경계에서 기울기가 꺾이지 않는 부드러운 잡음의 기울기를 준다. MapNoise로 하면 옆에서 비춘 빛에 바둑판이 보인다
+float2 MapSlope(float2 p)
+{
+    float2 i = floor(p), f = p - i, u = f * f * f * (f * (f * 6 - 15) + 10), du = 30 * f * f * (f * (f - 2) + 1); float2 a, b, c, d; sincos(6.2832 * MapHash(i), a.x, a.y); sincos(6.2832 * MapHash(i + float2(1, 0)), b.x, b.y); sincos(6.2832 * MapHash(i + float2(0, 1)), c.x, c.y); sincos(6.2832 * MapHash(i + 1), d.x, d.y);
+    float va = dot(a, f), vb = dot(b, f - float2(1, 0)), vc = dot(c, f - float2(0, 1)), vd = dot(d, f - 1); return a + u.x * (b - a) + u.y * (c - a) + u.x * u.y * (a - b - c + d) + du * (u.yx * (va - vb - vc + vd) + float2(vb, vc) - va);
+}
+float2 SnowSlope(float2 p) // 바람에 물결친 눈. 바람은 맵의 가로세로와 어긋나게 분다
+{
+    const float2x2 wind = float2x2(0.857, 0.515, -0.515, 0.857), cross_ = float2x2(0.292, -0.956, 0.956, 0.292); const float2 k = float2(0.13, 0.31), m = float2(0.47, 0.83); float2 q = mul(wind, p), r = mul(cross_, p); q += MapSlope(p * 0.045 + 5) * 3;
+    return mul(MapSlope(q * k) * k, wind) * 0.62 + mul(MapSlope(r * m + 17) * m, cross_) * 0.10;
+}
+/// 위가 트인 정도. 둘레 1.3m를 여덟 곳에서 보고 칸 사이를 이어, 구조물 둘레의 눈이 계단처럼 끊기지 않는다
+float MapTap(float2 uv, float y, float2 size) { float2 s = uv * size - 0.5, f = frac(s); float4 h = saturate((y + 0.45 - GATHER_RED_TEXTURE2D(_MapTop, sampler_MapTop, (floor(s) + 1) / size)) * 5 + 0.5); return lerp(lerp(h.w, h.z, f.x), lerp(h.x, h.y, f.x), f.y); }
+float MapOpenSoft(float3 p)
+{
+    if (_MapCover < 0.5) return 1; float2 uv = (p.xz - _MapArea.xy) * _MapArea.zw; if (any(uv < 0) || any(uv > 1)) return 1; float2 size; _MapTop.GetDimensions(size.x, size.y); const float2 at[8] = { float2(0.35, 0.12), float2(-0.2, 0.42), float2(-0.55, -0.25), float2(0.18, -0.62), float2(0.86, 0.5), float2(-0.62, 0.88), float2(-1.05, -0.55), float2(0.72, -1.02) };
+    float s = 0; for (int i = 0; i < 8; i++) s += MapTap(uv + at[i] * _MapArea.zw, p.y, size); return s * 0.125;
+}
+
 struct SurfaceIn { float3 p, n; float2 uv, st; half4 tint; half4 ex; float3 view; }; // ex: 층, 방식, 그늘, 녹
 struct SurfaceOut { half3 albedo, emission; half metal, rough, ao, coat; float3 n; }; // coat: 도장 위의 투명한 막
 
@@ -89,16 +108,33 @@ SurfaceOut Shade(SurfaceIn i)
     // 비와 눈
     bool drift = mode == 5; UNITY_BRANCH if (_MapSnow + _MapWet + (drift ? 1 : 0) > 0.01 && n.y > 0.05)
     {
-        float open = MapOpen(p), fine = MapNoise(p.xz * 1.9) * 0.6 + MapNoise(p.xz * 5.3) * 0.4; float wet = _MapWet * open * smoothstep(0.3, 0.8, n.y), dip = (0.5 - B.a) * 0.10, pool = wet * smoothstep(0.50, 0.66, broad + (fine - 0.5) * 0.10 + dip) * smoothstep(0.985, 0.999, n.y);
+        float open = MapOpenSoft(p), fine = MapNoise(p.xz * 1.9) * 0.6 + MapNoise(p.xz * 5.3) * 0.4; float wet = _MapWet * open * smoothstep(0.3, 0.8, n.y), dip = (0.5 - B.a) * 0.10, pool = wet * smoothstep(0.50, 0.66, broad + (fine - 0.5) * 0.10 + dip) * smoothstep(0.985, 0.999, n.y);
         half damp = min(1, wet * 1.4) * smoothstep(0.72 - _MapWet, 1.02 - _MapWet, broad + (fine - 0.5) * 0.25), soak = damp * (1 - metal); /* 비가 약하면 군데군데만 젖는다 */ albedo *= lerp(1, 0.50, soak * 0.9); rough = lerp(rough, n.y > 0.8 ? 0.13 + 0.08 * rough : rough * 0.38 + 0.06, damp * 0.92); /* 젖은 길은 0.2 안팎 */ rough = lerp(rough, 0.03, pool); metal *= 1 - pool; ao = lerp(ao, 1, pool); nn = normalize(lerp(nn, n, pool * 0.97));
-        float amount = drift ? max(_MapSnow, i.ex.w) : _MapSnow; float snow = open * smoothstep(0.78 - 0.5 * amount, 1.02 - 0.42 * amount, n.y + (fine - 0.5) * 0.35 + (broad - 0.5) * 0.45 * (1.15 - amount) + (B.a - 0.8) * 0.25) * saturate(amount * 1.6);
+        float amount = drift ? max(_MapSnow, i.ex.w) : _MapSnow; float snow = smoothstep(0.22, 0.78, open + (fine - 0.5) * 0.35 * (1 - abs(open * 2 - 1))) * smoothstep(0.78 - 0.5 * amount, 1.02 - 0.42 * amount, n.y + (fine - 0.5) * 0.35 + (broad - 0.5) * 0.45 * (1.15 - amount) + (B.a - 0.8) * 0.25) * saturate(amount * 1.6);
         float2 sg = float2(p.x, -p.z) / 5, sx = float2(dpx.x, -dpx.z) / 5, sy = float2(dpy.x, -dpy.z) / 5; half4 sa = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfA, sampler_SurfA, sg, 20, sx, sy), sb = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfB, sampler_SurfA, sg, 20, sx, sy); float2 sn = sb.xy * 2 - 1;
-        albedo = lerp(albedo, half3(0.74, 0.79, 0.86) * sa.rgb * 2 * lerp(0.92, 1.04, fine), snow); rough = lerp(rough, sb.b, snow); metal *= 1 - snow; glow *= 1 - snow; coat *= 1 - snow; ao = lerp(ao, 1, snow); float2 dq = p.xz * float2(0.42, 0.75); float d0 = MapNoise(dq), d1 = MapNoise(dq + float2(0.35, 0)), d2 = MapNoise(dq + float2(0, 0.35)); nn = normalize(lerp(nn, n + float3(sn.x * 0.35 + (d0 - d1) * 0.75, 0, sn.y * 0.35 + (d0 - d2) * 0.75), snow * 0.9)); // 바람에 물결친 눈
+        albedo = lerp(albedo, half3(0.74, 0.79, 0.86) * sa.rgb * 2 * lerp(0.92, 1.04, fine), snow); rough = lerp(rough, sb.b, snow); metal *= 1 - snow; glow *= 1 - snow; coat *= 1 - snow; ao = lerp(ao, 1, snow); float2 slope = SnowSlope(p.xz); nn = normalize(lerp(nn, n + float3(sn.x * 0.35 - slope.x, 0, sn.y * 0.35 - slope.y), snow)); // 바람에 물결친 눈
     }
     // 멀리서 반짝이는 점을 줄인다
     float3 vx = ddx(nn), vy = ddy(nn); float var = min(0.5 * (dot(vx, vx) + dot(vy, vy)), 0.22); rough = sqrt(saturate(rough * rough + var));
     if (layer == 25 && pic < 0.5) ao *= 0.6; // 창유리 뒤는 어두운 방이라 하늘을 절반만 비춘다
     o.albedo = saturate(albedo); o.metal = metal; o.rough = clamp(rough, 0.03, 1); o.ao = ao; o.coat = coat; o.n = nn; o.emission = _Glow > 0 ? (pic > 0.5 ? glow : i.tint.rgb) * _Glow : 0; return o;
+}
+
+// 카메라와 내 기체 사이, 조준선의 앞부분을 가린 것을 점으로 솎아 낸다. 값은 CameraRig가 넣는다. 세기가 0이면 아무것도 하지 않는다.
+// 기체보다 먼 것과 발밑은 그대로 둔다. 그림자도 그대로라서 벽이 사라진 것처럼 보이지 않는다. 탄은 원래대로 막힌다
+float4 _SeeEye;  // xyz 카메라, w 이 높이보다 낮은 것은 솎지 않는다
+float4 _SeeBody; // xyz 내 기체의 가슴, w 세기
+float4 _SeeAim;  // xyz 조준선에서 기체 옆을 지나는 자리, w 세기
+half SeeTube(float3 p, float4 to, float2 r, float stop)
+{
+    float3 a = to.xyz - _SeeEye.xyz; float L = length(a); a /= max(L, 1e-3); float t = dot(p - _SeeEye.xyz, a); if (t > L - stop) return 0; t = max(t, 0); float w = lerp(r.x, r.y, saturate(t / max(L, 1e-3)));
+    return to.w * smoothstep(w, w * 0.62, length(p - _SeeEye.xyz - a * t)) * smoothstep(0, 0.6, L - stop - t);
+}
+void See(float3 p, float2 px)
+{
+    if (_SeeBody.w + _SeeAim.w < 0.01 || p.y < _SeeEye.w || any(abs(_WorldSpaceCameraPos - _SeeEye.xyz) > 0.05)) return; // 물웅덩이에 비친 모습은 그대로 둔다
+    half k = max(SeeTube(p, _SeeBody, float2(0.9, 1.9), 1.7), SeeTube(p, _SeeAim, float2(0.7, 0.9), 0.4)); if (k <= 0) return;
+    uint2 q = uint2(px) & 3; const half4x4 bayer = half4x4(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5); clip((bayer[q.y][q.x] + 0.5) / 16 - k * 0.9); // 열에 하나쯤은 남겨 무엇이 있는지 알게 한다
 }
 
 // ---- 뚫린 면(_Cut): 철망 발판과 울타리. 막대 두께만큼 옆에서 보면 막혀 보인다

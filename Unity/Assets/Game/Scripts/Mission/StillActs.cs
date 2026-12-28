@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Ceasefire
 {
@@ -21,9 +22,16 @@ namespace Ceasefire
                 case "last": return Last(v);
                 case "front": return Front(v);
                 case "papers": return Papers(v);
+                case "sign": return Sign(v);
                 case "depot": return Depot(v);
                 case "dome": return Dome(v);
                 case "shutter": return Shutter(v);
+                case "press": return Press(v);
+                case "eyes": return Eyes(v, l.Act);
+                case "sentry": return Sentry(v);
+                case "own": return Own(v);
+                case "call": return Call(v);
+                case "rest": return Rest(v);
                 default: return null; // 정비고와 싸움터의 연출은 그쪽이 맡는다
             }
         }
@@ -71,8 +79,10 @@ namespace Ceasefire
         /// <summary>1번. 책상 위의 서류 두 장. 배치 명령서의 이름과 아래의 인사말, 조사 요청서, 붉은 도장을 차례로 본다</summary>
         static IEnumerator Papers(DialogueView v)
         {
-            opened = Time.unscaledTime; yield return Wait(0.8f); yield return v.Lean(new Vector2(0.24f, 0.74f), 0.55f, 1.4f); yield return Wait(1.8f); opened = Time.unscaledTime; yield return v.Lean(new Vector2(0.27f, 0.24f), 0.6f, 1.5f); yield return Wait(3.2f); opened = Time.unscaledTime; yield return v.Lean(new Vector2(0.75f, 0.64f), 0.55f, 1.7f); yield return Wait(2); opened = Time.unscaledTime; yield return v.Lean(new Vector2(0.72f, 0.4f), 0.74f, 1.1f); yield return Wait(2);
+            opened = Time.unscaledTime; yield return Wait(0.9f); yield return v.Lean(new Vector2(0.28f, 0.72f), 0.58f, 1.1f); yield return Wait(1.5f); opened = Time.unscaledTime; yield return v.Lean(new Vector2(0.28f, 0.34f), 0.58f, 1.1f); yield return Wait(2.4f); opened = Time.unscaledTime; yield return v.Lean(new Vector2(0.71f, 0.7f), 0.58f, 1.3f); yield return Wait(3); opened = Time.unscaledTime; yield return v.Lean(new Vector2(0.68f, 0.3f), 0.72f, 0.8f); yield return Wait(1.6f);
         }
+        /// <summary>1번. 도장에서 눈을 떼어 배치 명령서의 서명을 본다</summary>
+        static IEnumerator Sign(DialogueView v) { opened = Time.unscaledTime; yield return v.Lean(new Vector2(0.38f, 0.16f), 0.72f, 1.3f); yield return Wait(0.7f); }
         /// <summary>2번. 천장에 매단 작업등이 차례로 켜진다</summary>
         static IEnumerator Depot(DialogueView v)
         {
@@ -82,6 +92,33 @@ namespace Ceasefire
         static IEnumerator Dome(DialogueView v)
         {
             opened = Time.unscaledTime; Sound.Ui("fall", 0.35f); v.Reel("dome", 0, 39); yield return Wait(0.5f); int beat = 0; for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 2.3f) { v.Reel("dome", 39 * t, 39); if (t > 0.5f + beat * (0.12f - beat * 0.008f)) Sound.Ui("ram_hit", 0.16f - 0.02f * beat++); yield return null; } v.Reel("dome", 39, 39); Sound.Ui("ram_hit", 0.2f); yield return Wait(1.8f);
+        }
+        /// <summary>7번. 니나가 들뜬 테이프의 끝을 눌러 붙인다. 앞에서 본 그림과 자리가 같다</summary>
+        static IEnumerator Press(DialogueView v) { opened = Time.unscaledTime; v.Picture("tape_up"); v.Ready("tape_down"); yield return Wait(1); Sound.Ui("cable", 0.16f); yield return v.Turn(-1, 0.45f); yield return Wait(1.3f); }
+        /// <summary>7번. 서류를 보던 사람이 눈을 든다. 상반신 그림을 크게 잡고 옷깃에서 눈으로 올라간다</summary>
+        static IEnumerator Eyes(DialogueView v, string who)
+        {
+            opened = Time.unscaledTime; const float head = 700; var c = Ui.Canvas("EyesCanvas", 12); c.transform.SetParent(v.transform); v.Over = c.gameObject; var g = c.gameObject.AddComponent<CanvasGroup>(); g.alpha = 0; Ui.Image(Ui.Fill(Ui.Box(c.transform, "Dark", Vector2.zero, Vector2.zero, Vector2.zero)), new Color(0.012f, 0.018f, 0.028f, 0.94f));
+            var strip = Ui.Box(c.transform, "Strip", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000, 400)); strip.gameObject.AddComponent<RectMask2D>(); var box = Ui.Box(strip, "Face", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one); if (!Portraits.Show(box.gameObject.AddComponent<RawImage>(), who, "calm", head)) { Object.Destroy(c.gameObject); yield break; } void Put(float k) => box.anchoredPosition = new Vector2(0, Mathf.Lerp(head * 1.3f, head * 0.64f, Mathf.SmoothStep(0, 1, k)));
+            Put(0); for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 0.4f) { g.alpha = t; yield return null; } g.alpha = 1; yield return Wait(0.6f); for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 1.5f) { Put(t); yield return null; } Put(1); opened = Time.unscaledTime; yield return Wait(1.5f); for (float t = 1; t > 0; t -= Time.unscaledDeltaTime / 0.4f) { g.alpha = t; yield return null; } Object.Destroy(c.gameObject);
+        }
+        /// <summary>9번. 파수 시험 보고를 읽어 내려간다. 90초, 세 번 가운데 세 번, 수동으로 잠글 것</summary>
+        static IEnumerator Sentry(DialogueView v)
+        {
+            opened = Time.unscaledTime; Sound.Ui("ui_move", 0.3f); yield return Wait(0.8f); yield return v.Lean(new Vector2(0.52f, 0.7f), 0.5f, 1.1f); yield return Wait(1.3f); opened = Time.unscaledTime; yield return v.Lean(new Vector2(0.52f, 0.56f), 0.5f, 0.8f); yield return Wait(1.4f); opened = Time.unscaledTime; yield return v.Lean(new Vector2(0.44f, 0.4f), 0.62f, 0.9f); yield return Wait(2);
+        }
+        /// <summary>9번. 맨 아래의 서명으로 내려간다</summary>
+        static IEnumerator Own(DialogueView v) { opened = Time.unscaledTime; yield return v.Lean(new Vector2(0.6f, 0.14f), 0.72f, 1.5f); yield return Wait(2); }
+        /// <summary>11번. 초소를 불러 본다. 잡음뿐이고 답이 없다</summary>
+        static IEnumerator Call(DialogueView v)
+        {
+            opened = Time.unscaledTime; Sound.Ui("radio", 0.7f); yield return Wait(0.35f); var air = Sound.Loop("static_loop", v.transform, 0.5f, true); float full = air.volume; yield return Wait(1.5f); Sound.Ui("radio", 0.7f); yield return Wait(1.9f); for (float t = 1; t > 0; t -= Time.unscaledDeltaTime * 5) { air.volume = full * t; yield return null; } Object.Destroy(air.gameObject); opened = Time.unscaledTime; yield return Wait(1.6f);
+        }
+        /// <summary>13번. 마지막 그림에 머문다. 3초 뒤에 작은 글자가 뜨고, 누르고 있던 단추를 놓은 다음에 새로 눌러야 넘어간다</summary>
+        static IEnumerator Rest(DialogueView v)
+        {
+            for (float t = 0; t < 3; t += Time.unscaledDeltaTime) yield return null; while (GameInput.Grip) yield return null; var c = Ui.Canvas("RestCanvas", 26); c.transform.SetParent(v.transform); v.Over = c.gameObject; var word = Ui.Label(c.transform, $"{GameInput.Key("next")} 계속", 22, default, new Vector2(1, 0), new Vector2(-54, 34), new Vector2(500, 32), TextAnchor.MiddleRight);
+            for (float t = 0; !GameInput.Next && !(GameInput.Bot && t > 1); t += Time.unscaledDeltaTime) { word.color = Ui.Alpha(Ui.Dim, Mathf.Clamp01(t * 1.5f) * 0.85f); yield return null; } Object.Destroy(c.gameObject);
         }
         /// <summary>10번. 셔터가 아래에서부터 올라간다</summary>
         static IEnumerator Shutter(DialogueView v)

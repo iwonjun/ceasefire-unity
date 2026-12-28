@@ -94,8 +94,14 @@ namespace Ceasefire
                 clock = Time.time - from; if (!off && clock > 3 && !Radio.Busy) { off = true; hud.Blink(); foreach (var p in pasu) p.Hold = false; Sound.Ui("plug", 0.9f); hud.Big("식별 신호 끔", "총구가 이쪽을 본다", 2.6f); hud.Hint("머리의 둥근 것이나 총 든 팔을 쏜다. 몸통에는 사람이 타고 있다", 8); Radio.Say("rule", 3, 20); }
                 if (off && pasu.Any(p => p.Bursts > 0)) Radio.Say("beat", 1, 30); foreach (var (t, id) in new[] { (30, "t30"), (60, "t60"), (80, "t80") }) if (clock > t && clock < t + 4) Radio.Say(id, 4, 4);
                 if (clock > 56 && down < 2) Help(); var c = LastOne; bool two = down >= 2; if (!c && two && clock > 40) { c = Out(2, PostC, true); c.Hold = false; if (!told) hud.Hint("북쪽 창고 뒤에서 한 기가 더 나온다", 4); } if (c && two && !told) { told = true; now = Stage.Last; Player.CanFire = false; Radio.Say("down2", 3, 12); hud.Big("쏘지 않는다", "마지막 파수와 행렬 사이에 선다", 3.4f); }
-                bool aimed = pasu.Any(p => p.OnPeople); hud.Goal(now == Stage.Last ? "쏘지 않고 막아선다" : "행렬 앞에서 버틴다", $"명부 확인까지 {Mathf.CeilToInt(Need - clock)}초"); if (c) hud.Point(Guard, "막아설 곳"); if (aimed && off) hud.Hint("총구가 행렬을 겨눈다 — 그 앞을 막아선다", 0.4f); yield return null;
+                hud.Goal(now == Stage.Last ? "쏘지 않고 막아선다" : "행렬 앞에서 버틴다", $"명부 확인까지 {Mathf.CeilToInt(Need - clock)}초"); if (c) hud.Point(Guard, "막아설 곳"); if (off) Cover(); yield return null;
             }
+        }
+        /// <summary>지금 총구와 행렬 사이를 막고 있는지, 아니면 어느 쪽으로 얼마나 가야 하는지를 한곳에 보여 준다</summary>
+        void Cover()
+        {
+            PasuPilot open = null; bool any = false; foreach (var p in pasu) { if (p.Mech.Stopped || p.Friend || p.Hold) continue; any = true; bool free = p.OnPeople || p.Last && !Between(p.transform.position, People(p.transform.position), me.transform.position); if (free && (!open || p.Last)) open = p; }
+            if (!any) return; if (!open) { hud.Shield(true, "행렬 보호 중"); return; } var a = open.transform.position; var at = open.Last ? Guard : Vector3.Lerp(a, People(a), 0.5f); hud.Shield(false, $"{Hud.Toward(at)}으로 {Mathf.Max(1, Mathf.CeilToInt(Flat(at - me.transform.position)))}m — 총구 앞을 막는다");
         }
         /// <summary>마지막 한 기가 나오기 전에 남은 파수의 총 든 팔을 세아가 쏜다. 두 쪽을 한꺼번에 막을 수는 없다</summary>
         void Help()

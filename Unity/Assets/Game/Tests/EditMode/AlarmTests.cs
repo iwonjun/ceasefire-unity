@@ -18,6 +18,11 @@ namespace Ceasefire.Tests
             foreach (var s in new[] { "tone_aim", "tone_sam", "tone_recycle", "tone_missile", "tone_seek", "tone_lock", "tone_locked", "tone_deny" }) Assert.IsTrue(GameAssets.Clip(s), s);
             Assert.LessOrEqual(GameAssets.Clip("vws_evade").length, 0.5f, "대포가 나가기 전에 말이 끝나야 한다");
         }
+        [Test] public void 경보_음량은_효과음과_따로다()
+        {
+            float a = Settings.AlarmVolume, e = Settings.Effects; try { Settings.AlarmVolume = 0.4f; Settings.Effects = 0.8f; Assert.AreEqual(0.4f, Settings.AlarmVolume, 1e-4f); Assert.AreEqual(0.8f, Settings.Effects, 1e-4f); } finally { Settings.AlarmVolume = a; Settings.Effects = e; }
+            Assert.IsTrue(GameAssets.Clip("part_ring"), "부위가 부서질 때 뒤에 남는 쇳소리");
+        }
         [Test] public void 말은_짧은_영어_낱말뿐이다()
         {
             var words = Callouts.All.Values.Where(c => c.Clip != null).Select(c => c.Clip).Distinct().OrderBy(w => w, System.StringComparer.Ordinal); CollectionAssert.AreEqual(new[] { "vws_bingo", "vws_caution", "vws_evade", "vws_lock", "vws_low", "vws_missile", "vws_out", "vws_warning" }, words);

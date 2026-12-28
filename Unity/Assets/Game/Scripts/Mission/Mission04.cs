@@ -73,9 +73,12 @@ namespace Ceasefire
             now = Stage.Boss; ally.Active = true; boss.Active = true; Sound.Music("music_duel", 0.7f); hud.Big("RX-02", "부수지 말고 세운다", 3.2f); Radio.Say("boss", 4, 20); hud.Hint("빔을 쏘고 나면 등에서 김이 난다. 그때 오른팔을 쏜다", 8); float t0 = Time.time;
             while (Alive && !boss.Mech.Broken(Zone.ArmR))
             {
-                hud.Goal("빔을 든 오른팔을 떼어 낸다", boss.Open ? "방열판이 열렸다 — 지금" : $"오른팔 {Mathf.CeilToInt(boss.Mech.PartRatio(Zone.ArmR) * 100)}%"); if (!cut && Time.time > t0 + 16 && (Time.time > t0 + 42 || boss.Mech.PartRatio(Zone.ArmR) < 0.55f) && !Radio.Busy) yield return Snip(); yield return null;
+                hud.Goal("빔을 든 오른팔을 떼어 낸다", boss.Open ? "방열판이 열렸다 — 지금" : "다음 빔을 피한다"); if (boss.Open) hud.Aim(Hud.Part.Arm, Area(boss, Zone.ArmR), $"오른팔 {Mathf.CeilToInt(boss.Mech.PartRatio(Zone.ArmR) * 100)}%"); Spare(); // ‘지금’은 방열판이 열린 동안에만 말한다
+                if (!cut && Time.time > t0 + 16 && (Time.time > t0 + 42 || boss.Mech.PartRatio(Zone.ArmR) < 0.55f) && !Radio.Busy) yield return Snip(); yield return null;
             }
         }
+        /// <summary>몸통을 겨누고 있으면 쏘면 안 된다는 표시를 띄운다</summary>
+        void Spare() { var a = cam.AimAt; if (a && a.Owner == boss.Mech && a.Zone == Zone.Core) hud.Aim(Hud.Part.Never, a.GetComponent<Collider>().bounds.center, "코어 — 쏘지 않는다"); }
         /// <summary>빗속을 가로질러 2번기의 긴 총만 자르고 물러난다</summary>
         IEnumerator Snip()
         {
@@ -91,7 +94,7 @@ namespace Ceasefire
         IEnumerator Flee()
         {
             now = Stage.Flee; Radio.Say("arm", 4, 10); yield return new WaitForSeconds(0.8f); boss.Mech.Tough = (Zone)(-1); boss.Leave = Canyon; Radio.Say("knee", 3, 14); hud.Big("북쪽 계곡으로 달아난다", "다리를 쏘아 앉힌다", 2.6f); float far = Flat(Canyon - boss.transform.position);
-            while (Alive && !boss.Mech.Kneeling) { float left = Flat(Canyon - boss.transform.position); hud.Goal("다리를 쏘아 앉힌다", $"계곡까지 {Mathf.CeilToInt(left)}m"); hud.Point(boss.transform.position + Vector3.up * 1.4f, "다리"); if (left < 7) { boss.Active = false; yield return Lose("failEscape", "화물을 놓쳤다", "다리는 판이 얇습니다. 뒤에서 무릎 아래를 노리십시오."); yield break; } yield return null; } hud.Point(null, "");
+            while (Alive && !boss.Mech.Kneeling) { float left = Flat(Canyon - boss.transform.position); hud.Goal("다리를 쏘아 앉힌다", $"계곡까지 {Mathf.CeilToInt(left)}m"); hud.Point(boss.transform.position + Vector3.up * 3.4f, "화물"); hud.Aim(Hud.Part.Legs, boss.transform.position + Vector3.up * 1.4f, "다리"); Spare(); if (left < 7) { boss.Active = false; yield return Lose("failEscape", "화물을 놓쳤다", "다리는 판이 얇습니다. 뒤에서 무릎 아래를 노리십시오."); yield break; } yield return null; } hud.Point(null, "");
         }
         IEnumerator Sit()
         {

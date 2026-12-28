@@ -6,8 +6,9 @@ using UnityEngine;
 namespace Ceasefire
 {
     public sealed class Line { public string Who, Mood, Text, Act, Cam, Do, Place; public float Wait; /// <summary>고르기의 이름과 고를 말. 없으면 보통 대사다</summary>
-        public string Pick; public List<Option> Options; }
-    public sealed class Option { public string Id, Label, Cam; public List<Line> Then; }
+        public string Pick; public List<Option> Options; /// <summary>앞에서 고른 답이 맞을 때만 나오는 줄. "04.manner=silent"처럼 적는다</summary>
+        public string If; public bool Fits { get { if (If == null) return true; var a = If.Split('.', '='); return Settings.Save.Pick(a[0], a[1]) == a[2]; } } }
+    public sealed class Option { public string Id, Label, Cam, Role; /* 탈 기체처럼 하는 일이 달라지는 고르기에만 적는다 */ public List<Line> Then; }
     public sealed class Person { public string Id, Name, Full; public Color Color; }
 
     /// <summary>미션 대본 파일. 대사는 코드가 아니라 여기에서만 고친다. 인물 이름은 모든 미션이 Data/people을 함께 쓴다.</summary>
@@ -25,13 +26,16 @@ namespace Ceasefire
         }
         public Person Who(string id) => id != null && people.TryGetValue(id, out var p) ? p : null;
         public IEnumerable<string> People => people.Keys;
-        static Line Read(JToken t) => new Line { Who = (string)t["who"], Mood = (string)t["mood"] ?? "calm", Text = (string)t["text"], Act = (string)t["act"], Cam = (string)t["cam"], Do = (string)t["do"], Place = (string)t["place"], Wait = (float?)t["wait"] ?? 0, Pick = (string)t["pick"], Options = t["options"] is JArray o ? o.Select(x => new Option { Id = (string)x["id"], Label = (string)x["label"], Cam = (string)x["cam"], Then = All(x["then"]) }).ToList() : null };
+        static Line Read(JToken t) => new Line { Who = (string)t["who"], Mood = (string)t["mood"] ?? "calm", Text = (string)t["text"], Act = (string)t["act"], Cam = (string)t["cam"], Do = (string)t["do"], Place = (string)t["place"], Wait = (float?)t["wait"] ?? 0, Pick = (string)t["pick"], If = (string)t["if"], Options = t["options"] is JArray o ? o.Select(x => new Option { Id = (string)x["id"], Label = (string)x["label"], Cam = (string)x["cam"], Role = (string)x["role"], Then = All(x["then"]) }).ToList() : null };
         public static List<Line> All(JToken list) { var r = new List<Line>(); if (list != null) foreach (var t in (JArray)list) r.Add(Read(t)); return r; }
         public List<Line> Scene(string id) => All(data[id]);
         /// <summary>정비고 대화 없이 앞 미션에서 바로 이어지는지</summary>
         public bool Straight => data["briefing"] == null;
         /// <summary>그 미션에 없는 무전이면 빈 목록</summary>
         public List<Line> Radio(string id) => All(data["radio"][id]);
+        /// <summary>출격하기 전에 한눈에 볼 목표. 없는 미션이 많다</summary>
+        public List<string> Aims => data["aims"] is JArray a ? a.Select(x => (string)x).ToList() : new List<string>(); /// <summary>일시 정지에서 다시 펼쳐 볼 서류의 그림</summary>
+        public string Paper => (string)data["paper"];
         public IEnumerable<string> RadioIds { get { foreach (var p in ((JObject)data["radio"]).Properties()) yield return p.Name; } }
 
         /// <summary>6번에서 들리는 봉인 기록의 숫자. 7번에서도 같은 간격을 써야 한다</summary>

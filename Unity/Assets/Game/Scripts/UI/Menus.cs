@@ -46,10 +46,10 @@ namespace Ceasefire
         static void Begin(MissionSpec to) { Close(); Game.Mission = to.Number; HangarStage.I.Play(Game.HangarPart.Briefing); }
         public static void Missions()
         {
-            var m = I; var p = m.Page(0, true); var s = Settings.Save; var L = new Vector2(0, 0.5f); Ui.Image(Ui.Fill(Ui.Box(p, "Veil", L, Vector2.zero, Vector2.zero)), new Color(0.015f, 0.025f, 0.04f, 0.76f)); Ui.Label(p, "미션 고르기", 60, Ui.Text, L, new Vector2(120, 330), new Vector2(900, 80), TextAnchor.MiddleLeft, true); const int Rows = 7; const float step = 98, drop = 47, top = 262; int n = 0; // 두 줄로 나눠 놓는다
+            var m = I; var p = m.Page(0, true); var s = Settings.Save; var L = new Vector2(0, 0.5f); Ui.Image(Ui.Fill(Ui.Box(p, "Veil", L, Vector2.zero, Vector2.zero)), new Color(0.015f, 0.025f, 0.04f, 0.76f)); Ui.Label(p, "미션 고르기", 60, Ui.Text, L, new Vector2(120, 330), new Vector2(900, 80), TextAnchor.MiddleLeft, true); Ui.Label(p, "대화부터 — 정비고 대화와 출격 준비부터   ·   바로 출격 — 전장에 내린 때부터", 20, Ui.Dim, L, new Vector2(520, 326), new Vector2(1200, 34), TextAnchor.MiddleLeft); const int Rows = 7; const float step = 98, drop = 47, top = 262; int n = 0; // 두 줄로 나눠 놓는다
             foreach (var spec in MissionSpec.All)
             {
-                float x = n / Rows * 880, y = top - n++ % Rows * step; Ui.Label(p, spec.Name, 27, Ui.Text, L, new Vector2(124 + x, y), new Vector2(380, 44), TextAnchor.MiddleLeft, true); Ui.Label(p, Story.Of(spec.Number).Place + (s.Cleared(spec.Number) ? $"  ·  {Clock(s.Best(spec.Number))}" : ""), 19, Ui.Dim, L, new Vector2(410 + x, y - 3), new Vector2(500, 32), TextAnchor.MiddleLeft);
+                float x = n / Rows * 880, y = top - n++ % Rows * step; var row = Ui.Panel(p, "Row", L, new Vector2(108 + x, y - 25), new Vector2(856, 94), new Color(0.01f, 0.018f, 0.03f, 0.72f)); row.raycastTarget = false; Ui.Label(p, spec.Name, 27, Ui.Text, L, new Vector2(124 + x, y), new Vector2(380, 44), TextAnchor.MiddleLeft, true); Ui.Label(p, Story.Of(spec.Number).Place + (s.Cleared(spec.Number) ? $"  ·  {Clock(s.Best(spec.Number))}" : ""), 19, Ui.Dim, L, new Vector2(410 + x, y - 3), new Vector2(500, 32), TextAnchor.MiddleLeft);
                 if (Story.Of(spec.Number).Straight) { m.Add("시작", 122 + x, y - drop, () => Begin(spec), 250); continue; }
                 void Go(string ride) { Close(); if (ride != null) s.ride = ride; Game.Mission = spec.Number; Game.Tries = 0; if (MissionSpec.Picks) Guns(() => Game.Battle("", spec.Place), Missions); else Game.Battle("", spec.Place); }
                 m.Add("대화부터", 122 + x, y - drop, () => Begin(spec), 250); if (spec.Rides) { m.Add("B1로 출격", 382 + x, y - drop, () => Go("B1"), 190); m.Add("B2로 출격", 582 + x, y - drop, () => Go("B2"), 190); } else m.Add("바로 출격", 382 + x, y - drop, () => Go(null), 250);
@@ -68,7 +68,18 @@ namespace Ceasefire
                 var b = m.Add(name, 122, y, () => { s.gun = id; Settings.SaveProgress(); if (stage) stage.Dress(); Close(); go(); }, 560); for (int i = 0; i < lines.Length; i++) Ui.Label(p, lines[i], 21, i == 0 ? Ui.Teal : Ui.Dim, L, new Vector2(146, y - 50 - i * 32), new Vector2(760, 32), TextAnchor.MiddleLeft);
                 if (!stage) return; var e = new EventTrigger.Entry { eventID = EventTriggerType.Select }; e.callback.AddListener(_ => stage.Show(id == "smg")); b.GetComponent<EventTrigger>().triggers.Add(e);
             }
-            var g = Balance.Weapons["SMG"]; Row("beam", "빔 라이플 BR-07", 128, "빔 무기 — 끝까지 쓴다", "쏠 때마다 열이 오른다. 열을 식히며 싸운다"); Row("smg", "기관단총 SG-40", -40, $"실탄 무기 — {g.Mag * (g.Packs + 1)}발이 전부다", "열이 없고 빠르게 이어 쏜다", "다 쓰면 총을 버리고 세이버로 싸운다"); if (back != null) m.Add("돌아가기", 122, -240, () => { if (stage) stage.Dress(); back(); }); m.Link(s.gun == "smg" ? 1 : 0);
+            var g = Balance.Weapons["SMG"]; Row("beam", "빔 라이플 BR-07", 128, "빔 무기 — 끝까지 쓴다", "쏠 때마다 열이 오른다. 열을 식히며 싸운다"); Row("smg", "기관단총 SG-40", -40, $"실탄 무기 — {g.Mag * (g.Packs + 1)}발이 전부다", "열이 없고 빠르게 이어 쏜다", "다 쓰면 총을 버리고 세이버로 싸운다"); if (back != null) m.Add("돌아가기", 122, -240, () => { if (stage) stage.Dress(); back(); }); Aims(p, Game.Tries > 0); m.Link(s.gun == "smg" ? 1 : 0);
+        }
+        /// <summary>이번 출격의 목표를 오른쪽 위에 적는다. 다시 할 때는 한 줄로 접는다</summary>
+        static void Aims(RectTransform p, bool folded)
+        {
+            var all = Story.Now.Aims; if (all.Count == 0) return; var R = new Vector2(1, 1); var box = Ui.Panel(p, "Aims", R, new Vector2(-80, -80), new Vector2(560, folded ? 58 : 84 + all.Count * 44), new Color(0.01f, 0.016f, 0.026f, 0.78f)).transform; var T = new Vector2(0, 1); Ui.Panel(box, "Bar", T, Vector2.zero, new Vector2(5, folded ? 58 : 84 + all.Count * 44), Ui.Teal);
+            Ui.Label(box, folded ? $"할 일 {all.Count}가지  ·  일시 정지에서 다시 본다" : "이번 출격에서 할 일", folded ? 21 : 24, folded ? Ui.Dim : Ui.Teal, T, new Vector2(26, -12), new Vector2(520, 34), TextAnchor.MiddleLeft, !folded); if (!folded) for (int i = 0; i < all.Count; i++) Ui.Label(box, all[i], 25, Ui.Text, T, new Vector2(26, -60 - i * 44), new Vector2(520, 38), TextAnchor.MiddleLeft);
+        }
+        /// <summary>일시 정지에서 서류나 할 일을 다시 펼친다</summary>
+        static void Sheet()
+        {
+            var m = I; var s = Story.Now; var p = m.Page(1, false); if (s.Paper != null) Picture(p, s.Paper); if (s.Aims.Count > 0) { Ui.Panel(p, "Foot", new Vector2(0.5f, 0), Vector2.zero, new Vector2(4000, 130), new Color(0.01f, 0.016f, 0.026f, 0.92f)); Ui.Label(p, "할 일    " + string.Join("   ·   ", s.Aims), 24, Ui.Text, new Vector2(0, 0.5f), new Vector2(410, -480), new Vector2(1440, 40), TextAnchor.MiddleLeft); } m.Add("돌아가기", 122, -480, Pause, 250); m.Link();
         }
         static string New() => Talks.Fresh > 0 ? $"  ·  새 이야기 {Talks.Fresh}" : "";
         /// <summary>정비고 이야기 목록. 장마다 한 줄로 세운다</summary>
@@ -125,27 +136,28 @@ namespace Ceasefire
         static int optionAt;
         public static void Options(Action back)
         {
-            var m = I; var p = m.Page(0.72f, false); var L = new Vector2(0, 0.5f); Ui.Label(p, "설정", 56, Ui.Text, L, new Vector2(300, 400), new Vector2(600, 80), TextAnchor.MiddleLeft, true); Ui.Label(p, "눌러서 값을 바꾼다. 전투 중에도 바로 적용된다.", 22, Ui.Dim, L, new Vector2(302, 344), new Vector2(900, 32), TextAnchor.MiddleLeft); int row = 0;
+            var m = I; var p = m.Page(0.72f, false); var L = new Vector2(0, 0.5f); Ui.Label(p, "설정", 56, Ui.Text, L, new Vector2(300, 452), new Vector2(600, 80), TextAnchor.MiddleLeft, true); Ui.Label(p, "눌러서 값을 바꾼다. 전투 중에도 바로 적용된다.", 22, Ui.Dim, L, new Vector2(302, 398), new Vector2(900, 32), TextAnchor.MiddleLeft); int row = 0;
             void Row(string name, Func<string> value, Action next)
             {
-                int at = row; var b = m.Add(name, 300, 288 - row++ * 57, () => { }, 860); var r = (RectTransform)b.transform; r.sizeDelta = new Vector2(860, 50); var v = Ui.Label(r, value(), 25, Ui.Teal, new Vector2(1, 0.5f), new Vector2(-26, 0), new Vector2(420, 40), TextAnchor.MiddleRight, true, false); b.onClick.AddListener(() => { next(); v.text = value(); optionAt = at; });
+                int at = row; var b = m.Add(name, 300, 350 - row++ * 51, () => { }, 860); var r = (RectTransform)b.transform; r.sizeDelta = new Vector2(860, 46); var v = Ui.Label(r, value(), 25, Ui.Teal, new Vector2(1, 0.5f), new Vector2(-26, 0), new Vector2(420, 40), TextAnchor.MiddleRight, true, false); b.onClick.AddListener(() => { next(); v.text = value(); optionAt = at; });
             }
             string Pct(float v) => $"{Mathf.RoundToInt(v * 100)}%"; float Step(float v, float step, float max, float min = 0) => v + step > max + 0.001f ? min : v + step;
             Row("난이도", () => Settings.Difficulty.Name, () => Settings.DifficultyIndex = (Settings.DifficultyIndex + 1) % Balance.Difficulties.Count);
             Row("자막 크기", () => new[] { "작게", "보통", "크게" }[Settings.Subtitle], () => Settings.Subtitle = (Settings.Subtitle + 1) % 3);
             Row("화면 밝기", () => Pct(Settings.Bright), () => { Settings.Bright = Step(Settings.Bright, 0.2f, 2, 0.6f); Bright.Apply(); }); Row("모션 블러", () => Settings.Blur ? "켬" : "끔", () => { Settings.Blur = !Settings.Blur; Bright.Apply(); }); Row("화면 흔들림", () => Pct(Settings.Shake), () => Settings.Shake = Step(Settings.Shake, 0.25f, 1)); Row("조준 보정", () => Pct(Settings.Assist), () => Settings.Assist = Step(Settings.Assist, 0.25f, 1));
             Row("마우스 감도", () => Pct(Settings.Mouse), () => Settings.Mouse = Step(Settings.Mouse, 0.2f, 2.4f, 0.2f)); Row("패드 감도", () => Pct(Settings.Pad), () => Settings.Pad = Step(Settings.Pad, 0.2f, 2, 0.4f)); Row("위아래 반전", () => Settings.InvertY ? "켬" : "끔", () => Settings.InvertY = !Settings.InvertY);
-            Row("배경 음악", () => Pct(Settings.Music), () => Settings.Music = Step(Settings.Music, 0.1f, 1)); Row("효과음", () => Pct(Settings.Effects), () => Settings.Effects = Step(Settings.Effects, 0.1f, 1)); Row("기체 경보", () => new[] { "끔", "소리만", "소리와 음성" }[Settings.Alarm], () => Settings.Alarm = (Settings.Alarm + 1) % 3); Row("적 표시 색", () => Settings.BlueEnemies ? "파랑" : "빨강", () => Settings.BlueEnemies = !Settings.BlueEnemies); Row("전체 화면", () => Settings.Fullscreen ? "켬" : "끔", () => { Settings.Fullscreen = !Settings.Fullscreen; Settings.Apply(); });
-            m.Add("돌아가기", 300, 288 - row * 57 - 14, () => { Settings.Apply(); back(); }); m.Link();
+            Row("배경 음악", () => Pct(Settings.Music), () => Settings.Music = Step(Settings.Music, 0.1f, 1)); Row("효과음", () => Pct(Settings.Effects), () => Settings.Effects = Step(Settings.Effects, 0.1f, 1)); Row("기체 경보", () => new[] { "끔", "소리만", "소리와 음성" }[Settings.Alarm], () => Settings.Alarm = (Settings.Alarm + 1) % 3); Row("경보 음량", () => Pct(Settings.AlarmVolume), () => Settings.AlarmVolume = Step(Settings.AlarmVolume, 0.1f, 1)); Row("적 표시 색", () => Settings.BlueEnemies ? "파랑" : "빨강", () => Settings.BlueEnemies = !Settings.BlueEnemies); Row("전체 화면", () => Settings.Fullscreen ? "켬" : "끔", () => { Settings.Fullscreen = !Settings.Fullscreen; Settings.Apply(); });
+            m.Add("돌아가기", 300, 350 - row * 51 - 14, () => { Settings.Apply(); back(); }); m.Link();
         }
         public static void Pause()
         {
-            Time.timeScale = 0; AudioListener.pause = true; Game.Mouse(true); var m = I; var p = m.Page(0.6f, true); var L = new Vector2(0, 0.5f); Ui.Label(p, "일시 정지", 60, Ui.Text, L, new Vector2(120, 250), new Vector2(700, 80), TextAnchor.MiddleLeft, true);
-            m.Add("계속하기", 122, 110, Resume); m.Add("체크포인트부터 다시", 122, 44, () => { Leave(); Game.Battle(Game.Checkpoint, ""); }); m.Add("설정", 122, -22, () => Options(Pause)); m.Add("제목 화면으로", 122, -88, () => { Leave(); Game.Hangar(Game.HangarPart.Title); });
+            Time.timeScale = 0; AudioListener.pause = true; Game.Mouse(true); var m = I; var p = m.Page(0.6f, true); var L = new Vector2(0, 0.5f); Ui.Label(p, "일시 정지", 60, Ui.Text, L, new Vector2(120, 340), new Vector2(700, 80), TextAnchor.MiddleLeft, true);
+            m.Add("계속하기", 122, 200, Resume); m.Add("체크포인트부터 다시", 122, 134, () => { Leave(); Game.Battle(Game.Checkpoint, ""); }); m.Add("설정", 122, 68, () => Options(Pause)); float low = 0; if (Story.Now.Paper != null || Story.Now.Aims.Count > 0) { low = 66; m.Add(Story.Now.Aims.Count > 0 ? "할 일과 서류 보기" : "서류 보기", 122, 2, Sheet); } m.Add("제목 화면으로", 122, 2 - low, () => { Leave(); Game.Hangar(Game.HangarPart.Title); });
             var keys = new[] { ("move", "이동"), ("dash", "누르기: 대시 · 유지: 부스트 · 들이받으면 스턴"), ("roll", "구르기 · 맞는 순간 구르면 완벽 회피"), ("jump", "누르기: 점프 · 유지: 호버"), ("fire", "빔 라이플"), ("aim", "누르고 있기: 정조준"), ("saber", "이어 누르기: 연속 베기 · 유지: 모아 베기"), ("missile", "유지: 적 잡기 · 놓기: 다연장 미사일"), ("flare", "채프 · 플레어 — 유도탄을 따돌린다"), ("coolant", "냉각 탱크"), ("vent", "방열판 열기"), ("focus", "세아에게 집중 공격 지시"), ("back", "누르고 있기: 등 뒤 돌아보기") }; if (MissionSpec.Now.Quiet) keys = new[] { ("move", "걷기 · 크레인 움직이기"), ("saber", "갈고리 걸기 · 스위치 올리기") };
             else if (MissionSpec.OnB1) keys = new[] { ("move", "이동"), ("dash", "누르기: 대시 · 유지: 부스트 · 들이받으면 스턴"), ("roll", "구르기 · 맞는 순간 구르면 완벽 회피"), ("jump", "누르기: 점프 · 유지: 호버"), ("fire", "마크스맨"), ("aim", "누르고 있기: 정조준"), ("saber", "이어 누르기: 연속 베기 · 유지: 모아 베기"), ("missile", "유지: 적 잡기 · 놓기: 다연장 미사일"), ("flare", "채프 · 플레어 — 유도탄을 따돌린다"), ("vent", "탄창 갈기"), ("back", "누르고 있기: 등 뒤 돌아보기") };
             if (MissionSpec.Live) for (int i = 0; i < keys.Length; i++) if (keys[i].Item1 == "fire") keys[i].Item2 = "기관단총 — 다 쓰면 버린다"; else if (keys[i].Item1 == "vent") keys[i].Item2 = "탄창 갈기 · 뜨거우면 방열판 열기";
             for (int i = 0; i < keys.Length; i++) { Ui.Label(p, GameInput.Key(keys[i].Item1), 24, Ui.Teal, new Vector2(1, 0.5f), new Vector2(-560, 326 - i * 44), new Vector2(260, 36), TextAnchor.MiddleRight, true); Ui.Label(p, keys[i].Item2, 24, Ui.Text, new Vector2(1, 0.5f), new Vector2(-100, 326 - i * 44), new Vector2(430, 36), TextAnchor.MiddleLeft); }
+            var said = Mission.I && Mission.I.Radio ? Mission.I.Radio.Log : null; if (said != null && said.Count > 0) { Ui.Label(p, "지난 무전", 20, Ui.Teal, L, new Vector2(124, -62 - low), new Vector2(400, 30), TextAnchor.MiddleLeft, true); var text = Ui.Label(p, string.Join("\n", said.Skip(Mathf.Max(0, said.Count - 6))), 21, Ui.Text, L, new Vector2(124, -180 - low), new Vector2(760, 200), TextAnchor.UpperLeft); text.horizontalOverflow = HorizontalWrapMode.Wrap; text.verticalOverflow = VerticalWrapMode.Truncate; }
             m.Link();
         }
         static void Leave() { Close(); Time.timeScale = 1; AudioListener.pause = false; }
@@ -162,8 +174,10 @@ namespace Ceasefire
             if (spec.Number == "06") rows.Add(("방열판을 맞힌 사격", $"{r.Weak}번")); if (!spec.Quiet) { if (spec.Number != "08") rows.Add(("앉힌 기체", $"{r.Legs}기")); rows.Add(("다시 시도", $"{r.Tries}번")); } float end = 246 - rows.Count * 44;
             for (int i = 0; i < rows.Count; i++) { Ui.Label(p, rows[i].Item1, 26, Ui.Dim, L, new Vector2(124, 246 - i * 44), new Vector2(380, 36), TextAnchor.MiddleLeft); Ui.Label(p, rows[i].Item2, 26, Ui.Text, L, new Vector2(470, 246 - i * 44), new Vector2(300, 36), TextAnchor.MiddleLeft, true); }
             Ui.Label(p, spec.Ending, 27, Ui.Amber, L, new Vector2(124, end - 26), new Vector2(900, 40), TextAnchor.MiddleLeft); var next = MissionSpec.After(spec.Number); float y = end - 96;
-            if (next != null) { m.Add($"다음 미션 — {next.Name}", 122, y, () => Begin(next), 560); y -= 66; } else { Ui.Label(p, "여기까지가 지금 만든 분량입니다.", 22, Ui.Dim, L, new Vector2(124, end - 62), new Vector2(900, 34), TextAnchor.MiddleLeft); y -= 30; }
-            m.Add(spec.Quiet ? "다시 하기" : "전투 다시 하기", 122, y, () => { Close(); Game.Tries = 0; Game.Battle("", spec.Place); }); if (Talks.Fresh > 0) { y -= 66; m.Add($"정비고 이야기 — 새 이야기 {Talks.Fresh}", 122, y - 66, () => { Game.Part = Game.HangarPart.Title; HangarStage.I.Look("title"); Stories(); }, 560); y -= 66; } m.Add("제목 화면으로", 122, y - 66, () => { Close(); Game.Hangar(Game.HangarPart.Title); }); m.Link();
+            if (next != null) { m.Add($"다음 미션 — {next.Name}", 122, y, () => Begin(next), 560); y -= 66; } else { m.Add("제목 화면으로", 122, y, () => { Close(); Game.Hangar(Game.HangarPart.Title); }, 560); y -= 66; } // 끝난 뒤에는 저절로 다시 시작되지 않게 제목 화면이 먼저다
+            m.Add(next == null ? $"{Story.Of(spec.Number).Title} 다시 하기" : spec.Quiet ? "다시 하기" : "전투 다시 하기", 122, y, () => { Close(); Game.Tries = 0; Game.Battle("", spec.Place); }); if (Talks.Fresh > 0) { y -= 66; m.Add($"정비고 이야기 — 새 이야기 {Talks.Fresh}", 122, y, () => { Game.Part = Game.HangarPart.Title; HangarStage.I.Look("title"); Stories(); }, 560); } if (next != null) m.Add("제목 화면으로", 122, y - 66, () => { Close(); Game.Hangar(Game.HangarPart.Title); }); m.Link(); m.StartCoroutine(Release(p));
         }
+        /// <summary>앞 장면에서 누르고 있던 단추로 바로 넘어가지 않게, 손을 뗀 뒤부터 받는다</summary>
+        static IEnumerator Release(RectTransform p) { var g = p.gameObject.AddComponent<CanvasGroup>(); g.interactable = false; for (float t = 0; p && (t < 0.5f || GameInput.Grip); t += Time.unscaledDeltaTime) yield return null; if (g) g.interactable = true; }
     }
 }

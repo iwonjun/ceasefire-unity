@@ -14,13 +14,14 @@ Shader "Ceasefire/Surface"
         #pragma shader_feature_local _CUT
         #include "Surface.hlsl"
         struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; float2 lm : TEXCOORD1; float2 st : TEXCOORD3; float4 ex : TEXCOORD4; UNITY_VERTEX_INPUT_INSTANCE_ID };
-        struct Slim { float4 positionCS : SV_POSITION; float3 n : TEXCOORD0;
+        struct Slim { float4 positionCS : SV_POSITION; float3 n : TEXCOORD0; float3 p : TEXCOORD1;
         #ifdef _CUT
-            float3 p : TEXCOORD1; float2 st : TEXCOORD2; nointerpolation half mode : TEXCOORD3; half size : TEXCOORD4; half len : TEXCOORD5;
+            float2 st : TEXCOORD2; nointerpolation half mode : TEXCOORD3; half size : TEXCOORD4; half len : TEXCOORD5;
         #endif
             UNITY_VERTEX_INPUT_INSTANCE_ID UNITY_VERTEX_OUTPUT_STEREO };
         void SlimCut(Slim i)
         {
+            See(i.p, i.positionCS.xy);
         #ifdef _CUT
             float3 n = normalize(i.n), v = normalize(_WorldSpaceCameraPos - i.p); float2 m = i.st * i.size; float3 dpx = ddx(i.p), dpy = ddy(i.p); float2 dx = ddx(m), dy = ddy(m); float3 T = normalize(cross(dpy, n) * dx.x + cross(n, dpx) * dy.x), S = normalize(cross(dpy, n) * dx.y + cross(n, dpx) * dy.y); half shade = 1; Cut(m, i.mode, i.len, v, n, T, S, shade);
         #endif
@@ -66,7 +67,7 @@ Shader "Ceasefire/Surface"
             }
             half4 Frag(Varyings i, bool face : SV_IsFrontFace) : SV_Target
             {
-                UNITY_SETUP_INSTANCE_ID(i); UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                UNITY_SETUP_INSTANCE_ID(i); UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i); See(i.p, i.positionCS.xy);
                 SurfaceIn q; q.p = i.p; q.n = i.n; q.uv = i.uv.xy; q.st = i.uv.zw; q.tint = i.tint; q.ex = half4(i.kind.xy, i.ao); q.view = GetWorldSpaceNormalizeViewDir(i.p);
             #ifdef _CUT
                 if (!face && q.ex.y < 4.5) q.n = -q.n; half shade = 1; bool leafy = q.ex.y > 4.5; { float3 n = normalize(q.n); float2 m = q.st * SURFACE_LAYERS[(int)(q.ex.x + 0.5)].x; float3 dpx = ddx(q.p), dpy = ddy(q.p); float2 dx = ddx(m), dy = ddy(m); float3 T = normalize(cross(dpy, n) * dx.x + cross(n, dpx) * dy.x), S = normalize(cross(dpy, n) * dx.y + cross(n, dpx) * dy.y); Cut(m, q.ex.y, q.ex.w, q.view, n, T, S, shade); } q.ex.y = 0; if (leafy) { q.ex.w = 0; float lump = MapNoise(q.p.xz * 3.1 + q.p.y) * 0.6 + MapNoise(q.p.xz * 9.7) * 0.4; float cover = saturate(q.tint.a * (face ? 1 : 0.15) * 1.7 - 0.25 - lump * 0.7 + (_MapSnow > 0.1 ? _MapSnow * 0.5 : 0)); q.tint.rgb = lerp(q.tint.rgb, half3(0.55, 0.60, 0.68), smoothstep(0.0, 0.35, cover)); q.tint.a = 0.1; }
@@ -118,9 +119,9 @@ Shader "Ceasefire/Surface"
             #else
                 float3 l = _LightDirection;
             #endif
-                o.positionCS = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(p, n, l))); o.n = n;
+                o.positionCS = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(p, n, l))); o.n = n; o.p = p;
             #ifdef _CUT
-                o.p = p; o.st = v.st; o.mode = v.ex.y; o.len = v.ex.w; o.size = SURFACE_LAYERS[(int)(v.ex.x + 0.5)].x;
+                o.st = v.st; o.mode = v.ex.y; o.len = v.ex.w; o.size = SURFACE_LAYERS[(int)(v.ex.x + 0.5)].x;
             #endif
                 return o;
             }
@@ -142,9 +143,9 @@ Shader "Ceasefire/Surface"
             #pragma multi_compile_instancing
             Slim Vert(Attributes v)
             {
-                Slim o = (Slim)0; UNITY_SETUP_INSTANCE_ID(v); float3 p = TransformObjectToWorld(v.positionOS.xyz); o.positionCS = TransformWorldToHClip(p); o.n = TransformObjectToWorldNormal(v.normalOS);
+                Slim o = (Slim)0; UNITY_SETUP_INSTANCE_ID(v); float3 p = TransformObjectToWorld(v.positionOS.xyz); o.positionCS = TransformWorldToHClip(p); o.n = TransformObjectToWorldNormal(v.normalOS); o.p = p;
             #ifdef _CUT
-                o.p = p; o.st = v.st; o.mode = v.ex.y; o.len = v.ex.w; o.size = SURFACE_LAYERS[(int)(v.ex.x + 0.5)].x;
+                o.st = v.st; o.mode = v.ex.y; o.len = v.ex.w; o.size = SURFACE_LAYERS[(int)(v.ex.x + 0.5)].x;
             #endif
                 return o;
             }
@@ -160,9 +161,9 @@ Shader "Ceasefire/Surface"
             #pragma multi_compile_instancing
             Slim Vert(Attributes v)
             {
-                Slim o = (Slim)0; UNITY_SETUP_INSTANCE_ID(v); float3 p = TransformObjectToWorld(v.positionOS.xyz); o.positionCS = TransformWorldToHClip(p); o.n = TransformObjectToWorldNormal(v.normalOS);
+                Slim o = (Slim)0; UNITY_SETUP_INSTANCE_ID(v); float3 p = TransformObjectToWorld(v.positionOS.xyz); o.positionCS = TransformWorldToHClip(p); o.n = TransformObjectToWorldNormal(v.normalOS); o.p = p;
             #ifdef _CUT
-                o.p = p; o.st = v.st; o.mode = v.ex.y; o.len = v.ex.w; o.size = SURFACE_LAYERS[(int)(v.ex.x + 0.5)].x;
+                o.st = v.st; o.mode = v.ex.y; o.len = v.ex.w; o.size = SURFACE_LAYERS[(int)(v.ex.x + 0.5)].x;
             #endif
                 return o;
             }
@@ -180,10 +181,10 @@ Shader "Ceasefire/Surface"
             struct Moved { Slim s; float4 now : TEXCOORD6; float4 old : TEXCOORD7; };
             Moved Vert(Attributes v)
             {
-                Moved o = (Moved)0; UNITY_SETUP_INSTANCE_ID(v); float3 p = TransformObjectToWorld(v.positionOS.xyz); o.s.positionCS = TransformWorldToHClip(p); o.s.n = TransformObjectToWorldNormal(v.normalOS);
+                Moved o = (Moved)0; UNITY_SETUP_INSTANCE_ID(v); float3 p = TransformObjectToWorld(v.positionOS.xyz); o.s.positionCS = TransformWorldToHClip(p); o.s.n = TransformObjectToWorldNormal(v.normalOS); o.s.p = p;
                 o.now = mul(_NonJitteredViewProjMatrix, float4(p, 1)); o.old = mul(_PrevViewProjMatrix, mul(UNITY_PREV_MATRIX_M, float4(v.positionOS.xyz, 1)));
             #ifdef _CUT
-                o.s.p = p; o.s.st = v.st; o.s.mode = v.ex.y; o.s.len = v.ex.w; o.s.size = SURFACE_LAYERS[(int)(v.ex.x + 0.5)].x;
+                o.s.st = v.st; o.s.mode = v.ex.y; o.s.len = v.ex.w; o.s.size = SURFACE_LAYERS[(int)(v.ex.x + 0.5)].x;
             #endif
                 return o;
             }

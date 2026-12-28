@@ -47,7 +47,7 @@ namespace Ceasefire
             if (args.Contains("-alarms")) { yield return AlarmCheck(); yield break; }
             if (args.Contains("-talks")) { yield return TalkCheck(); yield break; }
             if (Arg("-story") != null) { yield return StoryCheck(); yield break; }
-            if (args.Contains("-battle")) Game.Battle(Arg("-from") ?? ""); else { Menus.Ask = args.Contains("-pick"); HangarStage.I.Play(Game.HangarPart.Briefing); yield return Talk(); if (Menus.Ask) { Shot("pick"); yield return new WaitForSecondsRealtime(0.3f); Check("출격 대화 뒤에 총을 고른다", Menus.Click("기관단총 SG-40")); while (!Mission.I || !Mission.I.Player || Game.Busy) yield return null; Check("고른 총을 들고 나간다", Mission.I.Player.Live); } }
+            if (args.Contains("-battle")) Game.Battle(Arg("-from") ?? ""); else { Menus.Ask = args.Contains("-pick"); HangarStage.I.Play(Game.HangarPart.Briefing); yield return Talk(); if (Menus.Ask) { Shot("pick"); yield return new WaitForSecondsRealtime(0.3f); Check("출격 대화 뒤에 총을 고른다", Menus.Click("기관단총 SG-40")); while (!Mission.I || !Mission.I.Player || Game.Busy) yield return null; Check("고른 총을 들고 나간다", Mission.I.Player.Live); yield return Papers(); } }
             Again: while (!Mission.I || !Mission.I.Kaya || Game.Busy) yield return null; if (Mission.I.Player) yield return Battle(); else yield return Walk(); if (Mission.I && Mission.I.Lost) { yield return new WaitForSecondsRealtime(4); Shot("failed"); yield return new WaitForSecondsRealtime(1); Finish(4); yield break; }
             while (Mission.I) { Time.timeScale = Mathf.Max(Time.timeScale, 1); if (Mission.I.Talking) yield return FieldTalk(Mission.I); /* 이긴 뒤의 대화 */ yield return null; } while (Game.Busy) yield return null; yield return Talk(); yield return new WaitForSecondsRealtime(3); Shot("result"); yield return new WaitForSecondsRealtime(1);
             var s = Settings.Save; Log($"저장: 미션 {s.mission} 지점 '{s.checkpoint}' 05 {s.Cleared("05")} {s.Best("05"):0}초 06 {s.Cleared("06")} {s.Best("06"):0}초 07 {s.Cleared("07")} {s.Best("07"):0}초 08 {s.Cleared("08")} {s.Best("08"):0}초 {string.Join(" ", MissionSpec.All.Where(x => string.CompareOrdinal(x.Number, "08") > 0).Select(x => $"{x.Number} {s.Cleared(x.Number)} {s.Best(x.Number):0}초"))}"); var next = FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None).FirstOrDefault(b => b.GetComponentInChildren<UnityEngine.UI.Text>()?.text.StartsWith("다음 미션") == true);
@@ -58,6 +58,12 @@ namespace Ceasefire
         // 가상 입력 대신 키보드와 마우스 신호를 넣어 실제 조작 경로를 확인한다
         static void Press(params Key[] k) => InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(k));
         static IEnumerator Tap(Key k) { Press(k); yield return null; yield return null; Press(); yield return new WaitForSecondsRealtime(0.25f); }
+        /// <summary>일시 정지에서 할 일과 서류를 다시 펼쳤다가 돌아온다</summary>
+        IEnumerator Papers()
+        {
+            if (Story.Now.Paper == null && Story.Now.Aims.Count == 0) yield break; yield return new WaitForSecondsRealtime(1); Menus.Pause(); yield return new WaitForSecondsRealtime(0.3f); Shot("pause"); yield return new WaitForSecondsRealtime(0.3f);
+            Check("일시 정지에서 서류를 연다", Menus.Click(Story.Now.Aims.Count > 0 ? "할 일과 서류 보기" : "서류 보기")); yield return new WaitForSecondsRealtime(0.3f); Shot("sheet"); yield return new WaitForSecondsRealtime(0.3f); Check("서류에서 일시 정지로 돌아온다", Menus.Click("돌아가기")); yield return new WaitForSecondsRealtime(0.2f); Check("이어서 한다", Menus.Click("계속하기") && Time.timeScale > 0);
+        }
         void Check(string what, bool ok, string note = "") { if (!ok) failed++; Log($"조작 {(ok ? "통과" : "실패")} · {what} {note}"); }
         // 무게감 확인: 정해진 조작을 넣고 붙는 시간, 멈추는 거리, 걸음 수를 재며 0.1초마다 화면을 남긴다
         IEnumerator Feel()

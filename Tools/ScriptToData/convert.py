@@ -58,7 +58,7 @@ def blocks(name):
             raise SystemExit(f'못 읽은 줄: {s}')
         m = re.match(r'- \*\*(.+?)\*\* (.*?) → (.+)', s)
         if m and pick: r[cur][-1][1].append((m[1], m[2], m[3])); continue
-        if s.startswith('[조작]') or s.startswith('- **') or s.startswith('- '): r[cur].append(('note', s)); continue
+        if s.startswith(('[조작]', '[화면]')) or s.startswith('- **') or s.startswith('- '): r[cur].append(('note', s)); continue
         r[cur].append(('tell', s))
     return r
 def replies(t):

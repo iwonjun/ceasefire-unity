@@ -6,7 +6,7 @@ namespace Ceasefire
     /// <summary>전투 중 무전. 같은 묶음은 한 번만 나가고, 급한 말은 덜 급한 말을 밀어낸다.</summary>
     public sealed class Radio : MonoBehaviour
     {
-        sealed class Entry { public string Id; public List<Line> Lines; public int Priority; public Dictionary<string, string> Fill; public float Born, Stale; }
+        sealed class Entry { public string Id; public List<Line> Lines; public int Priority; public Dictionary<string, string> Fill; public float Born, Stale; public string Step; }
         readonly List<Entry> queue = new List<Entry>(); readonly HashSet<string> said = new HashSet<string>(); Entry now; int at; float until, gap;
         public Line Current { get; private set; } public string CurrentText { get; private set; } public float Shown { get; private set; }
         public bool Busy => now != null || queue.Count > 0; public readonly List<string> Log = new List<string>();
@@ -15,13 +15,19 @@ namespace Ceasefire
         public string On => now?.Id;
         /// <summary>싸움 소리를 낮추고 들려줄 말: 10번 도라의 고백, 11번에서 나가는 기록</summary>
         public static bool Heard(string mission, string id, string who) => mission == "10" && id == "dora" || mission == "11" && who == "log";
+        /// <summary>지금의 단계. 배우는 미션에서만 쓴다. 단계를 달고 온 안내는 그 단계가 지나면 틀지 않는다</summary>
+        public string Step { get; private set; }
+        /// <summary>다음 단계로 넘어간다. 아직 나가지 않은 지난 안내는 버리고, 나가던 안내는 그 줄까지만 마친다. 단계가 없는 대화와 습격 무전은 그대로 둔다</summary>
+        public void Next(string step) { Step = step; queue.RemoveAll(Past); }
+        bool Past(Entry e) => e.Step != null && e.Step != Step;
         public void Forget(params string[] ids) { foreach (var i in ids) said.Remove(i); }
 
         /// <param name="stale">이 시간(초) 안에 내보내지 못하면 버린다. 순간을 놓친 말은 하지 않는다</param>
-        public bool Say(string id, int priority = 1, float stale = 12, bool again = false, Dictionary<string, string> fill = null)
+        /// <param name="step">이 단계에서만 쓸모 있는 안내. null이면 언제 나가도 되는 말이다</param>
+        public bool Say(string id, int priority = 1, float stale = 12, bool again = false, Dictionary<string, string> fill = null, string step = null)
         {
             var lines = Story.Now.Radio(id); if (lines.Count == 0 || !again && !said.Add(id)) return false; // 이 미션에 없는 무전은 조용히 넘어간다
-            var e = new Entry { Id = id, Lines = lines, Priority = priority, Fill = fill, Born = Time.time, Stale = stale };
+            var e = new Entry { Id = id, Lines = lines, Priority = priority, Fill = fill, Born = Time.time, Stale = stale, Step = step };
             if (now != null && priority > now.Priority) { now = null; Current = null; }
             queue.Add(e); queue.Sort((a, b) => a.Priority != b.Priority ? b.Priority.CompareTo(a.Priority) : a.Born.CompareTo(b.Born)); return true;
         }
@@ -35,7 +41,7 @@ namespace Ceasefire
             Shown += Time.deltaTime; if (Time.time < until) return;
             if (Current != null) { Current = null; gap = Time.time + 0.18f; }
             if (Time.time < gap) return;
-            if (now != null && ++at < now.Lines.Count) { Show(now.Lines[at]); return; }
+            if (now != null && ++at < now.Lines.Count && !Past(now)) { Show(now.Lines[at]); return; }
             now = null; foreach (var e in queue) if (Time.time - e.Born > e.Stale) said.Remove(e.Id); queue.RemoveAll(e => Time.time - e.Born > e.Stale); if (queue.Count == 0) return;
             now = queue[0]; queue.RemoveAt(0); at = 0; Show(now.Lines[0]);
         }

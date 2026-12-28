@@ -71,10 +71,11 @@ namespace Ceasefire
             me.Bow = false; Player.Refill(); hud.Hidden = false; Player.Control = Player.CanFire = true; Talking = false; began += Time.time - since; /* 읽는 시간은 기록에 넣지 않는다 */
         }
         /// <summary>말 없이 잠깐 다른 곳을 비춘다. 그동안 카야는 멈춰 있고 다치지 않으며, 기록에도 넣지 않는다. 화면을 어둡게 하지 않고 바로 자르며, 끝나면 어깨 뒤로 돌아온다. 넘기기 단추를 누르고 있으면 빨리 지나간다</summary>
-        protected IEnumerator Show(HangarStage.Shot shot, IEnumerator act, float home = 0.9f)
+        /// <param name="words">컷 안에서도 무전 자막을 보여 준다</param>
+        protected IEnumerator Show(HangarStage.Shot shot, IEnumerator act, float home = 0.9f, bool words = false)
         {
-            float since = Time.time, taken = me.TakenScale; bool fire = Player.CanFire; Talking = true; Player.Control = Player.CanFire = false; hud.Off(); me.TakenScale = 0; Filming = true; cam.enabled = false; var eye = cam.Cam; eye.fieldOfView = shot.Fov; Bright.Cut(); var run = StartCoroutine(Drift(eye.transform, shot)); var hurry = StartCoroutine(Hurry()); yield return act; StopCoroutine(hurry); if (Time.timeScale > 2) Time.timeScale = 1; Filming = false;
-            StopCoroutine(run); cam.Return(home); hud.Hidden = false; me.TakenScale = taken; Player.Control = true; Player.CanFire = fire; Talking = false; began += Time.time - since;
+            float since = Time.time, taken = me.TakenScale; bool fire = Player.CanFire; Talking = true; Player.Control = Player.CanFire = false; me.StandStill(); bool quiet = hud.Quiet; hud.Off(); if (words) { hud.Quiet = true; hud.Hidden = false; } me.TakenScale = 0; Filming = true; cam.enabled = false; jolt = 0; CutTo(shot); var run = StartCoroutine(Drift()); var hurry = StartCoroutine(Hurry()); yield return act; StopCoroutine(hurry); if (Time.timeScale > 2) Time.timeScale = 1; Filming = false;
+            StopCoroutine(run); gaze = null; cam.Return(home); if (words) hud.Quiet = quiet; hud.Hidden = false; me.TakenScale = taken; Player.Control = true; Player.CanFire = fire; Talking = false; began += Time.time - since;
         }
         static IEnumerator Hurry() { while (true) { if (GameInput.FastForward) Time.timeScale = 8; else if (Time.timeScale > 2 && !GameInput.Bot) Time.timeScale = 1; yield return null; } }
         /// <summary>벽이나 기둥에 가리지 않는 첫 자리를 고른다. 싸우던 곳에서 바로 일어나는 컷은 자리를 미리 정해 둘 수 없다</summary>
@@ -89,8 +90,16 @@ namespace Ceasefire
         }
         /// <summary>컷 안에서 땅이 울린다. 조작 중의 흔들림은 CameraRig.Shake다</summary>
         protected static float jolt;
-        static IEnumerator Drift(Transform eye, HangarStage.Shot s) { jolt = 0; for (float t = 0; ; t += Time.deltaTime) { jolt = Mathf.MoveTowards(jolt, 0, Time.deltaTime * 1.1f); float j = jolt * jolt, n = Time.time * 24; var from = s.From + s.Drift * (1 - Mathf.Exp(-t * 0.12f)); eye.SetPositionAndRotation(from, Quaternion.LookRotation(s.To - from) * Quaternion.Euler((Mathf.PerlinNoise(n, 1) - 0.5f) * 7 * j * Settings.Shake, (Mathf.PerlinNoise(1, n) - 0.5f) * 5 * j * Settings.Shake, 0)); yield return null; } }
-        protected void Hold(Vector3 at, Quaternion look) { me.Warp(at, look); cam.Yaw = look.eulerAngles.y; cam.Pitch = -4; }
+        static HangarStage.Shot view; static float viewed; static System.Func<Vector3> gaze; static Vector3 gazed;
+        /// <summary>Show가 이어지는 동안 다른 자리로 바로 자른다. look을 주면 움직이는 것을 한 박자 늦게 눈으로 따라간다</summary>
+        protected static void CutTo(HangarStage.Shot s, System.Func<Vector3> look = null) { view = s; viewed = 0; gaze = look; gazed = look != null ? look() : s.To; CameraRig.I.Cam.fieldOfView = s.Fov; Bright.Cut(); Film(0); }
+        static void Film(float dt)
+        {
+            viewed += dt; jolt = Mathf.MoveTowards(jolt, 0, dt * 1.1f); if (gaze != null) gazed = Vector3.Lerp(gazed, gaze(), 1 - Mathf.Exp(-7 * dt)); float j = jolt * jolt, n = Time.time * 24; var from = view.From + view.Drift * (1 - Mathf.Exp(-viewed * 0.12f));
+            CameraRig.I.Cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(gazed - from) * Quaternion.Euler((Mathf.PerlinNoise(n, 1) - 0.5f) * 7 * j * Settings.Shake, (Mathf.PerlinNoise(1, n) - 0.5f) * 5 * j * Settings.Shake, 0));
+        }
+        static IEnumerator Drift() { while (true) { Film(Time.deltaTime); yield return null; } }
+        protected void Hold(Vector3 at, Quaternion look) { me.StandStill(); me.Warp(at, look); cam.Yaw = look.eulerAngles.y; cam.Pitch = -4; }
         protected static HangarStage.Shot Cut(Transform t, Vector3 from, Vector3 to, float fov, Vector3 drift) => new HangarStage.Shot(t.TransformPoint(from), t.TransformPoint(to), fov, t.TransformDirection(drift));
         /// <summary>소리도 말도 없이 끝난다</summary>
         protected IEnumerator Dark(string why, string tip)

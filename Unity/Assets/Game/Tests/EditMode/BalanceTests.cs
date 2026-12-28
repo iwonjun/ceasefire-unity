@@ -80,7 +80,7 @@ namespace Ceasefire.Tests
     }
     public sealed class StoryTests
     {
-        static readonly string[] Moods = { "calm", "hard", "soft", "shock" }, Hangar = { "wide", "b2", "b1", "chest", "back", "terminal", "cockpit" }, NoArt = { "marta", "samira", "mother", "pavel", "orhan", "mano", "pasu", "dur", "pilot", "f2", "vilma", "keller", "clerk", "lead05", "lund", "burn", "hunter", "dorn", "tech", "driver", "soldier", "inspector", "front", "volen", "log", "envoyH", "envoyV", "dweller", "lawyer", "senior", "examiner" }; // 새 그림을 기다리는 사람은 이름만 나온다
+        static readonly string[] Moods = { "calm", "hard", "soft", "shock" }, Hangar = { "wide", "b2", "b1", "chest", "back", "terminal", "cockpit", "number" }, NoArt = { "marta", "samira", "mother", "pavel", "orhan", "mano", "pasu", "dur", "pilot", "f2", "vilma", "keller", "clerk", "lead05", "lund", "burn", "hunter", "dorn", "tech", "driver", "soldier", "inspector", "front", "volen", "log", "envoyH", "envoyV", "dweller", "lawyer", "senior", "examiner" }; // 새 그림을 기다리는 사람은 이름만 나온다
         static string[] Numbers => MissionSpec.All.Select(m => m.Number).ToArray();
         static Dictionary<string, string[]> Scenes(string number) { if (number == "07") return new Dictionary<string, string[]> { ["hall"] = new[] { "cabin", "note" }, ["station"] = new[] { "cabin", "warn", "mother", "lever" }, ["after"] = Hangar }; var d = new Dictionary<string, string[]> { ["briefing"] = Hangar, ["sortie"] = Hangar, ["after"] = Hangar }; if (number == "06") { d["meet"] = new[] { "stop", "bus", "b2" }; d["walker"] = new[] { "walker", "seat", "b2" }; } if (number == "08") d["gate"] = new[] { "door", "pasu", "kaya", "truck", "back", "lamps" }; if (number == "09") d["inside"] = d["voice"] = new[] { "arena", "rival", "kaya", "truck", "blade" }; if (number == "11") d["stand"] = new[] { "north", "rival", "rear", "kaya", "van" }; if (number == "12") d["order"] = Mission12.Shots12().Keys.ToArray(); if (number == "04") d["rain"] = new[] { "both", "cargo", "kaya", "truck", "over" }; if (number == "13") d["street"] = new[] { "alley", "names", "stop", "box", "kaya", "back" }; return d; }
         // "still:이름"은 정비고가 아닌 곳의 그림이다. 그 그림이 실제로 있어야 한다
@@ -110,12 +110,33 @@ namespace Ceasefire.Tests
         [Test] public void 대본의_연출이_코드에_있다()
         {
             string[] Acts(string number, string scene) => Story.Of(number).Scene(scene).Where(l => l.Do != null && l.Do != "hold").Select(l => l.Do).ToArray(); // hold는 화면만 보여 주는 줄이라 세지 않는다
-            CollectionAssert.AreEqual(new[] { "wire" }, Scenes("05").Keys.SelectMany(k => Acts("05", k))); CollectionAssert.AreEqual(new[] { "record" }, Acts("06", "walker")); CollectionAssert.AreEqual(new[] { "echo" }, Acts("06", "after")); CollectionAssert.IsEmpty(Acts("06", "meet")); CollectionAssert.IsEmpty(Acts("06", "briefing")); CollectionAssert.IsEmpty(Acts("06", "sortie")); CollectionAssert.AreEqual(new[] { "lights" }, Acts("07", "hall")); CollectionAssert.IsEmpty(Acts("07", "station")); CollectionAssert.AreEqual(new[] { "hammer", "tape" }, Acts("07", "after")); CollectionAssert.AreEqual(new[] { "door", "windows", "mother", "wait", "pull", "dark", "last", "front" }, Acts("12", "order"));
-            CollectionAssert.AreEqual(new[] { "seven" }, Acts("01", "briefing")); CollectionAssert.AreEqual(new[] { "papers", "night" }, Acts("01", "after")); CollectionAssert.AreEqual(new[] { "depot", "dome" }, Acts("02", "after")); CollectionAssert.AreEqual(new[] { "fold", "leave" }, Acts("09", "voice")); CollectionAssert.AreEqual(new[] { "shutter" }, Acts("10", "sortie")); CollectionAssert.AreEqual(new[] { "fold", "leave" }, Acts("11", "stand")); foreach (var n in new[] { "03", "04", "08", "13" }) CollectionAssert.IsEmpty(Scenes(n).Keys.SelectMany(k => Acts(n, k)), n);
+            CollectionAssert.AreEqual(new[] { "wire" }, Scenes("05").Keys.SelectMany(k => Acts("05", k))); CollectionAssert.AreEqual(new[] { "record" }, Acts("06", "walker")); CollectionAssert.AreEqual(new[] { "echo" }, Acts("06", "after")); CollectionAssert.IsEmpty(Acts("06", "meet")); CollectionAssert.IsEmpty(Acts("06", "briefing")); CollectionAssert.IsEmpty(Acts("06", "sortie")); CollectionAssert.AreEqual(new[] { "lights" }, Acts("07", "hall")); CollectionAssert.IsEmpty(Acts("07", "station")); CollectionAssert.AreEqual(new[] { "hammer", "table", "tape", "eyes", "lamp", "press" }, Acts("07", "after")); CollectionAssert.AreEqual(new[] { "sentry", "own" }, Acts("09", "after")); CollectionAssert.AreEqual(new[] { "call" }, Acts("11", "after")); CollectionAssert.AreEqual(new[] { "rest" }, Acts("13", "after")); CollectionAssert.IsEmpty(Acts("13", "street")); CollectionAssert.AreEqual(new[] { "door", "windows", "mother", "wait", "pull", "dark", "last", "front" }, Acts("12", "order"));
+            CollectionAssert.AreEqual(new[] { "seven" }, Acts("01", "briefing")); CollectionAssert.AreEqual(new[] { "papers", "sign", "night" }, Acts("01", "after")); CollectionAssert.AreEqual(new[] { "depot", "dome" }, Acts("02", "after")); CollectionAssert.AreEqual(new[] { "fold", "leave" }, Acts("09", "voice")); CollectionAssert.AreEqual(new[] { "shutter" }, Acts("10", "sortie")); CollectionAssert.AreEqual(new[] { "fold", "leave" }, Acts("11", "stand")); foreach (var n in new[] { "03", "04", "08" }) CollectionAssert.IsEmpty(Scenes(n).Keys.SelectMany(k => Acts(n, k)), n);
+        }
+        [Test] public void 지난_단계의_안내는_틀지_않는다()
+        {
+            string was = Game.Mission; Game.Mission = "01"; var go = new UnityEngine.GameObject("Radio"); try
+            {
+                var r = go.AddComponent<Radio>(); r.Next("walk"); Assert.IsTrue(r.Say("move", step: "walk")); Assert.IsTrue(r.Say("boost", step: "walk")); r.Next("shoot"); Assert.IsFalse(r.Busy, "걷는 법은 걷고 난 뒤에 말하지 않는다"); r.Say("wave1"); r.Next("end"); Assert.IsTrue(r.Busy, "단계가 없는 무전은 남는다");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); Game.Mission = was; }
+        }
+        [Test] public void 앞에서_고른_답이_뒤의_장면에_남는다()
+        {
+            var was = Settings.Save.picks.ToArray(); try
+            {
+                var coat = Story.Of("08").Scene("after").Single(l => l.If != null); Settings.Save.Choose("04", "manner", "joke"); Assert.IsFalse(coat.Fits); Settings.Save.Choose("04", "manner", "silent"); Assert.IsTrue(coat.Fits, "우비를 벗어 준 사람에게만 돌아온다");
+                foreach (var n in Numbers) foreach (var scene in Scenes(n).Keys) foreach (var l in Story.Of(n).Scene(scene).Where(l => l.If != null)) { var a = l.If.Split('.', '='); Assert.IsTrue(Scenes(a[0]).Keys.SelectMany(Story.Of(a[0]).Scene).Where(x => x.Options != null && x.Pick == a[1]).SelectMany(x => x.Options).Any(o => o.Id == a[2]), l.If); }
+            }
+            finally { Settings.Save.picks.Clear(); Settings.Save.picks.AddRange(was); }
+        }
+        [Test] public void 출격_전에_볼_할_일과_서류가_있다()
+        {
+            Assert.AreEqual(3, Story.Of("10").Aims.Count); foreach (var n in Numbers) if (Story.Of(n).Paper is string p) Assert.IsNotNull(Resources.Load<Texture2D>("Stills/" + p), n); Assert.AreEqual("t_board", Story.Of("12").Paper); foreach (var o in Story.Of("08").Scene("sortie").Single(l => l.Pick == "ride").Options) Assert.IsFalse(string.IsNullOrEmpty(o.Role), o.Id);
         }
         [Test] public void 움직이는_그림과_소리가_모두_있다()
         {
-            void Pictures(params string[] names) { foreach (var n in names) Assert.IsNotNull(Resources.Load<Texture2D>("Stills/" + n), n); } Pictures(Enumerable.Range(0, 33).Select(i => "lever_" + i).Concat(Enumerable.Range(0, 8).Select(i => "front_" + i)).Concat(Enumerable.Range(0, 40).Select(i => "dome_" + i)).Concat(Enumerable.Range(0, 3).Select(i => "m02_depot_" + i)).ToArray()); Pictures("lever_off", "front", "m02_depot", "m10_open", "w_all", "w_dark", "w_off", "t_papers", "t_order"); Assert.IsNotNull(Resources.Load<Shader>("Fx/StillMix")); Assert.IsNotNull(GameAssets.Clip("static_loop"));
+            void Pictures(params string[] names) { foreach (var n in names) Assert.IsNotNull(Resources.Load<Texture2D>("Stills/" + n), n); } Pictures(Enumerable.Range(0, 33).Select(i => "lever_" + i).Concat(Enumerable.Range(0, 8).Select(i => "front_" + i)).Concat(Enumerable.Range(0, 40).Select(i => "dome_" + i)).Concat(Enumerable.Range(0, 3).Select(i => "m02_depot_" + i)).ToArray()); Pictures("lever_off", "front", "m02_depot", "m10_open", "w_all", "w_dark", "w_off", "t_papers", "t_order", "tape_up", "tape_down", "t_duty", "t_sentry", "t_proof", "t_board", "thaw_near"); Assert.IsNotNull(Resources.Load<Shader>("Fx/StillMix")); Assert.IsNotNull(GameAssets.Clip("static_loop"));
             foreach (var number in Numbers) foreach (var scene in Scenes(number).Keys) foreach (var l in Story.Of(number).Scene(scene).Where(l => l.Do == "hold")) { Assert.Greater(l.Wait, 0, number + " " + scene); Assert.LessOrEqual(l.Wait, 5, number + " " + scene + ": 말 없는 화면이 너무 길다"); if (l.Act != null) Assert.IsNotNull(GameAssets.Clip(l.Act.TrimEnd('~').Split('*')[0]), l.Act); }
         }
         [Test] public void 무전의_빈칸은_아는_이름뿐이다([ValueSource(nameof(Numbers))] string number)

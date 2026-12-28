@@ -16,7 +16,7 @@ namespace Ceasefire
             ["title"] = new Shot(new Vector3(-3.6f, 1.7f, 1.2f), new Vector3(-2.3f, 3.5f, 10), 46, new Vector3(0.9f, 0.25f, 0)), ["wide"] = new Shot(new Vector3(6.8f, 3.4f, -7.5f), new Vector3(-0.6f, 3.2f, 10), 48, new Vector3(-0.8f, 0, 0.5f)),
             ["b2"] = new Shot(new Vector3(-3.4f, 1.6f, 1.6f), new Vector3(0.2f, 3.1f, 10), 44, new Vector3(0.6f, 0.15f, 0.3f)), ["b1"] = new Shot(new Vector3(-9.8f, 2.4f, 1.2f), new Vector3(-14.8f, 2.6f, 11), 44, new Vector3(-0.5f, 0.1f, 0.4f)),
             ["chest"] = new Shot(new Vector3(2.4f, 3.7f, 5.2f), new Vector3(0, 3.5f, 10), 38, new Vector3(-0.35f, 0.1f, 0.2f)), ["back"] = new Shot(new Vector3(4.4f, 4.6f, 14.6f), new Vector3(0, 3.6f, 10.6f), 44, new Vector3(-0.3f, 0.1f, 0.2f)),
-            ["terminal"] = new Shot(new Vector3(14.6f, 3.3f, -5.1f), new Vector3(19.4f, 2.85f, -3.3f), 42, new Vector3(0.4f, 0, 0.14f)), ["mark"] = new Shot(new Vector3(-4.3f, 4.25f, 8.1f), new Vector3(-2.1f, 3.95f, 10.1f), 42, new Vector3(0.15f, 0.05f, 0.1f)), ["cockpit"] = new Shot(new Vector3(-1.5f, 4.5f, 6.4f), new Vector3(0, 3.9f, 10), 36, new Vector3(0.3f, -0.1f, 0.3f)),
+            ["terminal"] = new Shot(new Vector3(14.6f, 3.3f, -5.1f), new Vector3(19.4f, 2.85f, -3.3f), 42, new Vector3(0.4f, 0, 0.14f)), ["mark"] = new Shot(new Vector3(-4.3f, 4.25f, 8.1f), new Vector3(-2.1f, 3.95f, 10.1f), 42, new Vector3(0.15f, 0.05f, 0.1f)), ["number"] = new Shot(new Vector3(-13.2f, 3.6f, 5.2f), new Vector3(-14.9f, 3.6f, 10.6f), 30, new Vector3(-0.2f, 0, 0.35f)), ["cockpit"] = new Shot(new Vector3(-1.5f, 4.5f, 6.4f), new Vector3(0, 3.9f, 10), 36, new Vector3(0.3f, -0.1f, 0.3f)),
         };
         Camera cam; Material call; GameObject callQuad; Shot now; float at; MechPose b2; Light lamp; float lampPower, nudge; DialogueView view; bool playing;
 
@@ -85,7 +85,7 @@ namespace Ceasefire
         void Face(string mood) { var a = Portraits.Get("yuri", mood); if (!a) return; call.mainTexture = a; call.SetVector("_Frame", Portraits.Frame("yuri", a, 2.5f)); }
         /// <summary>고른 답을 저장한다. 정비고와 야외의 대화가 함께 쓴다</summary>
         public static void Picked(string what, string id) { Settings.Save.Choose(Game.Mission, what, id); Settings.SaveProgress(); }
-        DialogueView View() { if (!view) { view = DialogueView.Create(); view.OnCamera = Look; view.OnPick = Picked; view.OnLine = l => { if (l.Who == "yuri") Face(l.Mood); }; view.OnAction = id => id == "wire" ? WiringScene.Run(this, view) : id == "echo" ? RecordView.Echo() : id == "hammer" ? RecordView.Hammer() : id == "tape" ? Tape() : id == "seven" ? Seven() : id == "night" ? Night() : null; } return view; }
+        DialogueView View() { if (!view) { view = DialogueView.Create(); view.OnCamera = Look; view.OnPick = Picked; view.OnLine = l => { if (l.Who == "yuri") Face(l.Mood); }; view.OnAction = id => id == "wire" ? WiringScene.Run(this, view) : id == "echo" ? RecordView.Echo() : id == "hammer" ? RecordView.Hammer() : id == "tape" ? Tape() : id == "table" ? Table() : id == "lamp" ? Lamp() : id == "seven" ? Seven() : id == "night" ? Night() : null; } return view; }
         IEnumerator Before()
         {
             playing = true; var s = Story.Now; if (s.Straight) { Settings.Save.mission = s.Number; Settings.SaveProgress(); Game.Tries = 0; Game.Battle("", s.Go); yield break; } Look("wide"); if (Raining) Sound.Ambience("rain_loop", 0.16f); else Sound.Ambience("hangar_loop", 0.3f); Sound.Music("music_hangar", 0.5f); var card = Card(s.Number, s.Title, s.Place + "\n" + s.Time); yield return new WaitForSecondsRealtime(GameInput.Bot ? 1.2f : 3.2f); yield return FadeOut(card);
@@ -95,7 +95,7 @@ namespace Ceasefire
         static bool Here(string number) => string.CompareOrdinal(number, "09") >= 0;
         IEnumerator After()
         {
-            playing = true; bool late = Early(Story.Now.Number) || Story.Now.Straight || Story.Now.Number == "08" || Here(Story.Now.Number); /* 8번 뒤에는 유리가 정비고에 와 있다 */ Look(late ? "chest" : "b2"); if (late) Tune(0.3f); else Call(true); yield return new WaitForSecondsRealtime(late ? 0.1f : 1.4f); /* 7번 뒤에는 유리가 나중에 불려 온다 */ yield return View().Play(Story.Now.Scene("after")); Call(false); yield return Game.Shade(1, 1.2f); Lights(true); yield return new WaitForSecondsRealtime(0.5f); if (Game.Mission != "13") Sound.Music("music_title", 0.55f); Look("title"); playing = false; Menus.Result(); yield return Game.Shade(0, 1f);
+            playing = true; bool late = Early(Story.Now.Number) || Story.Now.Straight || Story.Now.Number == "08" || Here(Story.Now.Number); /* 8번 뒤에는 유리가 정비고에 와 있다 */ Look(late ? "chest" : "b2"); if (late) Tune(0.3f); else Call(true); yield return new WaitForSecondsRealtime(late ? 0.1f : 1.4f); /* 7번 뒤에는 유리가 나중에 불려 온다 */ yield return View().Play(Story.Now.Scene("after")); Call(false); yield return Game.Shade(1, 1.2f); Lights(true); if (desk > 0) { lampPower = desk; desk = nudge = 0; Sound.Ambience("hangar_loop", 0.3f); } /* 장면을 넘겨도 불과 소리는 제자리로 온다 */ yield return new WaitForSecondsRealtime(0.5f); if (Game.Mission != "13") Sound.Music("music_title", 0.55f); Look("title"); playing = false; Menus.Result(); yield return Game.Shade(0, 1f);
         }
         /// <summary>1번. 어깨의 07을 올려다보다가 한 걸음 물러난다. 걷는 사람의 눈으로 본다</summary>
         IEnumerator Seven()
@@ -116,13 +116,18 @@ namespace Ceasefire
             if (!on && dimmed == null) { dimmed = new List<(Light, float)>(); bulb = lampPower; sky = RenderSettings.ambientIntensity; foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) { dimmed.Add((l, l == lamp ? lampPower : l.intensity)); l.intensity *= 0.1f; } lampPower *= 0.24f; RenderSettings.ambientIntensity = sky * 0.5f; }
             else if (on && dimmed != null) { foreach (var (l, p) in dimmed) if (l) l.intensity = p; lampPower = bulb; RenderSettings.ambientIntensity = sky; dimmed = null; Sound.Ambience("hangar_loop", 0.3f); }
         }
+        float desk; // 탁자의 등을 켜기 전에 재어 둔 밝기
+        /// <summary>7번. 기록 장치를 탁자에 놓는다. 공구 소리가 잦아든다. 탁자의 등은 아직 꺼져 있다</summary>
+        IEnumerator Table() { Sound.Ambience("hangar_loop", 0.06f); if (desk == 0) { desk = lampPower; lampPower *= 0.55f; } Sound.Ui("ram_hit", 0.1f); yield return StillActs.Wait(1.5f); }
+        /// <summary>7번. 마르타가 탁자의 등을 켠다. 딸깍 소리에 화면이 움찔한다</summary>
+        IEnumerator Lamp() { yield return StillActs.Wait(0.5f); Sound.Ui("relay", 1); if (desk > 0) lampPower = desk * 1.2f; for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 0.45f) { nudge = -0.07f * Mathf.Sin(t * Mathf.PI) * (1 - t); yield return null; } nudge = 0; yield return StillActs.Wait(1.2f); }
         /// <summary>기록 장치를 켠다. 유리의 얼굴도 단말에 떠 있다. 세 발의 간격은 6번의 봉인 기록과 같다</summary>
         IEnumerator Tape()
         {
             // 듣는 동안 카메라가 아주 천천히 기체 쪽으로 다가간다
             Vector3 from = cam.transform.position, look = now.To, near = new Vector3(2.9f, 2.7f, 0.6f), chest = new Vector3(0, 3.7f, 10); float wide = now.Fov, gone = 0; IEnumerator Still(float s) { while (s > 0) { s -= Time.unscaledDeltaTime; gone += Time.unscaledDeltaTime; float k = Mathf.SmoothStep(0, 1, gone / 26); Hold(new Shot(Vector3.Lerp(from, near, k), Vector3.Lerp(look, chest, k), Mathf.Lerp(wide, 42, k), Vector3.zero)); yield return null; } }
-            Call(true); Sound.Music(null, 0); Sound.Ui("plug", 0.5f); yield return Still(0.5f); var air = Sound.Loop("wind_loop", transform, 0.3f, true); AudioSource hum = null; int n = 0;
-            foreach (var l in Story.Now.Scene("tape")) { if (++n == 4) hum = Sound.Loop("hum_loop", transform, 0.3f, true); yield return Still(l.Wait); View().Prompt(null, l.Text, ""); Sound.Ui("radio", 0.4f); yield return Still(1.1f + l.Text.Length * 0.072f); View().Prompt(null, "", ""); }
+            Call(true); Sound.Music(null, 0); Sound.Ui("plug", 0.5f); yield return Still(0.5f); var air = Sound.Loop("wind_loop", View().transform, 0.3f, true); /* 대화 화면에 매달아 두면 장면을 넘길 때 함께 멎는다 */ AudioSource hum = null; int n = 0;
+            foreach (var l in Story.Now.Scene("tape")) { if (++n == 4) hum = Sound.Loop("hum_loop", View().transform, 0.3f, true); yield return Still(l.Wait); View().Prompt(null, l.Text, ""); Sound.Ui("radio", 0.4f); yield return Still(1.1f + l.Text.Length * 0.072f); View().Prompt(null, "", ""); }
             yield return Still(0.7f); for (int i = 0; i < 3; i++) { Sound.Ui("shot_far", 0.85f); if (i < 2) yield return Still(Story.Record.Gap); } Destroy(hum.gameObject); yield return Still(0.7f); Destroy(air.gameObject); Sound.Ui("plug", 0.7f); yield return Still(1.4f); Sound.Music("music_hangar", 0.22f);
         }
         static CanvasGroup Card(string number, string title, string sub)

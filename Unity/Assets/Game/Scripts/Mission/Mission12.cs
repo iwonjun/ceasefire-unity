@@ -66,14 +66,15 @@ namespace Ceasefire
         void Hear()
         {
             boss.OnTell += what => { Radio.Say(what, 4, 2.5f); hud.Hint(what == "gatling" ? "총열이 돈다 — 벽 뒤로" : what == "hammer" ? $"왼팔이 올라간다 — {GameInput.Key("jump")} 뛴다" : what == "missile" ? "위에서 떨어진다 — 원에서 벗어난다" : "머리 위 광선 — 붉은 호에서 벗어난다", 2.6f); };
-            boss.OnArmour += () => hud.Hint(boss.Open ? "장갑이 막았다 — 열린 가슴의 코어를 쏜다" : "장갑이 막았다 — 공격할 때 가슴이 열린다", 2); boss.OnBridge += a => { if (Over) return; bridge -= a; hud.Hint("조종실이다 — 쏘지 않기로 약속했다", 3); if (bridge <= 0) StartCoroutine(Lose("failDorn", "약속을 어겼다", "머리 위의 창이 있는 곳이 조종실입니다. 그 아래, 가슴의 열린 코어만 쏘십시오.")); };
+            Player.OnShot += (p, k) => { if (boss && boss.Open) openShots++; }; boss.OnArmour += () => { blocked++; hud.Hint(boss.Open ? "장갑이 막았다 — 열린 가슴의 코어를 쏜다" : "장갑이 막았다 — 공격할 때 가슴이 열린다", 2); }; boss.OnBridge += a => { if (Over) return; bridge -= a; hud.Hint("조종실이다 — 쏘지 않기로 약속했다", 3); if (bridge <= 0) StartCoroutine(Lose("failDorn", "약속을 어겼다", "머리 위의 창이 있는 곳이 조종실입니다. 그 아래, 가슴의 열린 코어만 쏘십시오.")); };
             boss.Mech.OnHurt += (d, z, a) => { if (d.From != me || z != Zone.ArmR && z != Zone.ArmL) return; hud.Hit(false, true); weakHits++; if (now == Stage.Right && !talked && boss.Left < 0.55f) { talked = true; Radio.Say("talk", 2, 40); } }; boss.OnCore += (i, d) => hud.Hit(true);
         }
-        int weakHits;
+        int weakHits, openShots, blocked, repairs; float opened; bool inside;
         IEnumerator Heart(int side)
         {
             now = side == 0 ? Stage.Right : Stage.Left; if (side == 0) { hud.Big("R-7 모노리스", "회랑군 사령관 헬가 도른", 4); Radio.Say("boss", 3, 30); } boss.Calm = side == 0 ? 1 : 0.8f; Sound.Music("music_fortress", 0.72f); hud.Goal(side == 0 ? "오른쪽 코어를 멈춘다" : "왼쪽 코어를 멈춘다", "공격할 때 가슴이 열린다"); yield return new WaitForSeconds(side == 0 ? 3 : 1); boss.Active = true; Player.CanFire = true;
-            while (Alive && boss.Now == side) { hud.GoalSub(boss.Open ? "지금이다 — 열린 코어" : "조종실과 배관은 쏘지 않는다"); yield return null; }
+            while (Alive && boss.Now == side) { hud.GoalSub(boss.Open ? "지금이다 — 열린 코어" : "조종실과 배관은 쏘지 않는다"); if (boss.Open) { opened += Time.deltaTime; hud.Aim(Hud.Part.Core, boss.Heart_, $"코어 {Mathf.CeilToInt(boss.Left * 100)}%"); } var a = cam.AimAt; if (a && a.Owner == boss.Mech && a.Zone == Zone.Head) hud.Aim(Hud.Part.Never, a.GetComponent<Collider>().bounds.center, "조종실 — 쏘지 않는다"); if (Player.InRepair && !inside) repairs++; inside = Player.InRepair; yield return null; }
+            Debug.Log($"[CF] R-7 {(side == 0 ? "오른쪽" : "왼쪽")} 코어: 열린 시간 {opened:0}초, 열렸을 때 쏜 총 {openShots}발, 코어 명중(미사일 포함) {weakHits}번, 장갑에 막힌 {blocked}발, 수리 {repairs}번"); opened = 0; openShots = weakHits = blocked = repairs = 0; // 체력을 고치기 전에 무엇 때문에 길어지는지 본다
         }
         /// <summary>열이 96%까지 찼다. 방열판을 열면 유리가 숫자를 센다. 다 식을 때까지 쏘지 못한다</summary>
         IEnumerator Cool()

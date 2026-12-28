@@ -26,6 +26,12 @@ namespace Ceasefire.EditorTools
 
         [MenuItem("Ceasefire/전장 맵만 다시 만들기")]
         public static void Fields() { BuildFields(FieldFilter()); Scenes.Mirrors(); AssetDatabase.SaveAssets(); }
+        /// <summary>메시 몇 개만 바꿔 넣는다. 장면과 프리팹은 그대로 둔다. CF_MESH="Field/Plant.glb|Field_Plant|PLT_SnowField,…"</summary>
+        public static void OneMesh()
+        {
+            var a = Environment.GetEnvironmentVariable("CF_MESH").Split('|'); var names = a[2].Split(','); string path = $"{Root}/Meshes/{a[1]}.asset"; var old = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().Where(m => names.Contains(m.name)).ToDictionary(m => m.name); int n = 0;
+            foreach (var p in GlbFile.Read(Art(a[0]), Repaint).Parts.Where(p => names.Contains(p.Name))) { var mesh = old[p.Name]; EditorUtility.CopySerialized(p.Mesh, mesh); mesh.name = p.Name; mesh.MarkModified(); mesh.UploadMeshData(false); EditorUtility.SetDirty(mesh); n++; } AssetDatabase.SaveAssets(); Debug.Log($"[CF] 메시 {n}개를 바꿨다: {a[2]}"); EditorApplication.Exit(n == names.Length ? 0 : 2);
+        }
         static void BuildFields(string only = null)
         {
             foreach (var d in new[] { "/Meshes", "/Textures", "/Materials", "/Fields" }) Directory.CreateDirectory(Root + d); Directory.CreateDirectory(FieldRoot); fieldParts.Clear(); WeatherMaterial(); var made = FieldNames(only); var t = System.Diagnostics.Stopwatch.StartNew();

@@ -38,6 +38,7 @@ namespace Ceasefire
         }
         static void Emit(ParticleSystem ps, int count, Vector3 at, Vector3 dir, float speed, float spread, Color color, float size = 1, float around = 0)
         {
+            if (ps == I.fire && color.r > 1 && color.r >= color.g && color.r >= color.b) color = new Color(1, color.g / color.r, color.b / color.r, color.a); // 입자 색은 1에서 잘린다. 붉은 값만 잘리면 주황이 노랑이 되고, 꺼지면서 초록으로 보인다
             for (int i = 0; i < count; i++)
             {
                 var v = (dir + Random.insideUnitSphere * spread).normalized * speed * Random.Range(0.35f, 1f);
@@ -48,7 +49,7 @@ namespace Ceasefire
         }
         public static void Light(Vector3 at, Color color, float power, float range, float life)
         {
-            var f = I; if (f.flashes.Count > 10) return; if (Finisher.On) power = Mathf.Min(power * 0.6f, 300); // 여러 번 겹쳐 터져 화면이 하얗게 날아간다
+            var f = I; if (f.flashes.Count > 10) return; if (Finisher.On) power = Mathf.Min(power * 0.6f, 300) * Finisher.Calm; // 여러 번 겹쳐 터져 화면이 하얗게 날아간다
             var cam = Camera.main; if (cam) power *= Mathf.Lerp(0.3f, 1, Mathf.InverseLerp(3, 11, Vector3.Distance(cam.transform.position, at))); // 카메라가 벽에 밀려 바짝 붙었을 때
             var l = f.spareLights.Count > 0 ? f.spareLights.Pop() : new GameObject("Flash").AddComponent<Light>();
             l.transform.SetParent(f.transform); l.gameObject.SetActive(true); l.type = LightType.Point; l.shadows = LightShadows.None; l.transform.position = at; l.color = color; l.range = range; l.intensity = power;
@@ -107,10 +108,21 @@ namespace Ceasefire
             Emit(I.smoke, (int)(10 * size), at, Vector3.up, 4 * size, 1.2f, new Color(0.2f, 0.2f, 0.22f, 0.55f), 1.1f * size, 0.8f * size); Light(at, new Color(1f, 0.62f, 0.3f), 900 * size, 30 * size, 0.3f);
             CameraRig.Shake(at, 0.8f * size, 60);
         }
-        public static void PartBreak(Vector3 at)
+        /// <summary>부위가 떨어졌다. 불꽃과 연기는 끊어진 자리에 작게 두고, 쇳조각이 크게 튄다. 날아가는 팔이 가려지지 않아야 한다</summary>
+        public static void PartBreak(Vector3 at, bool soft = false)
         {
-            Emit(I.sparks, 46, at, Vector3.up, 24, 1.5f, new Color(2f, 1.5f, 0.8f)); Emit(I.chips, 16, at, Vector3.up, 9, 1.2f, new Color(0.5f, 0.52f, 0.56f)); Emit(I.fire, 7, at, Vector3.up, 4, 1.2f, new Color(1.8f, 0.9f, 0.4f), 0.8f); Emit(I.smoke, 9, at, Vector3.up, 3, 1, new Color(0.28f, 0.28f, 0.3f, 0.6f));
-            Light(at, new Color(1f, 0.7f, 0.4f), 420, 20, 0.25f); CameraRig.Shake(at, 0.5f, 45);
+            Emit(I.sparks, 30, at, Vector3.up, 20, 1.3f, new Color(1.8f, 1.3f, 0.7f), 0.85f); Emit(I.chips, 26, at, Vector3.up * 0.8f, 13, 1.2f, new Color(0.5f, 0.52f, 0.56f), 1.5f); Emit(I.fire, 3, at, Vector3.up, 3, 0.8f, new Color(1.3f, 0.7f, 0.35f), 0.5f); Emit(I.smoke, 5, at, Vector3.up, 2, 0.7f, new Color(0.28f, 0.28f, 0.3f, 0.45f), 0.7f);
+            Light(at, new Color(1f, 0.7f, 0.4f), soft ? 150 : 240, 16, 0.2f); CameraRig.Shake(at, soft ? 0.25f : 0.5f, 45);
+        }
+        /// <summary>장갑에 튕겼다. 불똥이 맞은 방향에서 옆으로 길게 흐른다</summary>
+        public static void Glance(Vector3 at, Vector3 dir, bool heavy)
+        {
+            var n = -dir.normalized; var off = Vector3.Reflect(dir.normalized, (n + Vector3.up * 0.7f + Random.insideUnitSphere * 0.5f).normalized); Emit(I.sparks, heavy ? 12 : 4, at, off, heavy ? 30 : 22, 0.16f, new Color(1.9f, 1.7f, 1.3f), 0.8f); if (heavy) Trace(at, at + off * 2.6f, new Color(2, 1.7f, 1.2f), 0.08f, 0.1f);
+        }
+        static float ringAt; /// <summary>약한 곳에 맞았다. 짧은 고리가 한 번 벌어진다</summary>
+        public static void Weak(Vector3 at, Vector3 dir)
+        {
+            if (Time.time - ringAt < 0.12f) return; ringAt = Time.time; var look = dir.sqrMagnitude > 0.01f ? Quaternion.LookRotation(dir) : Quaternion.identity; at -= look * Vector3.forward * 0.5f; const int n = 18; for (int i = 0; i < n; i++) { Vector3 P(int k, float r) => at + look * Quaternion.Euler(0, 0, k * 360f / n) * Vector3.up * r; Trace(P(i, 0.95f), P(i + 1, 0.95f), new Color(2.4f, 2.1f, 1.5f), 0.1f, 0.16f); }
         }
         /// <summary>들이받힌 기체에서 튀는 전기</summary>
         public static void Jolt(Vector3 at) { Emit(I.sparks, 7, at, Vector3.up * 0.3f, 13, 1.6f, new Color(0.7f, 1.4f, 2.4f), 0.75f); Light(at, new Color(0.5f, 0.8f, 1f), 110, 11, 0.09f); }
@@ -199,6 +211,8 @@ namespace Ceasefire
             ring.SetActive(true); ring.transform.SetPositionAndRotation(at + Vector3.up * 0.12f, Quaternion.Euler(90, 0, 0)); ring.transform.localScale = Vector3.one * radius * 2;
             var c = Settings.Enemy * (0.9f + 1.2f * progress); c.a = 0.45f + 0.5f * progress; mat.SetColor("_BaseColor", c); mat.SetFloat("_Fill", progress);
         }
+        /// <summary>컷에서 쓰는 굵은 선. 싸울 때의 색은 해를 마주 보면 하얗게 묻힌다</summary>
+        public void Ink(Vector3 from, Vector3 to, Color color, float width) { Aim(from, to, 0); line.startColor = line.endColor = color; line.startWidth = line.endWidth = width; }
         public void HideLine() { if (line) line.gameObject.SetActive(false); }
         public void HideRing() { if (ring) ring.SetActive(false); }
         public void Clear() { if (line) Object.Destroy(line.gameObject); if (ring) Object.Destroy(ring); if (mat) Object.Destroy(mat); }

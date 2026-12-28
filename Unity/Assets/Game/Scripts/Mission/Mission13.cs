@@ -16,12 +16,12 @@ namespace Ceasefire
         public Transform[] People; public Transform Child, Knob;
         public const string Row = "alley"; public const int First = 9; public static readonly Vector3 Stop = new Vector3(-65.5f, 0.05f, 5.5f), Under = new Vector3(-71.2f, 0, 10.6f);
         const float Speed = 4.2f, Use = 6.5f, Quietly = 6;
-        enum Stage { Walk, Switch, Listen, Alley, Done }
-        Stage now; WorkLamp work; Vector3[] lamps; bool[] lit; bool held; float breath;
+        enum Stage { Walk, Switch, Listen, Alley, Stay, Done }
+        Stage now; WorkLamp work; Vector3[] lamps; bool[] lit; bool held, ready;
         int Lit => lit?.Count(x => x) ?? 0;
         public override string StageName => now.ToString(); protected override bool Fighting => false; protected override string MechTip => ""; public override string Note => $"켠 등 {Lit}";
-        public override Vector3? Errand => now == Stage.Walk ? Stop : now == Stage.Switch ? Spot(First) : now == Stage.Alley && Next() is int n && n >= 0 ? Spot(n) : (Vector3?)null;
-        public override bool CanUse => !held && (now == Stage.Switch && Reach(First) || now == Stage.Alley && Near() >= 0);
+        public override Vector3? Errand => now == Stage.Walk ? Stop : now == Stage.Switch ? Spot(First) : now == Stage.Alley && Next() is int n && n >= 0 ? Spot(n) : now == Stage.Stay ? me.transform.position : (Vector3?)null;
+        public override bool CanUse => !held && (now == Stage.Switch && Reach(First) || now == Stage.Alley && Near() >= 0 || now == Stage.Stay && ready);
 
         /// <summary>등 앞에 서는 자리. 골목 한가운데나 큰길 쪽으로 물러난 곳이다</summary>
         Vector3 Spot(int i) { var p = lamps[i]; return Mathf.Abs(p.x + 58.5f) < 7.5f ? new Vector3(-58.5f + (p.x + 58.5f) * 0.45f, 0, p.z) : new Vector3(p.x + (p.x < -58.5f ? 3 : -3), 0, p.z - 5.2f); }
@@ -36,7 +36,7 @@ namespace Ceasefire
             me.Pose.OnStep = () => { Sound.At("step_" + UnityEngine.Random.Range(1, 4), me.transform.position, 0.55f); CameraRig.Thump(me.transform.position, 0.05f, 30); Fx.Step(me.Rig, 0.5f); };
             cam = Camera.main.gameObject.AddComponent<CameraRig>(); cam.Target = me; cam.Yaw = me.transform.eulerAngles.y; cam.Snap(); Game.Mouse(false); began = Time.time; Sound.Music(null, 0); Sound.Ambience("wind_loop", 0.4f); held = true; while (Game.Busy) yield return null; held = false;
             if (!late) { yield return Walk(); yield return Talk(); yield return Switch(); yield return Listen(); Keep(); } else { Light(First, 0); Child.position = Under; Knob.localRotation = Quaternion.identity; }
-            yield return Alley(); yield return End();
+            yield return Alley(); yield return Stay(); yield return End();
         }
         void Keep() { var s = Settings.Save; s.mission = Game.Mission; s.checkpoint = Game.Checkpoint = "lamps"; Settings.SaveProgress(); }
         void Light(int i, float loud) { lit[i] = true; LampRow.I.Step(Row, i, true); if (loud > 0) { Sound.At("relay", lamps[i] + Vector3.up * 5, loud); Sound.At("plug", lamps[i] + Vector3.up, loud); } }
@@ -58,7 +58,7 @@ namespace Ceasefire
         IEnumerator Switch()
         {
             now = Stage.Switch; string use = GameInput.Key("saber"); hud.Goal("스위치를 올린다"); hud.Point(lamps[First], "첫 번째 등"); while (true) { if (CanUse) { hud.Hint($"{use} — 스위치를 올린다", 0.3f); if (GameInput.Now.Saber) break; } yield return null; }
-            held = true; hud.Goal(""); hud.Point(null, ""); hud.Hint(""); Sound.Ui("cable", 0.4f); var from = Knob.localRotation; for (float t = 0; t < 1; t += Time.deltaTime / 0.42f) { Knob.localRotation = Quaternion.Slerp(from, Quaternion.identity, t * t); yield return null; } Knob.localRotation = Quaternion.identity; Light(First, 0.9f);
+            held = true; hud.Goal(""); hud.Point(null, ""); hud.Hint(""); Sound.Ui("cable", 0.4f); Light(First, 0.9f); /* 누른 그때 켜진다. 손잡이는 그 뒤에 마저 돌아간다 */ var from = Knob.localRotation; for (float t = 0; t < 1; t += Time.deltaTime / 0.3f) { Knob.localRotation = Quaternion.Slerp(from, Quaternion.identity, Mathf.Sqrt(t)); yield return null; } Knob.localRotation = Quaternion.identity;
         }
         /// <summary>10월에는 여기서 세 발이 났다. 이번에는 아무 일도 일어나지 않는다</summary>
         IEnumerator Listen()
@@ -73,6 +73,11 @@ namespace Ceasefire
             {
                 int next = Next(); hud.GoalSub($"켠 등 {Lit}/{lamps.Length} · 순서는 마음대로다"); hud.Point(lamps[next], "꺼진 등"); int at = Near(); if (at >= 0) { hud.Hint($"{use} — 등을 켠다", 0.3f); if (GameInput.Now.Saber) yield return One(at); } yield return null;
             }
+        }
+        /// <summary>골목이 끝까지 밝다. 걸어 다니며 볼 수 있고, 3초 뒤부터 새로 눌러야 마지막 장면으로 넘어간다</summary>
+        IEnumerator Stay()
+        {
+            now = Stage.Stay; ready = false; hud.Goal("골목이 끝까지 밝다", ""); hud.Point(null, ""); hud.Hint(""); yield return new WaitForSeconds(3); while (GameInput.Now.SaberHeld) yield return null; ready = true; yield return null; string use = GameInput.Key("saber"); while (!GameInput.Now.Saber) { hud.Hint($"{use} — 계속", 0.3f); yield return null; } ready = false;
         }
         // 켤 때마다 잠깐 멈춰 듣는다. 다섯 번째부터는 콧노래를 부른다
         IEnumerator One(int i)

@@ -55,7 +55,7 @@ namespace Ceasefire
             if (k >= EvadeAt && !evaded) Say("evade"); evaded = k >= EvadeAt; warned = now; samWarned = sam;
             // 발사 → 쫓아오는 동안 되풀이 → 코앞
             Active = n > 0 && near < ActiveRange; if (Active) markUntil = t + 0.7f; if (n > flying) { Say("launch"); recycleAt = t + Recycle; } else if (n > 0 && !Active && t >= recycleAt) { Sound.Ping("tone_recycle", 0.65f, missileSide); recycleAt = t + Mathf.Lerp(0.2f, Recycle + 0.15f, near / 90); Recycles++; } /* 가까울수록 빨라진다 */ flying = n;
-            missiles.volume = Mathf.MoveTowards(missiles.volume, Active ? 0.3f * Settings.Effects : 0, Time.deltaTime * 6); missiles.pitch = Mathf.Lerp(1.3f, 0.95f, near / ActiveRange); missiles.panStereo = missileSide;
+            missiles.volume = Mathf.MoveTowards(missiles.volume, Active ? 0.3f * Settings.AlarmVolume : 0, Time.deltaTime * 6); missiles.pitch = Mathf.Lerp(1.3f, 0.95f, near / ActiveRange); missiles.panStereo = missileSide;
         }
         // 적: 새로 나타난 무리, 보지 않는 쪽에서 다가오는 적, 칼을 든 적
         void Foes()

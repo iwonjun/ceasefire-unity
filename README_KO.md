@@ -53,6 +53,8 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 
 **밝기.** 어두운 전장은 불러올 때 그림자를 들어 올리고 기체에 약한 달빛을 얹는다. 편을 색으로 칠하지 않으며, 달빛, 머리 등, 공격 예고 불빛의 세기는 `Lamp`에 있다. 장면마다의 값은 `Night`에 있고, 설정의 "화면 밝기"로 60~200%까지 바꾼다.
 
+**가리는 구조물.** 카메라와 내 기체 사이, 조준선의 앞부분에 걸린 구조물은 점무늬로 솎아 비쳐 보인다. 탄이 막히는 곳은 바뀌지 않는다. 총구 바로 앞이 막혔으면 막힌 자리에 ×가 뜬다. 벽 뒤의 적은 보여 주지 않는다.
+
 **적의 근접 공격.** R-21은 두세 번 이어 베거나, 바닥에 원을 띄우고 뛰어 내려찍거나, 붉은 선을 따라 어깨로 들이받는다. R-22는 발을 굴러 둘레를 때린다. 나머지는 가까이 붙으면 찬다. 01, 02, 03, 05, 06, 11번에서는 내구가 낮은 후속기가 뒤따라온다.
 
 **돌진.** 부스트나 대시로 적을 들이받으면 EN 12를 쓰고 적이 1.8초 동안 멈춘다. 하던 공격이 끊기고 피해를 1.35배로 받는다. 같은 적은 풀린 뒤 4.5초가 지나야 다시 멈춘다. R-9는 0.8초만 멈추지만, 공격하던 중이면 겹판이 바로 열린다. 05소대처럼 조종사를 살려야 하는 기체와 파수는 멈추기만 하고 다치지 않는다. 요새 R-7과 마지막 파수에게는 통하지 않는다. 수치는 `weight.json`의 `Gun`과 `Ram`에 있다.
@@ -231,7 +233,7 @@ Roblox 게임(`blender-4-4v4-pve-pc-l`)과 그 안의 자산은 건드리지 않
 
 ## 기체 경보
 
-기체가 비행기의 조종석처럼 위험과 상태를 소리, 음성, 화면 글로 알린다. 5번, 6번, 8번에서 나온다. 싸움이 없는 7번에는 없다. 설정의 「기체 경보」에서 끔, 소리만, 소리와 음성을 고른다.
+기체가 비행기의 조종석처럼 위험과 상태를 소리, 음성, 화면 글로 알린다. 5번, 6번, 8번에서 나온다. 싸움이 없는 7번에는 없다. 설정의 「기체 경보」에서 끔, 소리만, 소리와 음성을 고르고, 「경보 음량」으로 효과음과 따로 크기를 맞춘다.
 
 음성은 짧은 영어 낱말 여덟 개만 쓰고, 나머지는 신호음과 화면의 한국어 글로 알린다.
 
@@ -370,7 +372,7 @@ Tools/MapBuilder/build.sh fields
 ./unity.sh snapf -executeMethod Ceasefire.EditorTools.Snapshot.Fields -field City
 ```
 
-두 번째 줄은 장면을 만들고, 세 번째 줄은 게임을 실행하지 않고 `Captures/editor`에 화면을 남긴다. `build.sh`는 `fields` 대신 city, factory, ridge, plant, camp 가운데 하나만 줄 수도 있다. `export CF_VIEW="City_M07:shop,-196,8,0,-196,5,30"`처럼 맵 이름, 사진 이름, 서는 자리, 보는 자리(스터드)를 주면 그 자리만 찍는다. `export CF_MECH=1`을 먼저 치면 기체 둘을 세워 함께 찍는다. 정비고와 CAMP 07(5번)만 다시 만들고 찍을 때는 `Tools/MapBuilder/build.sh mission05` 뒤에 `./unity.sh stage -executeMethod Ceasefire.EditorTools.Snapshot.Stage`를 쓴다.
+두 번째 줄은 장면을 만들고, 세 번째 줄은 게임을 실행하지 않고 `Captures/editor`에 화면을 남긴다. `build.sh`는 `fields` 대신 city, factory, ridge, plant, camp 가운데 하나만 줄 수도 있다. `export CF_VIEW="City_M07:shop,-196,8,0,-196,5,30"`처럼 맵 이름, 사진 이름, 서는 자리, 보는 자리(스터드)를 주면 그 자리만 찍는다. `export CF_MECH=1`을 먼저 치면 기체 둘을 세워 함께 찍는다. 모양 하나만 고쳤을 때는 장면을 다시 만들지 않고 `CF_MESH="Field/Plant.glb|Field_Plant|PLT_SnowField" ./unity.sh mesh -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.OneMesh`로 그 모양만 바꿔 넣는다. 정비고와 CAMP 07(5번)만 다시 만들고 찍을 때는 `Tools/MapBuilder/build.sh mission05` 뒤에 `./unity.sh stage -executeMethod Ceasefire.EditorTools.Snapshot.Stage`를 쓴다.
 
 ## 기체
 
@@ -420,13 +422,18 @@ RX-02, B1, R-22, R-21은 Blender로 만든 모델(`Art/Generated/Mechs_Blender`)
 | 7번의 운전석과 임무 물건 | `Editor/OctoberMission.cs` | `./unity.sh october -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.October` → 다시 빌드. 화면은 `Ceasefire.EditorTools.Snapshot.October`(`-quit` 없이)가 `Captures/editor/m07_*.png`로 찍는다 |
 | 8번의 파수와 행렬, 트럭 자리 | `Editor/PasuMission.cs` | `./unity.sh factory -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.Factory` → 다시 빌드. 화면은 `Ceasefire.EditorTools.Snapshot.Pasu`(`-quit` 없이)가 `Captures/editor/m08_*.png`로 찍는다 |
 | 9번의 R-9 겹판, 셔터, 트럭 자리 | `Editor/PlantMission.cs` | `./unity.sh field -quit -executeMethod Ceasefire.EditorTools.ContentBuilder.OneField -field Plant_M09` → 다시 빌드. 겹판은 `ContentBuilder.Mechs`. 화면은 `Ceasefire.EditorTools.Snapshot.Tower`(`-quit` 없이)가 `Captures/editor/m09_*.png`로 찍는다 |
-| 장소 그림 | `Tools/StillBuilder/stills.py` | `blender -b -P stills.py -- 이름 Unity/Assets/Game/Resources/Stills` → 다시 빌드. 움직이는 그림은 여러 장이 나온다(`lever` 34장, `dome` 40장, `windows` 3장) |
+| 장소 그림 | `Tools/StillBuilder/stills.py` | `blender -b -P stills.py -- 이름 Unity/Assets/Game/Resources/Stills` → 다시 빌드. 나올 폴더는 `D:/`부터 전체 경로로 적는다. 줄여 적으면 `C:/Unity`에 나온다. 움직이는 그림은 여러 장이 나온다(`lever` 34장, `dome` 40장, `windows` 3장) |
 | 기체가 나오는 장소 그림 | `Editor/ActShots.cs` | 창 없이 `-executeMethod Ceasefire.EditorTools.Snapshot.ActCamp`(또는 `ActDepot`, `ActFront`, `ActEnd`). `Captures/editor`에 찍힌 것을 `Resources/Stills`로 옮긴다 |
 | 4번의 덮개 | `Scripts/Mission/Tarp.cs` | 모양은 코드가 만든다. 재질 `Resources/Fx/Tarp.mat`은 창 없이 `-executeMethod Ceasefire.EditorTools.ContentBuilder.Cover`로 다시 만든다 |
 | 두 손으로 받치기 | `Scripts/Mech/LaidGun.cs`, `MechMoves.cs`의 `Brace`, `SetDown` | 총을 길에 놓았다가 다시 집는다. 3번과 12번이 함께 쓴다 |
 | 짧은 컷의 카메라 자리 | `Mission.cs`의 `Show`, `Clear` | 싸우던 곳에서 바로 일어나는 컷은 `Clear`가 벽에 가리지 않는 자리를 고른다 |
 | 들려줄 말 앞에서 소리 낮추기 | `Scripts/Fx/Sound.cs`의 `Lull`, `Scripts/Mission/Radio.cs`의 `Heard` | 매 프레임 부르는 동안만 총소리와 음악이 낮다. 경보음과 무전은 그대로다 |
 | 말 없는 연출 | `Scripts/Mission/StillActs.cs`(그림 위), `HangarStage.cs`(정비고), 각 미션의 `Act`(전장) | 대본 데이터의 `do`에 이름을 적는다. `hold`는 `wait`초 동안 가만히 보여 준다. `act`에 소리 이름을 적으면 함께 난다(`knock*3`은 세 번, `static_loop~`는 되풀이) |
+| 가리는 구조물 솎아 내기 | `Shaders/Surface.hlsl`의 `See`, `Scripts/Mech/CameraRig.cs`의 `See` | 다시 빌드. 기체와 효과에는 걸리지 않는다 |
+| 배우는 미션의 안내 무전 | `Scripts/Mission/Radio.cs`의 `Next`, `Say`의 `step` | 단계를 달고 온 안내는 그 단계가 지나면 틀지 않는다. 단계가 없는 대화와 습격 무전은 그대로 나온다 |
+| 출격 전의 할 일과 일시 정지의 서류 | 미션 데이터의 `aims`(글)와 `paper`(장소 그림의 이름) | 다시 빌드. 10번과 12번에 있다 |
+| 앞의 선택에 따라 달라지는 줄 | 대본 데이터의 `if`. 예: `"04.manner=silent"` | 다시 빌드 |
+| 탈 기체 고르는 카드 | 대본 데이터의 `"pick": "ride"`인 줄과 그 선택지의 `role` | 다시 빌드 |
 | 적·난이도 | `Resources/Data/enemies.json` | 다시 빌드 |
 | 기체 모양 | `Art/Source/Ceasefire_Mechs_v1/Mechs_Blender`에서 고치고 `out/<기체>.glb`, `_LOD1.glb`, `_LOD2.glb`를 `Art/Generated/Mechs_Blender`에 복사한다 | 다시 빌드 |
 | 무기 모양 | 같은 자리의 `Weapons_Blender`에서 고치고 `out/`의 GLB를 `Art/Generated/Weapons_Blender`에 복사한다 | 다시 빌드 |
@@ -457,7 +464,7 @@ Build/Windows/Ceasefire.exe -autoplay -shots C:/원하는/폴더
 ./check.sh m06 -mission 06 -speed 2 -skill 0.7
 ```
 
-`check.sh`는 게임 창을 띄우지 않고 편집기 안에서 자동 시험을 돌린다. 기록과 화면은 `Captures/<이름>`에 남는다. `-mission 01~13`는 미션, `-from`은 다시 시작하는 곳(1번 wave1, 2번 wave2, 3번 relay·rival, 4번 boss, 6번 plaza·west, 8번 pasu, 9번 duel, 10번 inspect·gate, 11번 send·half, 12번 boss·half, 13번 lamps), `-ride B1|B2`는 8번에서 탈 기체, `-stand x,z`는 8번에서 일부러 다른 곳에 서 보는 것, `-seed`는 난수, `-skill 0~1`은 시험 조종사의 실력이다. `-film`은 카메라가 조작을 넘겨받은 동안과 말 없는 연출을 0.25초마다 찍고, `-story 01,02`는 싸움을 건너뛰고 그 미션들의 정비고 대화만 이어서 본다. `-alarms`는 기체 경보를 하나씩 일부러 울려 본다(5번은 B2, `-mission 08 -ride B1`은 B1). `-arms`는 다연장 미사일과 채프·플레어를 차례로 확인하고, `-noarms`는 시험 조종사가 둘을 쓰지 않게 한다. `-weapon smg`는 기관단총을 들고 나가는 것, 거기에 `-dry`를 더하면 다섯 발만 들고 나가 곧 버리는 것, `-smg`는 기관단총의 탄과 버리기를 차례로 확인하는 것, `-pick`은 출격 대화 뒤의 고르는 화면까지 지나가는 것이다. `-chain`은 결과 화면의 「다음 미션」까지 눌러 이어서 한다. 기록에는 40ms를 넘긴 프레임이 나온 때와 가장 느린 1%의 경계도 남는다. 창이 없으므로 프레임과 키보드 조작은 이것으로 확인할 수 없다.
+`check.sh`는 게임 창을 띄우지 않고 편집기 안에서 자동 시험을 돌린다. 기록과 화면은 `Captures/<이름>`에 남는다. `-mission 01~13`는 미션, `-from`은 다시 시작하는 곳(1번 wave1, 2번 wave2, 3번 relay·rival, 4번 boss, 6번 plaza·west, 8번 pasu, 9번 duel, 10번 inspect·gate, 11번 send·half, 12번 boss·half, 13번 lamps), `-ride B1|B2`는 8번에서 탈 기체, `-stand x,z`는 8번에서 일부러 다른 곳에 서 보는 것, `-seed`는 난수, `-skill 0~1`은 시험 조종사의 실력이다. `-film`은 카메라가 조작을 넘겨받은 동안과 말 없는 연출을 0.25초마다 찍고, `-story 01,02`는 싸움을 건너뛰고 그 미션들의 정비고 대화만 이어서 본다. `-alarms`는 기체 경보를 하나씩 일부러 울려 본다(5번은 B2, `-mission 08 -ride B1`은 B1). `-arms`는 다연장 미사일과 채프·플레어를 차례로 확인하고, `-noarms`는 시험 조종사가 둘을 쓰지 않게 한다. `-weapon smg`는 기관단총을 들고 나가는 것, 거기에 `-dry`를 더하면 다섯 발만 들고 나가 곧 버리는 것, `-smg`는 기관단총의 탄과 버리기를 차례로 확인하는 것, `-pick`은 출격 대화 뒤의 고르는 화면까지 지나가는 것이다(할 일과 서류가 있는 미션이면 일시 정지에서 한 번 열어 본다). `-chain`은 결과 화면의 「다음 미션」까지 눌러 이어서 한다. 기록에는 40ms를 넘긴 프레임이 나온 때와 가장 느린 1%의 경계도 남는다. 창이 없으므로 프레임과 키보드 조작은 이것으로 확인할 수 없다.
 
 `CityTests`는 버스 두 대가 광장에서 서쪽 끝까지 벽에 닿지 않고 가는지, 길이 막혔을 때 비켜 가는지를 본다.
 
