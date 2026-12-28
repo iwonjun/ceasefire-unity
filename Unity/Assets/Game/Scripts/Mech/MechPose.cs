@@ -10,7 +10,7 @@ namespace Ceasefire
     /// 새 게임에서는 스프링을 느리게, 걸음을 길고 무겁게 바꾸고 가속과 제동에 따라 몸이 쏠리게 했다.
     /// 각도 부호와 길이(스터드)는 원본 그대로 계산하고 관절에 넣을 때만 Rbx 함수로 바꾼다.
     /// </summary>
-    public sealed class MechPose : MonoBehaviour
+    public sealed partial class MechPose : MonoBehaviour
     {
         const float Tau = Mathf.PI * 2;
         const float Lift = 0.55f; // 스터드
@@ -71,7 +71,7 @@ namespace Ceasefire
         void Measure()
         {
             if (rig.Muzzle && rig["WristR"] && rig.Muzzle.IsChildOf(rig["WristR"]) && Vector3.Distance(rig.Muzzle.position, rig["WristR"].position) > 1.5f) carry = CarryElbow;
-            Grip();
+            Kit();
             if (!rig["KneeL"] || !rig["AnkleL"]) return; Vector3 thigh = rig["KneeL"].localPosition / Unit, shin = rig["AnkleL"].localPosition / Unit; Bounds foot = Shape("AnkleL"), leg = Shape("KneeL");
             float Drop(Quaternion q, Vector3 v) => -(q * v).y; float sole = -foot.min.y, front = Drop(Rx(KneelHip), thigh), back = Drop(Rx(KneelBack), thigh), stand = Drop(Quaternion.identity, thigh + shin) + sole;
             // 뒷무릎의 앞판이 바닥에 닿을 만큼 앞 정강이를 기울여 몸을 낮춘다
@@ -97,13 +97,13 @@ namespace Ceasefire
         }
         void Blade(float t, float step)
         {
-            if (!rig.SaberBlade) return; bool own = move != null && move.BladeOn >= 0; float mt = moveTime; bool on = own ? mt >= move.BladeOn && mt < move.BladeOff : t >= 0 && t < SwingEnd * 0.8f && !Stopped; bladeOn = Mathf.MoveTowards(bladeOn, on ? 1 : 0, step * (on ? 9 : 5)); if (rig.SaberBlade.activeSelf != bladeOn > 0.01f) { rig.SaberBlade.SetActive(bladeOn > 0.01f); trail.Clear(); }
+            if (!rig.SaberBlade) return; bool own = move != null && move.BladeOn >= 0; float mt = moveTime; bool on = own && mt >= move.BladeOn && mt < move.BladeOff || !own && t >= 0 && t < SwingEnd * 0.8f && !Stopped || guard > 0.3f && drawn > 0.6f; /* 칼을 들고 있는 동안은 날을 켜 둔다 */ bladeOn = Mathf.MoveTowards(bladeOn, on ? 1 : 0, step * (on ? 9 : 5)); if (rig.SaberBlade.activeSelf != bladeOn > 0.01f) { rig.SaberBlade.SetActive(bladeOn > 0.01f); trail.Clear(); }
             rig.SaberBlade.transform.localScale = bladeSize * Mathf.Lerp(0.2f, 1, bladeOn); trail.emitting = own ? mt > move.TrailOn && mt < move.TrailOff : t > SwingWind * 0.85f && t < SwingHit + 0.12f;
         }
 
         public void Impulse(string name, float peak) { springs.TryGetValue(name, out var s); s.V += peak * Tau * Freq[name] * (float)Math.E; springs[name] = s; }
         /// <summary>총을 버렸다. 긴 총을 들던 팔 모양을 푼다</summary>
-        public void Unarm() => carry = 0.25f;
+        public void Unarm() { carry = 0.25f; gun = null; }
         public void Fire(string weapon)
         {
             if (!Kicks.TryGetValue(weapon, out var k)) k = new Kick { Arm = 0.08f, Elbow = 0.05f, Pitch = 0.01f, Z = 0.05f };
@@ -120,7 +120,7 @@ namespace Ceasefire
         public void Nod(float way) { Impulse("Nod", 0.075f * way); Impulse("NodYaw", UnityEngine.Random.Range(-0.05f, 0.05f)); Impulse("BodyP", 0.012f * way); }
         public void Flinch(bool heavy) { Impulse("BodyP", heavy ? 0.2f : 0.03f); Impulse("BodyR", (UnityEngine.Random.value < 0.5f ? -1 : 1) * (heavy ? 0.14f : 0.02f)); if (heavy) { Impulse("BodyZ", 0.45f); Impulse("Land", 0.25f); } }
         /// <summary>왼손에 칼이 있으면 손목을 숙여 든다. 칼을 나중에 쥐여 주면 다시 부른다</summary>
-        public void Grip() { if (rig["WristL"] && rig["WristL"].Find("Blade")) hold = BladeWrist; }
+        public void Grip() => Kit();
         public void Slash() { swingKind = Now - swingAt < SwingEnd + 1.2f && swingKind == 0 ? 1 : 0; swingAt = Now; }
 
         float Follow(string name, float target, float dt)
@@ -173,7 +173,7 @@ namespace Ceasefire
         static Quaternion ArmAt(Move.Arm a, float side) => Quaternion.Euler(0, a.Turn, 0) * Quaternion.Euler(0, 0, side * a.Side) * Quaternion.Euler(-a.Fore, 0, 0);
         void Put(Move m, float t, float w)
         {
-            if (w <= 0.001f) return; m.At(t, out var a, out var b, out float k);
+            if (w <= 0.001f) return; m.At(t, out var a, out var b, out float k); Take(m, a, b, k, w);
             float free = Mix(a.Free, b.Free, k), hipL = Mix(a.HipL, b.HipL, k), kneeL = Mix(a.KneeL, b.KneeL, k), hipR = Mix(a.HipR, b.HipR, k), kneeR = Mix(a.KneeR, b.KneeR, k), pitch = Mix(a.Pitch, b.Pitch, k), roll = Mix(a.Roll, b.Roll, k), tuck = Mix(a.Tuck, b.Tuck, k), tumble = m.Spin(t);
             var root = rig["Root"]; float high = rest[root].y, full = thigh + shin, stand = Mathf.Max(thigh * Mathf.Cos(hipL * Mathf.Deg2Rad) + shin * Mathf.Cos((hipL - kneeL) * Mathf.Deg2Rad), thigh * Mathf.Cos(hipR * Mathf.Deg2Rad) + shin * Mathf.Cos((hipR - kneeR) * Mathf.Deg2Rad));
             // 짧은 쪽 다리도 바닥을 딛는다. 앞으로 높이 든 다리와 무릎 꿇은 다리는 그대로 둔다
@@ -251,7 +251,7 @@ namespace Ceasefire
             // 베기
             float arm = 0.26f * amp * Mathf.Sin(phase - 0.35f), steady = hold != 0 ? Mathf.Clamp(0.4f * land, 0, 0.6f) - arm : 0; // 긴 칼은 무거워서 팔이 흔들려도 각이 그대로다. 몸이 내려앉으면 칼끝을 든다
             var calm = new Swing { Arm = Rx(arm - 0.3f * g + 0.2f * skid), Elbow = 0.25f + 0.25f * g + 0.25f * skid, Wrist = (hold + steady) * (1 - kneel) };
-            var swing = calm; float t = Frozen >= 0 ? Frozen : Now - swingAt; bool swinging = t >= 0 && t < SwingEnd; Blade(t, dt);
+            var swing = calm; float t = Frozen >= 0 ? Frozen : Now - swingAt; bool swinging = t >= 0 && t < SwingEnd; Ready(dt, swinging); Blade(t, dt);
             if (swinging)
             {
                 Swing from, to; float k;
@@ -267,7 +267,7 @@ namespace Ceasefire
             float bodyPitch = leanP + bodyP + swing.Pitch - (rig.IsB2 ? 5 * Mathf.Deg2Rad : 0) - 0.34f * down;
             float roll = leanR + bodyR + 0.055f * amp * Mathf.Sin(phase - 0.5f) + 0.07f * down, turn = swing.Twist + 0.07f * amp * Mathf.Sin(phase);
             bob += g * ((rig.IsB2 ? 0.34f : Lift) + 0.02f * Mathf.Sin(now * 9));
-            var tilt = Ry(turn) * Rx(bodyPitch) * Rz(roll);
+            var spun = Quaternion.Euler(0, twist, 0); var tilt = Ry(turn) * Rx(bodyPitch) * Rz(roll) * spun; // 상체를 튼 채로도 기울기는 나아가는 쪽을 따른다
             var root = rig["Root"];
             root.localPosition = rest[root] + Point(sway, bob + breathe - land - kneelDrop * kneel, bodyZ);
             root.localRotation = tilt;
@@ -276,7 +276,7 @@ namespace Ceasefire
             float legTarget = -LegYaw * Mathf.Deg2Rad; // 원본은 왼쪽이 +
             float legNow = legTarget; leg = -legNow; // 늦게 따라오는 일은 Mech.Turn이 맡는다
             float keep = 0.7f - 0.45f * g;
-            Set("Legs", Rx(-bodyPitch * keep) * Rz(-roll * keep) * Ry(legNow * (1 - kneel) - turn));
+            Set("Legs", Quaternion.Inverse(spun) * Rx(-bodyPitch * keep) * Rz(-roll * keep) * Ry(legNow * (1 - kneel) - turn));
             float knees = low > 0 ? Bend(low) * (1 - kneel) * (1 - air) : 0;
             for (int i = 0; i < 2; i++)
             {
@@ -302,12 +302,12 @@ namespace Ceasefire
             var aimed = Quaternion.FromToRotation(rig.BarrelAxis, want);
             Set("ArmR", Quaternion.Slerp(Rx(0.18f * amp * Mathf.Sin(phase + Mathf.PI)), aimed, aim) * Rx(-elbowKick)); // 반동: 위팔이 뒤로 밀리고 팔꿈치가 굽으며 총구가 조금 뜬다
             Set("ElbowR", Rx(carry * (1 - aim) + armKick));
-            Set("ArmL", swing.Arm); Set("ElbowL", Rx(swing.Elbow)); Set("WristL", Rx(swing.Wrist));
+            Set("WristR", Quaternion.identity); Set("ArmL", swing.Arm); Set("ElbowL", Rx(swing.Elbow)); Set("WristL", Rx(swing.Wrist));
             Set("ShoulderL", Rx(podL)); Set("ShoulderR", Rx(podR));
             float vent = Follow("Vent", Venting ? Balance.VentOpen : Overheated ? Balance.VentHalf : 0, dt) * Mathf.Deg2Rad;
             Set("VentL", Rx(0.12f * vent) * Rz(vent)); Set("VentR", Rx(0.12f * vent) * Rz(-vent));
-            float nod = Follow("Nod", 0, dt), nodYaw = Follow("NodYaw", 0, dt); Set("Head", Ry(-yaw * 0.7f * (1 - down) - turn * 0.6f + nodYaw) * Rx(-nod) * Rx(pitch * 0.35f * (1 - down) - bodyPitch * 0.5f - 0.3f * down));
-            Layer(dt);
+            float nod = Follow("Nod", 0, dt), nodYaw = Follow("NodYaw", 0, dt); Set("Head", Quaternion.Inverse(spun) * Ry(-yaw * 0.7f * (1 - down) - turn * 0.6f + nodYaw) * Rx(-nod) * Rx(pitch * 0.35f * (1 - down) - bodyPitch * 0.5f - 0.3f * down));
+            Layer(dt); Hands(armKick, elbowKick);
         }
     }
 }

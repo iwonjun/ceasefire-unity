@@ -14,7 +14,7 @@ namespace Ceasefire
         float Bash => Spec.Or("BladeDamage") > 0 ? Spec["BladeDamage"] : 80;
         void BrawlBegin()
         {
-            bigAt = Time.time + UnityEngine.Random.Range(1.5f, 4); Mech.PoiseMax = Balance.Of("Poise." + (Spec.Kind == "R21" || Spec.Kind == "R22" || Spec.Kind == "R24" || Spec.Kind == "Gun" || Spec.Kind == "Sniper" || Spec.Kind == "R9" ? Spec.Kind : "R21")) * (Spec.Or("Weak") > 0 ? 0.6f : 1); Mech.Gentle = Own || Spec.Raw["Core"] != null;
+            bigAt = Time.time + UnityEngine.Random.Range(1.5f, 4); Mech.PoiseMax = Balance.Of("Poise." + (Spec.Kind == "R21" || Spec.Kind == "R22" || Spec.Kind == "R24" || Spec.Kind == "Gun" || Spec.Kind == "Sniper" || Spec.Kind == "R9" ? Spec.Kind : "R21")) * (Spec.Or("Weak") > 0 ? 0.6f : 1); Mech.Gentle = Own || Spec.Raw["Core"] != null; Mech.Pose.OneHand = Spec.Raw["Core"] != null;
             Mech.OnHurt += (d, z, a) => { if (!d.Melee || Mech.Stunned || Mech.Down) return; cutsTaken++; if (Spec.Kind == "R22" || Spec.Kind == "R9") return; if (act != Act.Move && act != Act.Leap && act != Act.Tackle) End(0.45f); flinchUntil = Time.time + 0.34f; };
         }
         // 가까우면 근접 공격을 고른다. 골랐으면 true

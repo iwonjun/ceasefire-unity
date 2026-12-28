@@ -64,8 +64,26 @@ namespace Ceasefire.Tests
         }
         [Test] public void 겨누면_총열이_그쪽을_본다([Values("RX02", "B1", "R21")] string name, [Values(-12f, 0f, 20f)] float up)
         {
-            var p = Put(name); var rig = p.GetComponent<MechRig>(); p.Aiming = true; p.AimPitch = up; Run(p, 3); var barrel = rig["ElbowR"].rotation * rig.BarrelAxis; var want = p.transform.rotation * Quaternion.Euler(-up, 0, 0) * Vector3.forward;
+            var p = Put(name); var rig = p.GetComponent<MechRig>(); p.Aiming = true; p.AimPitch = up; Run(p, 3); var barrel = name == "R21" ? rig["ElbowR"].rotation * rig.BarrelAxis : rig.Muzzle.parent.forward; var want = p.transform.rotation * Quaternion.Euler(-up, 0, 0) * Vector3.forward;
             Assert.Less(Vector3.Angle(barrel, want), 1.5f); Assert.Greater(Vector3.Dot(rig.Muzzle.position - rig["ElbowR"].position, want), 1, "총구가 팔꿈치보다 앞에 있다");
+        }
+        [Test] public void 평소에는_총을_두_손으로_들고_칼은_허리에_찬다([Values("RX02", "B1", "R23")] string name, [Values(false, true)] bool aiming)
+        {
+            var p = Put(name); var rig = p.GetComponent<MechRig>(); p.Aiming = aiming; Run(p, 1.5f); Assert.IsTrue(p.GunReady); Assert.Greater(p.Support, 0.95f); Assert.Less(Vector3.Distance(rig.HandL.position, p.Foregrip), 0.2f, "왼손이 총열 덮개를 받친다"); Assert.IsFalse(p.Drawn); if (name == "RX02") Assert.AreSame(rig["SkirtSL"], rig.SaberBlade.transform.parent.parent == rig["SkirtSL"] ? rig["SkirtSL"] : rig.SaberBlade.transform.parent, "칼은 옆 스커트에 붙는다");
+        }
+        [Test] public void 칼을_뽑으면_총은_등에_걸고_두_손으로_쥔다()
+        {
+            var p = Put("RX02"); var rig = p.GetComponent<MechRig>(); var grip = rig.Muzzle.parent.localPosition; Run(p, 1); p.Sword = true; Run(p, 1); Assert.IsTrue(p.Drawn && p.Slung && p.TwoHanded); Assert.IsFalse(p.GunReady); Assert.Greater(p.Joined, 0.95f); Assert.Less(Vector3.Distance(rig.HandR.position, p.HiltEnd), 0.08f, "오른손이 자루 끝을 쥔다"); Assert.IsTrue(rig.SaberBlade.activeSelf);
+            p.Sword = false; Run(p, 1.5f); Assert.IsTrue(p.GunReady); Assert.IsFalse(p.Drawn || p.Slung); Assert.Less(Vector3.Distance(grip, rig.Muzzle.parent.localPosition), 0.001f, "총이 손에 그대로 돌아온다"); Assert.IsFalse(rig.SaberBlade.activeSelf);
+        }
+        [Test] public void 두_손_동작에서는_내내_두_손이_자루를_쥔다([Values("Slash2B", "Slash3B", "Thrust", "ChargeHoldB", "ChargeCutB")] string name)
+        {
+            var p = Put("RX02"); var rig = p.GetComponent<MechRig>(); p.Sword = true; Run(p, 1.5f); p.Play(name); float worst = 0; for (int i = 0; i < 50; i++) { p.Step(1 / 60f); worst = Mathf.Max(worst, Vector3.Distance(rig.HandR.position, p.HiltEnd)); } Assert.Less(worst, 0.2f);
+        }
+        [Test] public void 바꿔_드는_사이에_팔이_튀지_않는다([Values(true, false)] bool draw)
+        {
+            var p = Put("RX02"); var rig = p.GetComponent<MechRig>(); p.Aiming = true; p.Sword = !draw; Run(p, 1.5f); p.Sword = draw; Vector3 l = rig.HandL.position, r = rig.HandR.position, m = rig.Muzzle.position; float hand = 0, gun = 0, jerk = 0, a0 = 0, b0 = 0; string way = ""; for (int i = 0; i < 90; i++) { p.Step(1 / 60f); float a = Vector3.Distance(l, rig.HandL.position), b = Vector3.Distance(r, rig.HandR.position); if (i < 45) way += $"{i}:{a:0.00}/{b:0.00} "; hand = Mathf.Max(hand, a, b); jerk = Mathf.Max(jerk, Mathf.Abs(a - a0), Mathf.Abs(b - b0)); a0 = a; b0 = b; gun = Mathf.Max(gun, Vector3.Distance(m, rig.Muzzle.position)); l = rig.HandL.position; r = rig.HandR.position; m = rig.Muzzle.position; }
+            TestContext.WriteLine($"한 장면에 손 {hand:0.00}m(바뀜 {jerk:0.00}m), 총구 {gun:0.00}m · 왼손/오른손 {way}"); Assert.Less(jerk, 0.3f, "손의 빠르기가 갑자기 바뀌지 않는다"); Assert.Less(hand, 0.7f); Assert.Less(gun, 1.4f);
         }
         [Test] public void 팔꿈치와_무릎은_사람처럼_굽는다([ValueSource(nameof(Names))] string name)
         {

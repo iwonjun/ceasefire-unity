@@ -22,7 +22,7 @@ namespace Ceasefire
         /// <summary>신호가 끊긴 것처럼 화면의 표시가 모두 꺼졌다가 하나로 돌아온다</summary>
         public void Blink(float dark = 0.7f) => blinkUntil = Time.time + dark; float blinkUntil;
         // ---- 등 뒤의 큰일. 화면 가장자리에 표시가 뜨고, 단추를 누르고 있으면 그쪽을 본다
-        RectTransform backBox; Text backText; Image backBar; string backName;
+        RectTransform held; float heldY; RectTransform backBox; Text backText; Image backBar; string backName;
         public void Behind(Vector3? at, string name = "") { backName = name; if (CameraRig.I) CameraRig.I.Behind = at; }
         void Backward()
         {
@@ -110,7 +110,7 @@ namespace Ceasefire
         RectTransform cross_; float blockedAt = -9; public bool Stuck { get; private set; }
         void Blocked()
         {
-            var c = CameraRig.I; var muzzle = player.Mech.Rig.Muzzle; RaycastHit h = default; bool on = c.enabled && muzzle && player.CanFire && !player.Thrown && !player.Mech.Stopped && !player.Mech.Broken(Zone.ArmR) && !player.Mech.Rolling && Physics.Linecast(muzzle.position, c.AimPoint, out h, Layers.WorldMask);
+            var c = CameraRig.I; var muzzle = player.Mech.Rig.Muzzle; RaycastHit h = default; bool on = c.enabled && muzzle && player.CanFire && player.GunUp && !player.Mech.Stopped && !player.Mech.Broken(Zone.ArmR) && !player.Mech.Rolling && Physics.Linecast(muzzle.position, c.AimPoint, out h, Layers.WorldMask);
             if (on) { float left = Vector3.Distance(h.point, c.AimPoint); on = left > (c.AimAt && c.AimAt.Owner.Hostile ? 1.2f : 3); } if (!on) blockedAt = Time.time; Stuck = on && Time.time > blockedAt + 0.08f; // 한순간 스치는 것에는 띄우지 않는다
             if (!cross_) { if (!Stuck) return; cross_ = Ui.Box(war, "Blocked", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(30, 30)); foreach (int a in new[] { 45, -45 }) { Bar_(cross_, Vector2.zero, new Vector2(30, 8), a, new Color(0, 0, 0, 0.6f)); } foreach (int a in new[] { 45, -45 }) Bar_(cross_, Vector2.zero, new Vector2(26, 4), a, Ui.Red); }
             bool seen = false; if (Stuck) cross_.anchoredPosition = On(h.point, out seen); cross_.gameObject.SetActive(Stuck && seen);
@@ -177,9 +177,10 @@ namespace Ceasefire
                 gunName.text = player.Thrown ? "기관단총" : $"기관단총  {player.Rounds} / {player.Reserve}";
             }
             en.fillAmount = 0.2f * player.EN / Balance.EnMax; en.color = player.Drained ? Ui.Red : new Color(0.62f, 0.8f, 1f, 0.95f); enText.color = player.Drained ? Ui.Red : Ui.Dim; dash.fillAmount = player.EN / Balance.EnMax;
-            hp.fillAmount = m.HP / m.MaxHP; hp.color = Health(m.HP / m.MaxHP, false); hpText.text = $"{m.Label}  {Mathf.CeilToInt(m.HP)}"; ammo.text = player.InRepair ? "수리 중" : m.Kneeling ? "다리 파손 · 이동 불가" : m.Broken(Zone.ArmR) ? b1 || live ? "오른팔 파손 · 총 없음" : "오른팔 파손 · 라이플 없음" : m.Broken(Zone.ArmL) ? b1 ? "왼팔 파손 · 칼 없음" : "왼팔 파손 · 세이버 없음" : h.Venting ? "방열 중 · 장갑 약화" : player.Thrown ? "탄 소진 · 총 버림" : "이상 없음"; ammo.color = player.InRepair ? Ui.Teal : m.LostLimbs > 0 ? Ui.Red : h.Venting || player.Thrown ? Ui.Amber : Ui.Dim;
+            hp.fillAmount = m.HP / m.MaxHP; hp.color = Health(m.HP / m.MaxHP, false); hpText.text = $"{m.Label}  {Mathf.CeilToInt(m.HP)}"; ammo.text = player.InRepair ? "수리 중" : m.Kneeling ? "다리 파손 · 이동 불가" : m.Broken(Zone.ArmR) ? b1 || live ? "오른팔 파손 · 총 없음" : "오른팔 파손 · 라이플 없음" : m.Broken(Zone.ArmL) ? b1 ? "왼팔 파손 · 칼 없음" : "왼팔 파손 · 세이버 없음" : h.Venting ? "방열 중 · 장갑 약화" : player.Thrown ? "탄 소진 · 칼로 싸운다" : player.Blade ? "칼을 들었다 · 총은 등에" : "이상 없음"; ammo.color = player.InRepair ? Ui.Teal : m.LostLimbs > 0 ? Ui.Red : h.Venting || player.Thrown ? Ui.Amber : Ui.Dim;
             foreach (var p in parts) p.Value.color = Health(p.Key == Zone.Core ? m.HP / m.MaxHP : m.PartRatio(p.Key), m.Broken(p.Key));
             foreach (var w in weapons) { bool lost = w.lost(); float r = lost ? 0 : w.ready(); w.bar.fillAmount = r; w.bar.color = r >= 1 ? Ui.Teal : Ui.Dim; w.name.color = lost ? Ui.Red : r >= 1 && h.CanFire ? Ui.Text : Ui.Dim; string k = w.key.text; if (k == "fire" || k == "saber" || k == "pod" || k == "coolant" || k == "vent" || k == "missile" || k == "flare") w.key.gameObject.name = k; w.key.text = lost ? w.key.gameObject.name == "fire" && player.Thrown ? "버림" : k == "coolant" || w.key.gameObject.name == "coolant" ? "없음" : "파손" : GameInput.Key(w.key.gameObject.name); }
+            if (!held) { held = Ui.Panel(weapons[0].name.transform.parent, "Held", new Vector2(0, 1), new Vector2(8, -16), new Vector2(4, 26), Ui.Teal).rectTransform; heldY = -16; } heldY = Mathf.Lerp(heldY, player.Blade ? -57 : -16, 1 - Mathf.Exp(-14 * Time.deltaTime)); held.anchoredPosition = new Vector2(8, heldY); held.gameObject.SetActive(!(player.Blade ? weapons[1] : weapons[0]).lost()); // 지금 손에 든 무기
             if (ventName) { ventName.text = player.Swaps ? "탄창 갈기" : h.Venting ? "방열판 닫기" : "방열판 열기"; if (h.Overheated) ventName.color = Ui.Red; else if (h.Venting) ventName.color = Ui.Amber; } // 같은 키가 때에 따라 다른 일을 한다
             flareName.text = $"채프 · 플레어  ×{player.Flares}"; flareName.color = player.Flares > 1 ? Ui.Text : player.Flares == 1 ? Ui.Amber : Ui.Red;
             var ally = AllyPilot.I; focusText.text = ally && ally.Active ? ally.FocusOn ? "세아 · 집중 공격 중" : ally.FocusReady >= 1 ? $"세아 · {GameInput.Key("focus")} 집중 공격" : $"세아 · 재장전 {Mathf.CeilToInt((1 - ally.FocusReady) * Balance.AllyFocusCooldown)}초" : "";

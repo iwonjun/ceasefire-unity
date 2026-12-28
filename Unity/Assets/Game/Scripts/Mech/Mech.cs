@@ -114,7 +114,8 @@ namespace Ceasefire
         public bool Grounded { get; private set; } = true;
         public bool Boosting { get; private set; }
         public float DashLeft { get; private set; }
-        public float DashGuardUntil { get; private set; }
+        public float DashGuardUntil { get; private set; } /// <summary>이때까지 대시할 때처럼 장갑으로 막는다</summary>
+        public void Brace(float until) => DashGuardUntil = Mathf.Max(DashGuardUntil, until);
         public float BoostBlockedUntil;
         /// <summary>빠르게 미끄러지며 멈추는 중</summary>
         public bool Skidding { get; private set; }

@@ -28,7 +28,7 @@ namespace Ceasefire
         public virtual string Note => "";
         public float Guarded => Ward.All.Count == 0 ? 1 : Ward.All.Min(w => w.Ratio);
 
-        protected MapMarkers marks; protected Hud hud; protected AllyPilot ally; protected Mech me; protected CameraRig cam; protected float began, baseTime; protected int lastHeat, heatAtDown; protected bool enemySeen, finishedByMe;
+        protected MapMarkers marks; protected Hud hud; protected AllyPilot ally; protected Mech me; protected CameraRig cam; protected float began, baseTime; protected int lastHeat, heatAtDown; protected bool enemySeen, finishedByMe; static bool toldSwap;
         int maxHeat, overheats, hotShots, shots, legs, weak, reloads; protected static float carriedTime; static Game.Report carried;
         protected bool Alive => !Lost; protected static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
 
@@ -162,7 +162,8 @@ namespace Ceasefire
                 if (percent >= 50 && percent < 70) Radio.Say("hot", 2, 2.5f, false, Fill("heat", percent.ToString())); if (percent >= 80) Radio.Say("vent", 2, 5);
             };
             heat.OnOverheat += () => { overheats++; if (!Fighting) return; Radio.Say("vent", 2, 5); hud.Hint($"과열 — {GameInput.Key("vent")} 방열판을 열거나 {GameInput.Key("coolant")} 냉각 탱크를 쓴다", 4); };
-            Player.OnThrow += () => hud.Hint($"탄을 다 썼다 — 빈 총을 버린다. 이제 {GameInput.Key("saber")} 세이버로 싸운다", 6);
+            Player.OnThrow += () => hud.Hint($"탄을 다 썼다 — 빈 총을 버리고 칼을 든다. {GameInput.Key("fire")} · {GameInput.Key("saber")} 베기", 6);
+            Player.OnChange += blade => { if (!blade || toldSwap || !Fighting || Player.Thrown) return; toldSwap = true; hud.Hint($"칼을 들었다 — {GameInput.Key("rush")} 두 손 찌르기 · {GameInput.Key("fire")} 다시 총을 든다", 5); };
             Player.OnReload += () => reloads++; Player.OnEmpty += () => { if (Fighting) Radio.Say("empty", 1, 3); };
             heat.OnVentEnd += () => { if (Fighting && heat.Value < 5) Radio.Say("vented", 1, 6, false, Fill("last", lastHeat.ToString())); };
             Player.OnRoll += perfect => { if (!perfect) return; if (Player.Evades == 1) hud.Hint($"잠깐 동안 공격이 세진다 — {GameInput.Key("saber")} 되받아친다", 4); };

@@ -12,7 +12,7 @@ namespace Ceasefire
         /// <param name="toward">총구가 향할 쪽</param>
         public static LaidGun Drop(Mech m, Vector3 at, Vector3 toward)
         {
-            var g = m.gameObject.AddComponent<LaidGun>(); var rig = m.Rig; HitFlash.Clear(m); var k = rig["WristL"] ? rig["WristL"].Find("Blade") : null; if (k && k.gameObject.activeSelf) { g.knife = k.gameObject; g.knife.SetActive(false); }
+            var g = m.gameObject.AddComponent<LaidGun>(); var rig = m.Rig; HitFlash.Clear(m); if (PlayerPilot.I && PlayerPilot.I.Mech == m) PlayerPilot.I.Holster(); else if (m.Pose) m.Pose.Stow(); /* 두 손이 비어야 한다: 칼은 허리에 찬다 */ var k = rig["WristL"] ? rig["WristL"].Find("Blade") : null; if (k && k.gameObject.activeSelf) { g.knife = k.gameObject; g.knife.SetActive(false); }
             g.hand = rig["WristR"]; var t = rig.Muzzle; if (!t || !g.hand || t == rig.HandR) return g; while (t.parent && t.parent != g.hand) t = t.parent; if (t.parent != g.hand || t == rig.HandR) return g; // 이미 총을 버렸으면 칼만 거둔다
             g.gun = t; g.place = t.localPosition; g.turn = t.localRotation; g.StartCoroutine(g.Fall(rig.Muzzle, at, toward)); return g;
         }
