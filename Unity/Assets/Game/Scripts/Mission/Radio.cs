@@ -17,8 +17,8 @@ namespace Ceasefire
         public static bool Heard(string mission, string id, string who) => mission == "10" && id == "dora" || mission == "11" && who == "log";
         /// <summary>지금의 단계. 배우는 미션에서만 쓴다. 단계를 달고 온 안내는 그 단계가 지나면 틀지 않는다</summary>
         public string Step { get; private set; }
-        /// <summary>다음 단계로 넘어간다. 아직 나가지 않은 지난 안내는 버리고, 나가던 안내는 그 줄까지만 마친다. 단계가 없는 대화와 습격 무전은 그대로 둔다</summary>
-        public void Next(string step) { Step = step; queue.RemoveAll(Past); }
+        /// <summary>다음 단계로 넘어간다. 아직 나가지 않은 지난 안내는 버리고, 나가던 안내는 잠깐 안에 끊는다. 이미 한 일을 또 시키는 말이 새 목표와 겹치지 않는다. 단계가 없는 대화와 습격 무전은 그대로 둔다</summary>
+        public void Next(string step) { Step = step; queue.RemoveAll(Past); if (now != null && Past(now)) until = Mathf.Min(until, Time.time + 0.9f); }
         bool Past(Entry e) => e.Step != null && e.Step != Step;
         public void Forget(params string[] ids) { foreach (var i in ids) said.Remove(i); }
 

@@ -106,12 +106,12 @@ namespace Ceasefire
         }
         IEnumerator Search()
         {
-            now = Stage.Search; hud.Goal("신호가 커지는 쪽으로 간다", "신호 0%"); float beep = 0, since = Time.time; var spot = Walker.transform.position; string use = GameInput.Key("saber");
+            now = Stage.Search; hud.Goal("신호가 커지는 쪽으로 간다", "신호 0%"); float beep = 0, since = Time.time; var spot = Walker.transform.position; string use = GameInput.Key("use");
             while (Alive)
             {
                 float d = Reach, turn = Vector3.Angle(Quaternion.Euler(0, cam.Yaw, 0) * Vector3.forward, new Vector3(spot.x - me.transform.position.x, 0, spot.z - me.transform.position.z)), k = Mathf.Clamp01(1.08f - d / 66) * Mathf.Lerp(1, 0.82f, turn / 180); hud.GoalSub($"신호 {Mathf.RoundToInt(k * 100)}%");
                 if (Time.time > beep) { beep = Time.time + Mathf.Lerp(1.5f, 0.17f, k * k); Sound.Ui("signal", 0.2f + 0.35f * k); } if (d < 30) Radio.Say("near", 1, 8); if (Time.time - since > 45) hud.Point(spot, "신호");
-                Player.CanFire = d > 14; if (d < Use) { hud.Hint($"{use} — 보행기를 살펴본다", 0.3f); if (GameInput.Now.Saber) break; } yield return null; // 가까이에서는 무기를 거둔다
+                Player.CanFire = d > 14; if (d < Use) { hud.Hint($"{use} — 보행기를 살펴본다", 0.3f); if (GameInput.Interact) break; } yield return null; // 가까이에서는 무기를 거둔다
             }
             if (Alive) yield return Talk("walker", WalkerShots, id => id == "record" ? RecordView.Run() : null);
         }

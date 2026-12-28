@@ -9,6 +9,7 @@ namespace Ceasefire
         public float Amount; public Mech From; public Vector3 Point, Dir; public bool Heavy, Melee;
         public float PartScale; // 부위 내구에 들어가는 배율. 0이면 1로 본다
         public float Shake, Freeze; public bool Knock; // 균형을 무너뜨리는 정도(0이면 종류에 따라), 맞은 순간 멈추는 시간, 넘어뜨리는지
+        public int Blow; public string By; // 카야의 몇 번째 공격인지(0이면 세지 않는다)와 무엇이 닿았는지: 칼, 어깨, 발, 내리꽂기, 충격(곁에 있다 밀린 것)
     }
 
     /// <summary>기체 한 대의 몸: 내구, 부위, 이동. 누가 모는지는 모른다(조작은 PlayerPilot, EnemyPilot이 넣는다).</summary>
@@ -251,7 +252,11 @@ namespace Ceasefire
             Sound.At("dash", Center, 0.95f); Pose.Impulse("Land", 0.5f); // 먼저 몸을 낮춘다
             return true;
         }
-        public void Lunge(Vector3 dir, float speed, float time, float delay = 0) { lungeDir = new Vector3(dir.x, 0, dir.z).normalized; lungeSpeed = speed; lungeFrom = Time.time + delay; lungeUntil = lungeFrom + time; }
+        public void Lunge(Vector3 dir, float speed, float time, float delay = 0)
+        {
+            lungeDir = new Vector3(dir.x, 0, dir.z).normalized; lungeFrom = Time.time + delay; lungeUntil = lungeFrom + time; lungeWas = null; float whole = time * 0.725f, lost = Mathf.Min(LungeRise, time * 0.5f) * 0.55f; lungeSpeed = speed * Mathf.Min(1.35f, whole / Mathf.Max(0.01f, whole - lost)); // 처음에 서서히 붙느라 모자란 거리를 채운다
+        }
+        const float LungeRise = 0.045f; Vector3? lungeWas; // 디딘 발로 밀어 내는 데 걸리는 시간. 첫 프레임에 빠르기가 튀지 않는다
         /// <summary>무릎을 굽혔다가 뛴다</summary>
         public bool Jump(float power) { if (!Grounded || Stopped || Stunned || Kneeling || Down || Rolling || Held || jumpAt >= 0 || DashLeft > 0) return false; jumpAt = Time.time + Balance.Weight.JumpWind; jumpPower = power; Pose.Impulse("Land", 0.75f); return true; }
         /// <summary>맞거나 쏘아서 몸이 밀린다</summary>
@@ -291,6 +296,7 @@ namespace Ceasefire
             if (hit && vertical < 0) vertical = -4;
             if ((flags & CollisionFlags.Above) != 0 && vertical > 0) vertical = 0;
             Grounded = hit || Grounded && vertical <= 0 && Physics.Raycast(transform.position + Vector3.up * 0.3f, Vector3.down, 0.55f, Layers.WorldMask);
+            if (Pose) { RaycastHit g = default; bool on = Grounded && Physics.Raycast(transform.position + Vector3.up * 0.5f, Vector3.down, out g, 1.4f, Layers.WorldMask) && g.normal.y > 0.8f; Pose.Ground = on ? g.normal : Vector3.up; Pose.Above = on ? Mathf.Clamp(transform.position.y - g.point.y, 0, 0.4f) : 0; }
             if (Grounded && !was) { hopping = false; if (fallSpeed < -9) { flat *= Nimble ? 0.8f : 0.55f; restUntil = Time.time + K(Balance.Weight.LandRest, "Kaya.LandRest") * Mathf.Clamp01(-fallSpeed / 18); spool = 0; } fallSpeed = 0; } // 착지하면 잠깐 버틴다
             if ((flags & CollisionFlags.Sides) != 0) { var moved = Body.velocity; moved.y = 0; if (moved.magnitude < flat.magnitude * 0.6f) flat = Vector3.MoveTowards(flat, moved, 90 * dt); } // 벽에 막히면 힘을 잃는다
             Velocity = new Vector3(flat.x, vertical, flat.z);
@@ -311,15 +317,26 @@ namespace Ceasefire
                 float left = Mathf.Clamp01(DashLeft / dashTime); if (DashLeft <= 0) { restUntil = Time.time + K(Balance.Weight.DashRest, "Kaya.DashRest"); spool = Nimble ? 0.8f : 0.2f; }
                 return dashDir * Mathf.Lerp(BoostSpeed * 0.5f, dashSpeed, Mathf.Sin(left * Mathf.PI * 0.5f));
             }
-            if (Time.time < lungeUntil) return Time.time < lungeFrom ? Vector3.MoveTowards(flat, Vector3.zero, 26 * dt) : lungeDir * (lungeSpeed * Mathf.Lerp(0.3f, 1.15f, (lungeUntil - Time.time) / Mathf.Max(0.01f, lungeUntil - lungeFrom))); // 튀어나갔다가 발을 디디며 잦아든다
+            if (Time.time < lungeUntil)
+            {
+                if (Time.time < lungeFrom) return Vector3.MoveTowards(flat, Vector3.zero, 26 * dt); float all = Mathf.Max(0.01f, lungeUntil - lungeFrom); var go = lungeDir * (lungeSpeed * Mathf.Lerp(0.3f, 1.15f, (lungeUntil - Time.time) / all)); lungeWas ??= flat; return Vector3.Lerp(lungeWas.Value, go, Mathf.SmoothStep(0, 1, (Time.time - lungeFrom + dt) / Mathf.Min(LungeRise, all * 0.5f)));
+            } // 튀어나갔다가 발을 디디며 잦아든다
             float top = (Boosting ? BoostSpeed : WalkSpeed * (1 + Balance.Weight.StepSurge * Pose.Surge)) * MoveScale * (Heat.Venting ? Balance.VentMove : 1) * (rest && Grounded ? K(0.45f, "Kaya.Rest") : 1);
             var target = Stopped || Stunned || Kneeling || Bow || jumpAt >= 0 ? Vector3.zero : wish * top; float now = flat.magnitude, going = target.magnitude;
             spool = Mathf.MoveTowards(spool, going > 0.1f ? 1 : 0, dt / K(Balance.Weight.Spool, "Kaya.Spool") * (going > 0.1f ? 1 : 2));
-            if (Nimble && going > 0.1f && now > 1 && Vector3.Angle(flat, target) < 140) flat = Vector3.RotateTowards(flat, target, Balance.Of("Kaya.Carve") * Mathf.Deg2Rad * dt, 0); // 가던 빠르기를 거의 잃지 않고 방향을 튼다
+            if (Nimble && going > 0.1f && now > 1) flat = Vector3.RotateTowards(flat, target, Balance.Of("Kaya.Carve") * Carve(Vector3.Angle(flat, target)) * Mathf.Deg2Rad * dt, 0); // 가던 빠르기를 거의 잃지 않고 방향을 튼다
             bool brake = going < now - 0.4f || now > 2 && Vector3.Dot(flat, target) < 0; Skidding = brake && Grounded && now > WalkSpeed * 1.35f;
             float rate = !Grounded ? K(Balance.Weight.AirAccel, "Kaya.AirAccel") : brake ? (now > WalkSpeed * 1.2f ? K(Balance.Weight.BoostBrake, "Kaya.BoostBrake") : K(Balance.Weight.WalkBrake, "Kaya.WalkBrake")) : (Boosting ? K(Balance.Weight.BoostAccel, "Kaya.BoostAccel") : K(Balance.Weight.WalkAccel, "Kaya.WalkAccel")) * Mathf.Lerp(K(0.25f, "Kaya.Start"), 1, spool);
+            if (Nimble && Boosting && Grounded && brake && now > 1) // 되돌아서기: 발로 버티고 추진기를 거꾸로 뿜는다
+            {
+                float turn = 1 - Carve(Vector3.Angle(flat, target)); rate *= 1 + (Back >= 0 ? Back : Balance.Of("Kaya.Reverse")) * turn; if (turn > 0.5f && now > WalkSpeed * 1.5f && Time.time > backAt) { backAt = Time.time + 0.9f; Pose.Impulse("Land", 0.75f); Sound.At("dash", Center, 0.55f, 0.72f); Sound.At("land", Center, 0.45f, 1.1f); foreach (var n in new[] { "AnkleL", "AnkleR" }) if (Rig[n]) { Fx.Ignite(Rig[n].position, -target.normalized); Fx.Dust(Rig[n].position + Vector3.down * 0.3f, 2); } }
+            }
             return Vector3.MoveTowards(flat, target, rate * (rest && !Nimble ? 0.7f : 1) * dt);
         }
+        float backAt; /// <summary>되돌아설 때 더하는 힘을 시험에서 바꿔 본다. 음수면 표의 값</summary>
+        public static float Back = -1;
+        /// <summary>휘어 도는 힘. 130도까지는 그대로고, 거기서 175도까지 서서히 약해져 되돌아서기로 넘어간다. 한 각도에서 뚝 끊기지 않는다</summary>
+        public static float Carve(float angle) => 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(130, 175, angle));
         // 몸통이 먼저 돌고 다리는 뒤따라 디딘다
         void Turn(Vector3 flat, float dt)
         {

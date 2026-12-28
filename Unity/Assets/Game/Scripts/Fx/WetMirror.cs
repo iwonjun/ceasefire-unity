@@ -40,7 +40,7 @@ namespace Ceasefire
             if (c != back || !main) return; back.cullingMask = main.cullingMask; back.fieldOfView = main.fieldOfView; back.aspect = main.aspect; back.nearClipPlane = main.nearClipPlane; back.farClipPlane = Mathf.Min(main.farClipPlane, 420); back.clearFlags = main.clearFlags; back.backgroundColor = main.backgroundColor; back.allowHDR = true;
             var flip = Matrix4x4.identity; flip.m11 = -1; flip.m13 = 2 * level; var eye = main.transform.position; eye.y = 2 * level - eye.y; var f = main.transform.forward; f.y = -f.y; back.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(f));
             back.worldToCameraMatrix = main.worldToCameraMatrix * flip; back.ResetProjectionMatrix(); var m = back.worldToCameraMatrix; var n = m.MultiplyVector(Vector3.up).normalized; var o = m.MultiplyPoint(new Vector3(0, level + 0.01f, 0)); // 바닥 아래는 그리지 않는다
-            back.projectionMatrix = back.CalculateObliqueMatrix(new Vector4(n.x, n.y, n.z, -Vector3.Dot(o, n))); GL.invertCulling = true;
+            if (main.transform.position.y - level > 0.12f) /* 화면이 바닥 높이까지 내려오거나, 높은 바닥에서 내려와 아직 옛 높이 밑에 있으면 자르는 면이 눈을 지나 투영이 깨진다. 그때는 자르지 않는다 */ back.projectionMatrix = back.CalculateObliqueMatrix(new Vector4(n.x, n.y, n.z, -Vector3.Dot(o, n))); GL.invertCulling = true;
         }
         void End(ScriptableRenderContext context, Camera c) { if (c != back) return; GL.invertCulling = false; rt.GenerateMips(); Shader.SetGlobalTexture(picture, rt); }
     }

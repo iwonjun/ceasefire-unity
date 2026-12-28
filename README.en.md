@@ -58,7 +58,7 @@ Walking mechs follow a NavMesh built from collision boxes when the game starts. 
 
 Keyboard, gamepad, and the test pilot all go through the same input in [GameInput.cs](Unity/Assets/Game/Scripts/Core/GameInput.cs). [AutoPlay.cs](Unity/Assets/Game/Scripts/Core/AutoPlay.cs) uses only inputs a person could make to get through dialogue, combat, and the results screen, saving screenshots along the way. It can also run inside the editor without a game window.
 
-There are 204 EditMode tests as of v0.5. They check that every mission location can be reached on foot, that the bus never touches a wall, that walls do not block the camera, and that feet and guns do not sink into the floor.
+There are 240 EditMode tests as of v0.6. They check that every mission location can be reached on foot, that the bus never touches a wall, that walls do not block the camera, and that feet and guns do not sink into the floor.
 
 ### Performance
 
@@ -95,19 +95,21 @@ powershell -ExecutionPolicy Bypass -File Tools/restore_generated.ps1
 
 The **모두 다시 만들기** (Rebuild everything) menu item needs generator output that is not in the Release. Follow [the steps below](#regenerating-maps-and-sounds) first.
 
-`Ceasefire_Windows.zip` in the [v0.5 Release](https://github.com/iwonjun/ceasefire-unity/releases/tag/v0.5) runs without Unity and contains all twelve missions and the ending.
+`Ceasefire_Windows.zip` in the [v0.6 Release](https://github.com/iwonjun/ceasefire-unity/releases/tag/v0.6) runs without Unity and contains all twelve missions and the ending.
 
 ## Controls
 
 | Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
 | Move / look | WASD / mouse | Left / right stick |
-| Dash (tap), boost (hold); ramming an enemy stuns it | Shift | L3, hold B |
+| Dash (tap), boost (hold) | Shift | L3, hold B |
+| Boost attack: shoulder rush with the gun, two-handed thrust with the sword | While boosting: F with the gun, left click with the sword | X while boosting |
 | Roll (roll as a hit lands for a perfect dodge) | Ctrl, C | B |
 | Jump (tap), hover (hold) | Space | A |
-| Right-hand gun: beam rifle, or an SMG with limited ammo | Left click | RT |
+| Right-hand gun: beam rifle, or an SMG with limited ammo | Left click while holding the gun | RT |
 | Aim down sights (hold) / zoom | Right click / wheel | LT / D-pad left, right |
-| Beam saber (press again to chain cuts, hold for a charged cut); weakened enemies are executed automatically | F | X |
+| Swap between gun and sword | Wheel (when not aiming down sights) | D-pad left, right (when not aiming down sights) |
+| Beam saber (press again to chain cuts, hold for a charged cut); weakened enemies are executed automatically | Left click while holding the sword | X |
 | Multiple-launch missiles (hold to lock enemies, release to fire) | Q | RB |
 | Chaff and flares | X | D-pad down |
 | Coolant tank | E | LB |
@@ -151,6 +153,6 @@ Detailed working notes, editing instructions, and test commands are in [README_K
 
 - Most missions have only been completed by automated tests. There is no record of a person playing the game from start to finish.
 - It is easy to let the fleeing enemy get away at the end of mission 4. Difficulty has not been tuned yet.
-- The lighting, fog, and staging changes in v0.5 have only been checked in windowless tests. How they look in a real window, the frame rate, and the sound levels are unchecked.
+- The lighting, staging, and combat motion changes in v0.5 and v0.6 have only been checked in windowless tests. How they look and feel in a real window, the frame rate, and the sound levels are unchecked.
 - The character art and the cockpit warning voice are placeholders, and some characters have no art.
 - No license has been chosen yet. The terms of use for the character art and the warning voice are also unconfirmed, so the game is not distributed publicly.

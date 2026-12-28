@@ -55,9 +55,11 @@ namespace Ceasefire
             Fx.Beam(at, at + dir * far, style); Fx.Impact(at + dir * far, -dir, style); Sound.At("beam_hit", at, 0.8f, 1.25f); var d = new Damage { Amount = damage * 0.35f, From = self, Point = at + dir * far, Dir = dir, Heavy = true, PartScale = 0.6f }; if (own) { d.From = null; self.Hurt(Zone.Core, d); } else if (area) area.Owner.Hurt(area.Zone, d); Bounced?.Invoke(self, own);
         }
         /// <summary>앞쪽 부채꼴 안의 상대를 벤다.</summary>
-        public static bool Slash(Mech self, float range, float arc, float damage, float shake = 0, float freeze = 0, bool knock = false)
+        /// <summary>방금 벤 것이 모두 장갑에 막혔다</summary>
+        public static bool Blocked { get; private set; }
+        public static bool Slash(Mech self, float range, float arc, float damage, float shake = 0, float freeze = 0, bool knock = false, int blow = 0, string by = null)
         {
-            bool any = false;
+            bool any = false; Blocked = false; bool soft = false;
             foreach (var m in Mech.All.ToArray())
             {
                 if (m == self || m.Stopped || !Mech.Foes(m, self)) continue;
@@ -66,9 +68,9 @@ namespace Ceasefire
                 if (to.magnitude > range + 1.2f || up > 4 || Vector3.Angle(self.transform.forward, to) > arc) continue;
                 if (Physics.Linecast(self.Center, m.Center, Layers.WorldMask)) continue;
                 // 겨눈 높이에 가장 가까운 부위를 벤다. 못 찾으면 몸통이다
-                var zone = Ray(self.Center, (self.AimPoint - self.Center).normalized, range + 2, self, out _, out var area, false, 0.7f) && area && area.Owner == m ? area.Zone : Zone.Core;
+                var zone = Ray(self.Center, (self.AimPoint - self.Center).normalized, range + 2, self, out _, out var area, false, 0.7f) && area && area.Owner == m ? area.Zone : Zone.Core; if (!m.Plated(zone)) soft = true;
                 var at = Vector3.Lerp(self.Center, m.Center, 0.7f);
-                m.Hurt(zone, new Damage { Amount = damage, From = self, Point = at, Dir = to.normalized, Heavy = true, Melee = true, PartScale = 1.3f, Shake = shake, Freeze = freeze, Knock = knock });
+                m.Hurt(zone, new Damage { Amount = damage, From = self, Point = at, Dir = to.normalized, Heavy = true, Melee = true, PartScale = 1.3f, Shake = shake, Freeze = freeze, Knock = knock, Blow = blow, By = by });
                 m.BoostBlockedUntil = Time.time + 1f;
                 Fx.Impact(at, -to.normalized, Fx.Style.Saber); Fx.Cleave(at, self.transform.right, knock ? 1.5f : 1); Sound.At("saber_hit", at, 1f, knock ? 0.82f : Random.Range(0.94f, 1.1f)); any = true;
             }
@@ -77,7 +79,7 @@ namespace Ceasefire
                 var near = g.Touch(self.Center); if (g.Destroyed || Vector3.Distance(near, self.Center) >= range + g.SlashReach || Vector3.Angle(self.transform.forward, near - self.Center) >= 70) continue;
                 g.Hurt(new Damage { Amount = damage, From = self, Point = self.Center + self.transform.forward * range, Heavy = true }); Sound.At("saber_hit", near, 0.8f); any = true;
             }
-            return any;
+            Blocked = any && !soft; return any;
         }
         public static void Blast(Vector3 at, float radius, float damage, Mech from, bool hostile)
         {

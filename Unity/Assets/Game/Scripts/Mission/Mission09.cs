@@ -15,7 +15,7 @@ namespace Ceasefire
         enum Stage { Walk, Meet, Duel, Halt, Voice }
         Stage now; EnemyPilot vilma; float firedAt; int after; bool bounced; // after는 둘 다 멈춰 선 뒤에 쏜 수
         public override string StageName => now.ToString(); protected override bool Fighting => now == Stage.Duel; protected override string MechTip => "R-9는 한 번 공격하면 왼 어깨의 겹판이 2초 동안 열립니다. 붉은 선은 옆으로, 바닥 원은 뒤로, 어깨가 벌어지면 상자 뒤로 피하십시오.";
-        public override Vector3? Errand { get { if (now != Stage.Walk) return null; foreach (var s in marks.All("approach")) if (s.At.x > me.transform.position.x + 3) return s.At; return new Vector3(-9, 0, 0); } }
+        public override Vector3? Errand { get { if (now != Stage.Walk) return null; foreach (var s in marks.All("approach")) if (s.At.x > me.transform.position.x + Arrive + 0.5f) return s.At; return new Vector3(-9, 0, 0); } }
         public override bool Cease => now == Stage.Halt; public override string Note => vilma ? $"R-9 {vilma.Mech.HP / vilma.Mech.MaxHP * 100:0}% {(vilma.Open ? "열림" : "")}" : "";
 
         protected override void OnDestroy() { base.OnDestroy(); Shots.Ricochet = false; Shots.Bounced -= Back; }
@@ -54,7 +54,7 @@ namespace Ceasefire
             now = Stage.Halt; vilma.Yield(); vilma.Mech.TakenScale = 0; me.TakenScale = 0; Sound.Music(null, 0); StartCoroutine(Shut(false)); vilma.Plates.Drop(); yield return new WaitForSeconds(0.5f); Radio.Clear(); Radio.Say("half", 4, 20); Sound.Ambience("wind_loop", 0.16f); firedAt = Time.time; Player.OnShot += (p, k) => Fired(); hud.Goal("방아쇠에서 손을 뗀다", "기다린다"); hud.Big("", "", 0.1f); bool asked = false; float held = 0;
             while (Alive && (Radio.Busy || !asked || held < Quietly))
             {
-                me.TakenScale = 0; if (me.Heat.Percent < 81 && !me.Heat.Overheated) me.Heat.Fire((0.81f - me.Heat.Ratio) * Balance.HeatMax); held = Time.time - firedAt; vilma.Mech.Wish = Vector3.zero; vilma.Mech.AimPoint = me.Center; vilma.Mech.Facing = me.transform.position - vilma.transform.position; if (GameInput.Now.Saber || GameInput.Now.Missile) firedAt = Time.time;
+                me.TakenScale = 0; if (me.Heat.Percent < 81 && !me.Heat.Overheated) me.Heat.Fire((0.81f - me.Heat.Ratio) * Balance.HeatMax); held = Time.time - firedAt; vilma.Mech.Wish = Vector3.zero; vilma.Mech.AimPoint = me.Center; vilma.Mech.Facing = me.transform.position - vilma.transform.position; if (GameInput.Now.Saber || Player.Blade && GameInput.Now.PrimaryDown || GameInput.Now.Missile) firedAt = Time.time;
                 if (!asked && !Radio.Busy) { asked = true; Radio.Say("halt", 4, 30); } hud.GoalSub(held < 1.5f && Time.time - firedAt < 1.5f && asked ? "쏘지 않는다" : "아무것도 하지 않는다"); yield return null;
             }
         }

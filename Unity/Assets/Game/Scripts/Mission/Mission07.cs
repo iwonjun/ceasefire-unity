@@ -100,9 +100,9 @@ namespace Ceasefire
         }
         IEnumerator Crane()
         {
-            now = Stage.Sign; Say("sign"); string use = GameInput.Key("saber"); hud.Goal("표지판을 치운다"); while (true)
+            now = Stage.Sign; Say("sign"); string use = GameInput.Key("use"); hud.Goal("표지판을 치운다"); while (true)
             {
-                Follow(Before); hud.GoalSub("큰길을 막고 있다"); hud.Point(SignSpot, "표지판 앞"); if (CanUse) { hud.Hint($"{use} — 크레인 갈고리를 건다", 0.3f); if (GameInput.Now.Saber) break; } yield return null;
+                Follow(Before); hud.GoalSub("큰길을 막고 있다"); hud.Point(SignSpot, "표지판 앞"); if (CanUse) { hud.Hint($"{use} — 크레인 갈고리를 건다", 0.3f); if (GameInput.Interact) break; } yield return null;
             }
             crane = true; hud.Point(null, ""); hud.Hint(""); Cab.Steer = false; me.Facing = SignAhead(); Cab.Grip(SignHook); Sound.Ui("cable", 0.8f); while (!Cab.Gripping) { me.Facing = SignAhead(); yield return null; } Sound.Ui("plug", 0.9f); foreach (var c in Sign.GetComponentsInChildren<Collider>()) c.enabled = false;
             float sway = 0, swaySpeed = 0; bool moved = false; hud.Goal("담 밑에 내려놓는다"); hud.Point(SignTo, "담 밑"); string move = GameInput.UsingPad ? "왼쪽 스틱 위 올리기 · 오른쪽 담 쪽으로 · 아래 내리기" : "W 올리기 · D 담 쪽으로 · S 내리기";
@@ -158,10 +158,10 @@ namespace Ceasefire
         /// <summary>목표는 스위치 하나다. 기다리는 동안 숨소리만 빨라진다</summary>
         IEnumerator Switch()
         {
-            now = Stage.Switch; float since = Time.time; breath = Time.time + 2; hud.Goal("스위치를 올린다"); hud.Point(Lever.position, "스위치"); mother.Look = () => Alarm.position; string use = GameInput.Key("saber");
+            now = Stage.Switch; float since = Time.time; breath = Time.time + 2; hud.Goal("스위치를 올린다"); hud.Point(Lever.position, "스위치"); mother.Look = () => Alarm.position; string use = GameInput.Key("use");
             while (true)
             {
-                if (Time.time > breath) { float k = Mathf.Clamp01((Time.time - since) / 50); breath = Time.time + Mathf.Lerp(3.4f, 1.15f, k); Sound.Ui("breath", 0.35f + 0.4f * k); } if (CanUse) { hud.Hint($"{use} — 스위치를 올린다", 0.3f); if (GameInput.Now.Saber) break; } yield return null;
+                if (Time.time > breath) { float k = Mathf.Clamp01((Time.time - since) / 50); breath = Time.time + Mathf.Lerp(3.4f, 1.15f, k); Sound.Ui("breath", 0.35f + 0.4f * k); } if (CanUse) { hud.Hint($"{use} — 스위치를 올린다", 0.3f); if (GameInput.Interact) break; } yield return null;
             }
         }
         IEnumerator Night()

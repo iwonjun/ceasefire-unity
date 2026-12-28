@@ -45,18 +45,18 @@ namespace Ceasefire
     [DefaultExecutionOrder(1000)]
     public sealed class RimLight : MonoBehaviour
     {
-        static Material moon; Mech mech; readonly List<(MeshRenderer r, Mesh mesh)> all = new List<(MeshRenderer, Mesh)>(); readonly List<(Transform on, Vector3 at, Color color)> lamps = new List<(Transform, Vector3, Color)>();
+        static Material moon, edge; Mech mech; readonly List<(MeshRenderer r, Mesh mesh)> steel = new List<(MeshRenderer, Mesh)>(); readonly List<(MeshRenderer r, Mesh mesh)> all = new List<(MeshRenderer, Mesh)>(); readonly List<(Transform on, Vector3 at, Color color)> lamps = new List<(Transform, Vector3, Color)>();
         public static void Give(Mech m) { if (Application.isPlaying && Bright.Rim > 0 && !m.Fixed && !m.GetComponent<RimLight>()) m.gameObject.AddComponent<RimLight>().mech = m; }
         /// <summary>장면의 달빛이나 하늘빛에서 색과 방향을 가져온다</summary>
         static Material Moon()
         {
             if (!moon) moon = new Material(Resources.Load<Shader>("Fx/Rim")) { name = "Rim" }; var sun = RenderSettings.sun; var c = sun ? sun.color : RenderSettings.ambientSkyColor; c /= Mathf.Max(0.01f, c.maxColorComponent);
-            moon.SetColor("_BaseColor", Color.Lerp(c, new Color(0.8f, 0.84f, 0.88f), 0.6f) * (Bright.Rim * Balance.Of("Lamp.Moon"))); moon.SetVector("_From", ((sun ? -sun.transform.forward : Vector3.up) + Vector3.up * 0.8f).normalized); return moon;
+            moon.SetColor("_BaseColor", Color.Lerp(c, new Color(0.8f, 0.84f, 0.88f), 0.6f) * (Bright.Rim * Balance.Of("Lamp.Moon"))); moon.SetVector("_From", ((sun ? -sun.transform.forward : Vector3.up) + Vector3.up * 0.8f).normalized); if (!edge) edge = new Material(moon) { name = "RimBlade" }; edge.CopyPropertiesFromMaterial(moon); edge.SetColor("_BaseColor", moon.GetColor("_BaseColor") * 0.45f); return moon; // 쇠 칼의 등에는 절반쯤만 얹는다
         }
         static Color Tint(string n) => n.Contains("Cyan") ? new Color(0.5f, 0.9f, 1) : n.Contains("Red") ? new Color(1, 0.3f, 0.2f) : n.Contains("Yellow") ? new Color(1, 0.8f, 0.42f) : new Color(1, 0.58f, 0.24f);
         void Start()
         {
-            Moon(); foreach (var r in GetComponentsInChildren<MeshRenderer>(true)) { var f = r.GetComponent<MeshFilter>(); bool skip = !f || !f.sharedMesh; for (var t = r.transform; t && t != transform && !skip; t = t.parent) skip = t.name.StartsWith("Saber") || t.name == "Blade"; if (!skip) all.Add((r, f.sharedMesh)); }
+            Moon(); foreach (var r in GetComponentsInChildren<MeshRenderer>(true)) { var f = r.GetComponent<MeshFilter>(); bool skip = !f || !f.sharedMesh, sword = false; for (var t = r.transform; t && t != transform && !skip; t = t.parent) { skip = t.name.StartsWith("Saber"); sword |= t.name == "Blade"; } if (!skip) (sword ? steel : all).Add((r, f.sharedMesh)); }
             var head = mech.Rig["Head"]; if (!head) return; foreach (var r in head.GetComponentsInChildren<MeshRenderer>(true))
             {
                 var f = r.GetComponent<MeshFilter>(); if (!f || !f.sharedMesh || r.name.Contains("LOD") && !r.name.Contains("LOD0")) continue; var mats = r.sharedMaterials;
@@ -67,10 +67,11 @@ namespace Ceasefire
         void LateUpdate()
         {
             if (mech.Stopped) { enabled = false; return; } var p = new RenderParams(moon) { layer = gameObject.layer, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false };
-            foreach (var (r, mesh) in all) { if (!r || !r.isVisible || !r.enabled || r.forceRenderingOff) continue; var at = r.localToWorldMatrix; for (int i = 0; i < mesh.subMeshCount; i++) Graphics.RenderMesh(p, mesh, i, at); }
+            foreach (var (r, mesh) in all) { if (!r || !r.isVisible || !r.enabled || r.forceRenderingOff || CameraRig.Cleared(r)) continue; var at = r.localToWorldMatrix; for (int i = 0; i < mesh.subMeshCount; i++) Graphics.RenderMesh(p, mesh, i, at); }
+            if (steel.Count > 0) { p.material = edge; foreach (var (r, mesh) in steel) { if (!r || !r.isVisible || !r.enabled || r.forceRenderingOff || CameraRig.Cleared(r)) continue; for (int i = 0; i < mesh.subMeshCount; i++) Graphics.RenderMesh(p, mesh, i, r.localToWorldMatrix); } }
             var cam = Camera.main; if (!cam) return; foreach (var (on, at, color) in lamps)
             {
-                if (!on || !on.gameObject.activeInHierarchy) continue; var w = on.TransformPoint(at); var to = cam.transform.position - w; float face = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-0.1f, 0.7f, Vector3.Dot(transform.forward, to.normalized)));
+                if (!on || !on.gameObject.activeInHierarchy || on.TryGetComponent<MeshRenderer>(out var eye) && CameraRig.Cleared(eye)) continue; var w = on.TransformPoint(at); var to = cam.transform.position - w; float face = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-0.1f, 0.7f, Vector3.Dot(transform.forward, to.normalized)));
                 if (face <= 0) continue; float size = Balance.Of("Lamp.EyeSize") + to.magnitude * 0.007f; Glare.Draw(cam, w, color * (face * Balance.Of("Lamp.Eye")), size); Glare.Draw(cam, w, color * (face * Balance.Of("Lamp.Haze")), size * 4); // 또렷한 심과 옅은 번짐
             }
         }

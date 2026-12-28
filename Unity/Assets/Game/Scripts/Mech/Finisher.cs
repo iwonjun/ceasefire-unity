@@ -12,7 +12,8 @@ namespace Ceasefire
     /// </summary>
     public sealed class Finisher : MonoBehaviour
     {
-        public static bool On => I && I.busy; static Finisher I; /// <summary>지금 칼을 대면 처형으로 이어질 가까운 적</summary>
+        public static bool On => I && I.busy; /// <summary>지금 처형되는 적</summary>
+        public static bool Is(Mech m) => On && I.victim == m; static Finisher I; /// <summary>지금 칼을 대면 처형으로 이어질 가까운 적</summary>
         public static Mech Target => I && !I.busy ? I.near : null; public static event Action<Mech, string> Done; public static int Count; /// <summary>시험할 때 동작을 고른다</summary>
         public static string Force; bool busy, longOne; Mech near, victim; PlayerPilot pilot; string last = ""; readonly List<string> bag = new List<string>();
 

@@ -77,6 +77,14 @@ namespace Ceasefire
         }
         public void Goal(string text, string sub = "") { goal.text = text; goalSub.text = sub; }
         public void GoalSub(string sub) => goalSub.text = sub;
+        /// <summary>버티며 밀어내는 정도. 왼쪽 끝은 놓치는 자리, 흰 금은 처음 받친 자리, 오른쪽 끝은 다 밀어낸 자리다. null이면 지운다</summary>
+        public void Shove(float? at, float fail = 0, bool on = false)
+        {
+            if (shoveBox) shoveBox.gameObject.SetActive(at.HasValue); if (!at.HasValue) return; const float Wide = 520; var C = new Vector2(0.5f, 0.5f);
+            if (!shoveBox) { shoveBox = Ui.Box(canvas.transform, "Shove", C, new Vector2(0, -172), new Vector2(Wide + 40, 66)); Ui.Image(shoveBox, new Color(0.02f, 0.035f, 0.05f, 0.78f)); shoveBar = Ui.Bar(shoveBox, C, new Vector2(0, -15), new Vector2(Wide, 14), Ui.Teal); Ui.Panel(shoveBox, "Zero", C, new Vector2(Wide * (Mathf.InverseLerp(fail, 1, 0) - 0.5f), -15), new Vector2(3, 24), Ui.Text); shoveText = Ui.Label(shoveBox, "", 21, Ui.Text, C, new Vector2(0, 13), new Vector2(Wide, 28), TextAnchor.MiddleCenter, true); }
+            float v = at.Value; shoveBar.fillAmount = Mathf.InverseLerp(fail, 1, v); shoveBar.color = v < 0 ? Ui.Red : on ? Ui.Teal : Ui.Amber; shoveText.text = v < 0 ? $"밀린다 — {GameInput.Key("forward")} 계속 누르기" : on ? $"밀어낸다 {Mathf.RoundToInt(v * 100)}%" : $"{GameInput.Key("forward")} 계속 누르기 {Mathf.RoundToInt(v * 100)}%";
+        }
+        RectTransform shoveBox; Image shoveBar; Text shoveText;
         public void Focus() => Hint("세아 — 그 기체의 다리부터 노린다", 2);
         // ---- 해냈다는 표시. 끝낸 자리에 체크가 잠깐 뜬다
         RectTransform tick; CanvasGroup tickGroup; Text tickText; Vector3 tickAt; float tickSince = -9;

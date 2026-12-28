@@ -10,12 +10,14 @@ namespace Ceasefire
     public abstract class Mission : MonoBehaviour
     {
         public static Mission I { get; private set; }
-        public PlayerPilot Player { get; private set; } public Radio Radio { get; private set; } public bool Won { get; protected set; } public bool Lost { get; private set; } public bool Over => Won || Lost;
+        public PlayerPilot Player { get; private set; } public Radio Radio { get; private set; } public bool Won { get; protected set; } public bool Lost { get; private set; } /// <summary>진 까닭. 자동 시험의 기록에 남긴다</summary>
+        public string Why { get; private set; } = ""; public bool Over => Won || Lost;
         /// <summary>장면이 조종을 잠시 가져갔다</summary>
         public bool Talking { get; protected set; }
         public abstract string StageName { get; } protected abstract bool Fighting { get; } protected abstract string MechTip { get; }
         /// <summary>지금 가야 할 곳과, 적이 있어도 먼저 가야 하는지. 자동 시험이 쓴다</summary>
-        public virtual Vector3? Errand => null; public virtual bool Urgent => false; public virtual bool CanUse => false;
+        public virtual Vector3? Errand => null; /// <summary>자동 시험이 다 왔다고 보고 멈추는 거리(m). 경유지를 넘기는 거리도 이것을 쓴다. 두 값이 다르면 그 사이에서 멈춰 선다</summary>
+        public const float Arrive = 4; public virtual bool Urgent => false; public virtual bool CanUse => false;
         /// <summary>적 목록에 없는 상대를 쏠 때 겨눌 곳. 쏘면 안 되는 때는 null</summary>
         public virtual Vector3? Mark => null; /// <summary>적이 있든 없든 여기에 서 있는다. 자동 시험이 쓴다</summary>
         public virtual Vector3? Stand => null;
@@ -59,7 +61,7 @@ namespace Ceasefire
         protected IEnumerator Lose(string radio, string why, string tip) => Fail(radio, why, tip);
         protected virtual IEnumerator Fail(string radio, string why, string tip)
         {
-            if (Over) yield break; Lost = true; Game.Tries++; Radio.Clear(); Radio.Say(radio, 9); Sound.Music(null, 0); Player.Control = false; Time.timeScale = 0.4f; yield return new WaitForSecondsRealtime(1.4f); Time.timeScale = 1; yield return new WaitForSeconds(2.2f); hud.Hidden = true; Menus.Failed(why, tip);
+            if (Over) yield break; Lost = true; Why = why; Game.Tries++; Radio.Clear(); Radio.Say(radio, 9); Sound.Music(null, 0); Player.Control = false; Time.timeScale = 0.4f; yield return new WaitForSecondsRealtime(1.4f); Time.timeScale = 1; yield return new WaitForSeconds(2.2f); hud.Hidden = true; Menus.Failed(why, tip);
         }
 
         /// <summary>짧은 컷이나 직접 버티는 장면이 진행 중이다. 자동 시험이 촘촘히 찍는다</summary>
@@ -104,7 +106,7 @@ namespace Ceasefire
         /// <summary>소리도 말도 없이 끝난다</summary>
         protected IEnumerator Dark(string why, string tip)
         {
-            if (Over) yield break; Lost = true; Game.Tries++; Radio.Clear(); Player.Control = false; hud.Hidden = true; Sound.Music(null, 0); AudioListener.pause = true; yield return Game.Shade(1, 0.05f); yield return new WaitForSecondsRealtime(2.6f); AudioListener.pause = false; Menus.Failed(why, tip); yield return Game.Shade(0, 1.2f);
+            if (Over) yield break; Lost = true; Why = why; Game.Tries++; Radio.Clear(); Player.Control = false; hud.Hidden = true; Sound.Music(null, 0); AudioListener.pause = true; yield return Game.Shade(1, 0.05f); yield return new WaitForSecondsRealtime(2.6f); AudioListener.pause = false; Menus.Failed(why, tip); yield return Game.Shade(0, 1.2f);
         }
 
         // ------------------------------------------------------------ 상황에 맞는 무전. 그 미션 대본에 없는 말은 Radio가 넘긴다
@@ -162,11 +164,11 @@ namespace Ceasefire
                 if (percent >= 50 && percent < 70) Radio.Say("hot", 2, 2.5f, false, Fill("heat", percent.ToString())); if (percent >= 80) Radio.Say("vent", 2, 5);
             };
             heat.OnOverheat += () => { overheats++; if (!Fighting) return; Radio.Say("vent", 2, 5); hud.Hint($"과열 — {GameInput.Key("vent")} 방열판을 열거나 {GameInput.Key("coolant")} 냉각 탱크를 쓴다", 4); };
-            Player.OnThrow += () => hud.Hint($"탄을 다 썼다 — 빈 총을 버리고 칼을 든다. {GameInput.Key("fire")} · {GameInput.Key("saber")} 베기", 6);
-            Player.OnChange += blade => { if (!blade || toldSwap || !Fighting || Player.Thrown) return; toldSwap = true; hud.Hint($"칼을 들었다 — {GameInput.Key("rush")} 두 손 찌르기 · {GameInput.Key("fire")} 다시 총을 든다", 5); };
+            Player.OnThrow += () => hud.Hint($"탄을 다 썼다 — 빈 총을 버리고 칼을 든다. {GameInput.Key("saber")} 베기", 6);
+            Player.OnChange += blade => { if (!blade || toldSwap || !Fighting || Player.Thrown) return; toldSwap = true; hud.Hint($"칼을 들었다 — {GameInput.Key("saber")} 베기 · 부스트 중 찌르기 · {GameInput.Key("swap")} 총으로 전환", 5); };
             Player.OnReload += () => reloads++; Player.OnEmpty += () => { if (Fighting) Radio.Say("empty", 1, 3); };
             heat.OnVentEnd += () => { if (Fighting && heat.Value < 5) Radio.Say("vented", 1, 6, false, Fill("last", lastHeat.ToString())); };
-            Player.OnRoll += perfect => { if (!perfect) return; if (Player.Evades == 1) hud.Hint($"잠깐 동안 공격이 세진다 — {GameInput.Key("saber")} 되받아친다", 4); };
+            Player.OnRoll += perfect => { if (!perfect) return; if (Player.Evades == 1) hud.Hint($"잠깐 동안 공격이 세진다 — 칼을 들고 {GameInput.Key("saber")} 되받아친다", 4); };
             Player.OnDash += () => { if (enemySeen) Radio.Say("fast", 1, 2); };
             Player.OnFocus += m => { if (!ally) return; if (m && ally.Order(m)) { Radio.Say("focus", 1, 2); Sound.Ui("radio", 0.6f); hud.Focus(); } else if (m && ally.FocusReady < 1 && !ally.FocusOn) { if (!Radio.Busy) Radio.Say("focusWait", 0, 1); Sound.Ui("ui_move"); } };
             me.OnHurt += (d, z, a) => { hud.HurtFrom(d.From ? d.From.transform.position : d.Point); if (Radio.Said("hot")) Radio.Say("graze", 1, 3); if (me.HP < me.MaxHP * 0.32f && !Lost) Radio.Say("lowHP", 2, 3); };

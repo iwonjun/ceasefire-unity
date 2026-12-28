@@ -23,7 +23,7 @@ namespace Ceasefire
 
         static readonly Dictionary<string, float> Freq = new Dictionary<string, float>
         {
-            ["Vent"] = 2.4f, ["ArmKick"] = 2.6f, ["ElbowKick"] = 2.4f, ["BodyP"] = 1.7f, ["BodyR"] = 1.8f, ["BodyZ"] = 1.9f, ["Land"] = 1.65f,
+            ["Vent"] = 2.4f, ["ArmKick"] = 2.6f, ["ElbowKick"] = 2.4f, ["BodyP"] = 1.7f, ["BodyR"] = 1.8f, ["BodyZ"] = 1.9f, ["Land"] = 1.95f, ["Press"] = 2.5f, ["Over"] = 1.5f, ["Tip"] = 1.6f, ["Sink"] = 1.7f, ["Draw"] = 2.1f,
             ["PodL"] = 2.4f, ["PodR"] = 2.4f, ["LeanP"] = 1.15f, ["LeanR"] = 1.15f, ["Sway"] = 1.5f, ["Nod"] = 0.75f, ["NodYaw"] = 0.6f,
         };
         static readonly Dictionary<string, Kick> Kicks = new Dictionary<string, Kick>
@@ -48,7 +48,7 @@ namespace Ceasefire
         [NonSerialized] public Vector3 Velocity;       // m/s, 월드
         [NonSerialized] public Vector3 Pull;           // m/s², 월드. 붙고 멈추는 힘
         [NonSerialized] public float LegYaw, AimPitch, AimYaw; // 도. 몸통 기준 다리 방향(오른쪽 +), 위쪽이 +인 조준 각, 덜 돈 몸통을 팔이 메우는 각
-        [NonSerialized] public bool Airborne, Boosting, Aiming, Venting, Overheated, Kneeling, Stopped, Skidding, Shuffle;
+        [NonSerialized] public bool NoIdle; /* 시험에서 숨 쉬는 흔들림을 끈다 */ [NonSerialized] public bool Airborne, Boosting, Aiming, Venting, Overheated, Kneeling, Stopped, Skidding, Shuffle;
         /// <summary>한 걸음 안에서 몸이 나아가는 빠르기의 오르내림(-1~1). 발을 디딜 때 느려지고 밀 때 빨라진다</summary>
         public float Surge { get; private set; }
         public Action OnStep; public Action<float> OnLand;
@@ -126,7 +126,7 @@ namespace Ceasefire
         float Follow(string name, float target, float dt)
         {
             springs.TryGetValue(name, out var s);
-            float w = Tau * Freq[name]; if (!rig.IsB2 && (name == "BodyP" || name == "Land")) w *= 0.84f; // B1은 무거워서 천천히 일어선다
+            float w = Tau * Freq[name]; if (!rig.IsB2 && (name == "BodyP" || name == "Land" || name == "Press")) w *= 0.84f; // B1은 무거워서 천천히 일어선다
             int n = Mathf.Max(1, Mathf.CeilToInt(dt * 120)); float h = dt / n;
             for (int i = 0; i < n; i++) { s.V += (w * w * (target - s.X) - 2 * w * s.V) * h; s.X += s.V * h; }
             springs[name] = s; return s.X;
@@ -139,7 +139,7 @@ namespace Ceasefire
         }
         static float Wrap(float a) => Mathf.Repeat(a + Mathf.PI, Tau) - Mathf.PI;
         // ---------------------------------------------------------------- 큰 동작(MechMoves). 걷기 자세 위에 겹친다
-        Move move, wasMove; float moveTime, wasTime, moveBlend, wasBlend, moveSpeed = 1, moveGain = 1, wasGain = 1, thigh, shin; Vector3 rollWay = Vector3.forward;
+        Move move, wasMove; float moveTime, wasTime, moveBlend, wasBlend, moveSpeed = 1, moveGain = 1, wasGain = 1, thigh, shin, bow1, bow2; Vector3 rollWay = Vector3.forward;
         public string Playing => move?.Name; /// <summary>공격이나 구르기처럼 끊기면 안 되는 동작 중</summary>
         public bool Busy => move != null && !move.Name.StartsWith("Hit") && MoveLeft > 0.15f; public float MoveTime => moveTime; /// <summary>동작이 끝나기까지 남은 시간(초)</summary>
         public float MoveLeft => move == null ? 0 : (move.Length - moveTime) / moveSpeed;
@@ -147,7 +147,7 @@ namespace Ceasefire
         /// <param name="from">동작의 이 때부터 시작한다</param>
         public void Play(string name, float speed = 1, Vector3? way = null, float gain = 1, float from = 0)
         {
-            if (name == "Roll" && way is Vector3 go && Side(go) < 0) name = "RollR"; var m = Move.Of(name); if (m == null) return; if (move != null && moveBlend > 0.01f) { wasMove = move; wasTime = moveTime; wasBlend = moveBlend; } wasGain = moveGain; move = m; moveTime = from; moveBlend = 0; moveGain = gain; moveSpeed = speed * m.Speed; if (way is Vector3 w && w.sqrMagnitude > 0.01f) rollWay = w.normalized; swingAt = -10; if (m.BladeOn >= 0 && trail) trail.Clear();
+            if (name == "Roll" && way is Vector3 go && Side(go) < 0) name = "RollR"; var m = Move.Of(name); if (m == null) return; if (move != null && moveBlend > 0.01f) { wasMove = move; wasTime = moveTime; wasBlend = moveBlend; } wasGain = moveGain; move = m; moveTime = from; moveBlend = 0; moveGain = gain; moveSpeed = speed * m.Speed; waitLeft = 0; if (way is Vector3 w && w.sqrMagnitude > 0.01f) rollWay = w.normalized; swingAt = -10; if (m.BladeOn >= 0 && trail) trail.Clear();
         }
         /// <summary>구를 때 앞서는 어깨. 왼쪽이면 1, 오른쪽이면 -1. 곧장 앞뒤로 구르면 총을 든 오른쪽을 아낀다</summary>
         static float Side(Vector3 way) { float turn = Vector3.SignedAngle(way, Vector3.forward, Vector3.up); return turn < -3 && turn > -177 ? -1 : 1; }
@@ -161,28 +161,46 @@ namespace Ceasefire
         }
         /// <summary>버티는 자세의 깊이를 밖에서 정한다. 무게에 눌리면 무릎이 더 굽는다</summary>
         public void Bear(float t) { if (move != null && move.Hold) moveTime = Mathf.MoveTowards(moveTime, t, 0.06f); }
+        float waitAt, waitLeft; /// <summary>동작이 그 때에 이르면 time초를 그 자세로 버틴다. 먼 상대에게 달려드는 동안 칼을 당겨 쥐고 있다가 닿을 때 내지른다</summary>
+        public void Wait(float at, float time) { waitAt = at; waitLeft = Mathf.Max(0, time); }
+        /// <summary>벤 결과가 몸에 남는다. 빗나가면 몇 도 더 돌며 뒷발로 버티고, 닿으면 팔꿈치가 접히며 자루가 몸 쪽으로 오고, 장갑에 막히면 튕겨 나오며 앞무릎이 가라앉는다. 멈칫하는 시간은 HitStop 하나가 맡고, 다음 공격까지의 시간은 바뀌지 않는다</summary>
+        /// <param name="side">칼이 간 쪽. 오른쪽 1, 왼쪽 -1, 찌르거나 내려찍으면 0</param>
+        public void Result(int side, bool hit, bool blocked)
+        {
+            if (!hit) { Impulse("Over", side * 6); Impulse("Tip", side == 0 ? 4 : 2.2f); Impulse("Draw", -0.05f); Impulse("Sink", 0.05f); return; } // 빗나감: 힘이 남아 더 돌고 앞으로 쏠린다
+            if (blocked) { Impulse("Over", side * -6); Impulse("Tip", -3); Impulse("Draw", 0.2f); Impulse("Sink", 0.12f); return; } // 막힘: 칼이 되밀려 온다
+            Impulse("Over", side * 2.5f); Impulse("Tip", -1); Impulse("Draw", 0.11f); Impulse("Sink", 0.04f);
+        }
+        float draw, sunk; void Lean_(float dt) // 다리는 디딘 채 윗몸만 더 돌거나 튕긴다
+        {
+            float over = Follow("Over", 0, dt), tip = Follow("Tip", 0, dt), sink = Follow("Sink", 0, dt), still = Stopped || Airborne ? 0 : 1 - Mathf.Clamp01(floating * 4); draw = Follow("Draw", 0, dt) * still; sunk = 0; if (Stopped || still <= 0) return;
+            if (move != null && !move.Both && Mathf.Abs(draw) > 0.002f) { var e = rig["ElbowL"]; if (e) e.localRotation *= Rx(draw * 2.2f); } if (Mathf.Abs(over) < 0.02f && Mathf.Abs(tip) < 0.02f && Mathf.Abs(sink) < 0.001f) return;
+            var by = Quaternion.AngleAxis(over, transform.up) * Quaternion.AngleAxis(tip * still, transform.right); var root = rig["Root"]; var legs = rig["Legs"]; var was = legs ? legs.rotation : Quaternion.identity; root.rotation = by * root.rotation; if (legs) legs.rotation = was; sunk = Mathf.Max(0, sink * still) * Mathf.Max(0.01f, root.lossyScale.x); root.position += Vector3.down * sunk; // 낮아진 만큼은 Plant가 무릎으로 받는다
+        }
         public void Cut(float fade = 0.18f) { if (move == null) return; moveTime = Mathf.Max(moveTime, move.Length - fade * moveSpeed); }
+        float floating; // 지금 자세가 두 발로 서 있지 않은 정도: 구르거나 뜨거나 누운 동작
         void Layer(float dt)
         {
-            if (move == null) { wasMove = null; return; } if (thigh == 0) { thigh = rig["KneeL"].localPosition.magnitude; shin = rig["AnkleL"].localPosition.magnitude; }
-            moveTime += dt * moveSpeed; wasTime += dt * moveSpeed; wasBlend = Mathf.MoveTowards(wasBlend, 0, dt / 0.1f); if (wasBlend <= 0) wasMove = null; if (move.Hold) moveTime = Mathf.Min(moveTime, move.Length - 0.21f * moveSpeed); float left = (move.Length - moveTime) / moveSpeed; moveBlend = Mathf.MoveTowards(moveBlend, 1, dt / 0.09f);
+            floating = 0; if (move == null) { waitLeft = 0; wasMove = null; return; } if (thigh == 0) { Vector3 a = rig["KneeL"].localPosition, b = rig["AnkleL"].localPosition; thigh = new Vector2(a.y, a.z).magnitude; shin = new Vector2(b.y, b.z).magnitude; bow1 = Mathf.Atan2(a.z, -a.y) * Mathf.Rad2Deg; bow2 = Mathf.Atan2(b.z, -b.y) * Mathf.Rad2Deg; } // 무릎과 발목은 고관절 바로 밑에 있지 않다. 그 어긋난 각을 빼면 깊이 디딘 앞발이 한 뼘쯤 뜬다
+            float step = dt; if (waitLeft > 0 && moveTime + step * moveSpeed >= waitAt) { float spare = Mathf.Max(0, step - waitLeft); waitLeft -= step; step = waitLeft > 0 ? 0 : spare; moveTime = Mathf.Max(moveTime, waitAt); }
+            moveTime += step * moveSpeed; wasTime += dt * moveSpeed; if (moveBlend >= 1) wasMove = null; /* 앞 동작은 새 동작이 다 덮을 때까지 제자리에 둔다. 둘을 함께 옅게 하면 그 사이에 걷는 자세가 비쳐 팔과 어깨가 한 번 움찔한다 */ if (move.Hold) moveTime = Mathf.Min(moveTime, move.Length - 0.21f * moveSpeed); float left = (move.Length - moveTime) / moveSpeed; moveBlend = Mathf.MoveTowards(moveBlend, 1, dt / 0.09f);
             if (left <= 0) { move = null; wasMove = null; return; }
             if (wasMove != null) Put(wasMove, wasTime, wasBlend * wasGain); Put(move, moveTime, moveBlend * moveGain * Mathf.SmoothStep(0, 1, left / 0.2f));
         }
-        static float Mix(float a, float b, float k) => a + (b - a) * k;
+        float kArm, kTip; static float Mix(float a, float b, float k) => a + (b - a) * k;
         static Quaternion ArmAt(Move.Arm a, float side) => Quaternion.Euler(0, a.Turn, 0) * Quaternion.Euler(0, 0, side * a.Side) * Quaternion.Euler(-a.Fore, 0, 0);
         void Put(Move m, float t, float w)
         {
-            if (w <= 0.001f) return; m.At(t, out var a, out var b, out float k); Take(m, a, b, k, w);
+            if (w <= 0.001f) return; m.At(t, out var a, out var b, out float k); bool end = m.BladeOn >= 0 && m.Length < 5 && b == m.Keys[m.Keys.Length - 1]; kArm = end ? Mathf.Pow(k, 1.25f) : k; kTip = end ? Mathf.Pow(k, 1.6f) : k; Take(m, a, b, k, w); float ka = kArm; if (end) k = Mathf.Pow(k, 0.8f); /* 베고 나서 돌아올 때는 골반이 먼저, 어깨와 팔이 그다음, 칼끝이 마지막에 멎는다 */ floating = Mathf.Max(floating, w * Mathf.Max(Mix(a.Free, b.Free, k), Mix(a.Tuck, b.Tuck, k), a.Up < -0.5f || b.Up < -0.5f ? 1 : 0));
             float free = Mix(a.Free, b.Free, k), hipL = Mix(a.HipL, b.HipL, k), kneeL = Mix(a.KneeL, b.KneeL, k), hipR = Mix(a.HipR, b.HipR, k), kneeR = Mix(a.KneeR, b.KneeR, k), pitch = Mix(a.Pitch, b.Pitch, k), roll = Mix(a.Roll, b.Roll, k), tuck = Mix(a.Tuck, b.Tuck, k), tumble = m.Spin(t);
-            var root = rig["Root"]; float high = rest[root].y, full = thigh + shin, stand = Mathf.Max(thigh * Mathf.Cos(hipL * Mathf.Deg2Rad) + shin * Mathf.Cos((hipL - kneeL) * Mathf.Deg2Rad), thigh * Mathf.Cos(hipR * Mathf.Deg2Rad) + shin * Mathf.Cos((hipR - kneeR) * Mathf.Deg2Rad));
+            var root = rig["Root"]; float high = rest[root].y, full = thigh * Mathf.Cos(bow1 * Mathf.Deg2Rad) + shin * Mathf.Cos(bow2 * Mathf.Deg2Rad), stand = Mathf.Max(thigh * Mathf.Cos((hipL + bow1) * Mathf.Deg2Rad) + shin * Mathf.Cos((hipL - kneeL + bow2) * Mathf.Deg2Rad), thigh * Mathf.Cos((hipR + bow1) * Mathf.Deg2Rad) + shin * Mathf.Cos((hipR - kneeR + bow2) * Mathf.Deg2Rad));
             // 짧은 쪽 다리도 바닥을 딛는다. 앞으로 높이 든 다리와 무릎 꿇은 다리는 그대로 둔다
             void Plant(ref float hip, ref float knee)
             {
-                float rh = hip * Mathf.Deg2Rad, rs = (hip - knee) * Mathf.Deg2Rad, fore = thigh * Mathf.Sin(rh) + shin * Mathf.Sin(rs), low = thigh * Mathf.Cos(rh) + shin * Mathf.Cos(rs); if (stand - low < 0.02f || stand < 0.3f) return;
-                float use = (1 - free) * (1 - tuck) * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(70, 95, hip))) * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.7f, 0.9f, thigh * Mathf.Cos(rh) / stand))); if (use < 0.01f) return;
-                float far = Mathf.Clamp(Mathf.Sqrt(fore * fore + stand * stand), 0.2f, full * 0.998f); if (fore * fore + stand * stand > far * far) fore = Mathf.Sign(fore) * Mathf.Sqrt(Mathf.Max(0, far * far - stand * stand));
-                float bend = 180 - Mathf.Acos(Mathf.Clamp((thigh * thigh + shin * shin - far * far) / (2 * thigh * shin), -1, 1)) * Mathf.Rad2Deg, up = Mathf.Atan2(fore, stand) * Mathf.Rad2Deg + Mathf.Acos(Mathf.Clamp((thigh * thigh + far * far - shin * shin) / (2 * thigh * far), -1, 1)) * Mathf.Rad2Deg; hip = Mix(hip, up, use); knee = Mix(knee, bend, use);
+                float rh = (hip + bow1) * Mathf.Deg2Rad, rs = (hip - knee + bow2) * Mathf.Deg2Rad, fore = thigh * Mathf.Sin(rh) + shin * Mathf.Sin(rs), low = thigh * Mathf.Cos(rh) + shin * Mathf.Cos(rs); if (stand - low < 0.02f || stand < 0.3f) return;
+                float use = (1 - free) * (1 - tuck) * (1 - Mathf.SmoothStep(0, 1, m.BladeOn >= 0 ? Mathf.InverseLerp(92, 97, hip) : Mathf.InverseLerp(70, 95, hip)) /* 칼을 깊이 디디며 내지를 때 앞발은 땅에 있다 */) * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.7f, 0.9f, thigh * Mathf.Cos(rh) / stand))); if (use < 0.01f) return;
+                float far = Mathf.Clamp(Mathf.Sqrt(fore * fore + stand * stand), 0.2f, (thigh + shin) * 0.998f); if (fore * fore + stand * stand > far * far) fore = Mathf.Sign(fore) * Mathf.Sqrt(Mathf.Max(0, far * far - stand * stand));
+                float bend = 180 - Mathf.Acos(Mathf.Clamp((thigh * thigh + shin * shin - far * far) / (2 * thigh * shin), -1, 1)) * Mathf.Rad2Deg, up = Mathf.Atan2(fore, stand) * Mathf.Rad2Deg + Mathf.Acos(Mathf.Clamp((thigh * thigh + far * far - shin * shin) / (2 * thigh * far), -1, 1)) * Mathf.Rad2Deg; hip = Mix(hip, up - bow1, use); knee = Mix(knee, bend - bow1 + bow2, use);
             }
             Plant(ref hipL, ref kneeL); Plant(ref hipR, ref kneeR);
             float UpOf(Move.Key q) => q.Up < -90 ? 0.75f - high : q.Up; // -99는 바닥에 누운 높이
@@ -200,8 +218,8 @@ namespace Ceasefire
             float stick = Mathf.Max(tuck, free); To("Legs", Quaternion.Slerp(Quaternion.Inverse(Quaternion.Euler(pitch, 0, -roll)), Quaternion.identity, stick));
             To("HipL", Quaternion.Euler(-hipL, 0, 0)); To("KneeL", Quaternion.Euler(kneeL, 0, 0)); To("AnkleL", Quaternion.Euler((hipL - kneeL) * (1 - 0.7f * stick), 0, 0)); To("HipR", Quaternion.Euler(-hipR, 0, 0)); To("KneeR", Quaternion.Euler(kneeR, 0, 0)); To("AnkleR", Quaternion.Euler((hipR - kneeR) * (1 - 0.7f * stick), 0, 0));
             To("SkirtFL", Quaternion.Euler(-Mathf.Max(0, hipL * 0.8f), 0, 0)); To("SkirtFR", Quaternion.Euler(-Mathf.Max(0, hipR * 0.8f), 0, 0)); To("SkirtBL", Quaternion.Euler(-Mathf.Min(0, hipL * 0.6f), 0, 0)); To("SkirtBR", Quaternion.Euler(-Mathf.Min(0, hipR * 0.6f), 0, 0));
-            To("ArmL", Quaternion.Slerp(ArmAt(a.L, -1), ArmAt(b.L, -1), k)); To("ElbowL", Quaternion.Euler(-Mix(a.L.Elbow, b.L.Elbow, k), 0, 0)); To("WristL", Quaternion.Euler(-Mix(a.L.Wrist, b.L.Wrist, k), 0, 0));
-            if (!m.KeepGun) { To("ArmR", Quaternion.Slerp(ArmAt(a.R, 1), ArmAt(b.R, 1), k)); To("ElbowR", Quaternion.Euler(-Mix(a.R.Elbow, b.R.Elbow, k), 0, 0)); }
+            To("ArmL", Quaternion.Slerp(ArmAt(a.L, -1), ArmAt(b.L, -1), ka)); To("ElbowL", Quaternion.Euler(-Mix(a.L.Elbow, b.L.Elbow, ka), 0, 0)); To("WristL", Quaternion.Euler(-Mix(a.L.Wrist, b.L.Wrist, kTip), 0, 0));
+            if (!m.KeepGun) { To("ArmR", Quaternion.Slerp(ArmAt(a.R, 1), ArmAt(b.R, 1), ka)); To("ElbowR", Quaternion.Euler(-Mix(a.R.Elbow, b.R.Elbow, ka), 0, 0)); }
             To("Head", Quaternion.Euler(Mix(a.Head, b.Head, k) - pitch * 0.4f * (1 - stick), 0, 0));
             if (tuck > 0.001f) root.localPosition += Vector3.down * (Lowest() * w * Mathf.SmoothStep(0, 1, tuck / 0.5f)); // 무릎, 골반, 어깨, 등이 차례로 실제로 바닥에 닿게 한다
         }
@@ -222,10 +240,10 @@ namespace Ceasefire
             if (Airborne) fall = Mathf.Min(fall, Velocity.y / Unit);
             else if (wasAir)
             {
-                if (fall < -14) { float k = Mathf.Clamp((-fall - 6) / 60, 0.12f, 0.9f); Impulse("Land", k * (rig.IsB2 ? 1.9f : 2.3f)); nodAt = now + 0.07f; nodBy = k; OnLand?.Invoke(k); } // 발이 닿고, 무릎이 눌리고, 그 뒤에 상체가 숙는다
+                if (fall < -14) { float k = Mathf.Clamp((-fall - 6) / 60, 0.12f, 0.9f); Impulse("Land", k * (rig.IsB2 ? 1.9f : 2.3f)); nodAt = now + (rig.IsB2 ? 0.05f : 0.07f); nodBy = k; OnLand?.Invoke(k); } // 발이 닿고, 무릎이 눌리고, 그 뒤에 상체가 숙는다. B1은 더 깊고 느리다
                 fall = 0;
             }
-            wasAir = Airborne; if (nodAt > 0 && now >= nodAt) { nodAt = 0; Impulse("BodyP", (rig.IsB2 ? -0.12f : -0.22f) * nodBy); }
+            wasAir = Airborne; if (nodAt > 0 && now >= nodAt) { nodAt = 0; Impulse("Press", (rig.IsB2 ? -0.15f : -0.28f) * nodBy); }
             air += ((Airborne ? 1 : 0) - air) * Mathf.Min(1, dt * 6);
             bool gliding = Boosting && !Airborne && speed > 8;
             glide += ((gliding ? 1 : 0) - glide) * Mathf.Min(1, dt * (gliding ? 5 : 3.2f));
@@ -245,7 +263,7 @@ namespace Ceasefire
             var tug = Quaternion.Inverse(transform.rotation) * new Vector3(Pull.x, 0, Pull.z) / 30; // 붙을 때는 앞으로, 멈출 때는 뒤로 쏠린다
             float leanP = Follow("LeanP", (-Mathf.Clamp(-relZ / boost, -1.5f, 1.5f) * 0.11f * (1 + 1.1f * g) - Mathf.Clamp(tug.z, -1.2f, 1.2f) * (tug.z > 0 ? 0.15f : 0.24f)) * airK, dt);
             float leanR = Follow("LeanR", (-Mathf.Clamp(relX / boost, -1.5f, 1.5f) * 0.09f * (1 + 1.2f * g) - Mathf.Clamp(tug.x, -1.2f, 1.2f) * 0.17f) * airK, dt);
-            float armKick = Follow("ArmKick", 0, dt), elbowKick = Follow("ElbowKick", 0, dt), bodyP = Follow("BodyP", 0, dt), bodyR = Follow("BodyR", 0, dt), bodyZ = Follow("BodyZ", 0, dt);
+            float armKick = Follow("ArmKick", 0, dt), elbowKick = Follow("ElbowKick", 0, dt), bodyP = Follow("BodyP", 0, dt) + Follow("Press", 0, dt), bodyR = Follow("BodyR", 0, dt), bodyZ = Follow("BodyZ", 0, dt);
             float sway = Follow("Sway", 0, dt), land = Mathf.Max(-0.2f, Follow("Land", 0, dt)), podL = Follow("PodL", 0, dt), podR = Follow("PodR", 0, dt);
 
             // 베기
@@ -263,7 +281,7 @@ namespace Ceasefire
 
             // 몸통
             float bob = -0.3f * amp * (1 - Mathf.Cos(2 * phase)) / 2 - 0.55f * skid, low = land - bob;
-            float breathe = amp < 0.15f && air < 0.5f && !Stopped ? 0.035f * Mathf.Sin(now * 1.1f) : 0;
+            float breathe = amp < 0.15f && air < 0.5f && !Stopped && !NoIdle ? 0.035f * Mathf.Sin(now * 1.1f) : 0;
             float bodyPitch = leanP + bodyP + swing.Pitch - (rig.IsB2 ? 5 * Mathf.Deg2Rad : 0) - 0.34f * down;
             float roll = leanR + bodyR + 0.055f * amp * Mathf.Sin(phase - 0.5f) + 0.07f * down, turn = swing.Twist + 0.07f * amp * Mathf.Sin(phase);
             bob += g * ((rig.IsB2 ? 0.34f : Lift) + 0.02f * Mathf.Sin(now * 9));
@@ -307,7 +325,7 @@ namespace Ceasefire
             float vent = Follow("Vent", Venting ? Balance.VentOpen : Overheated ? Balance.VentHalf : 0, dt) * Mathf.Deg2Rad;
             Set("VentL", Rx(0.12f * vent) * Rz(vent)); Set("VentR", Rx(0.12f * vent) * Rz(-vent));
             float nod = Follow("Nod", 0, dt), nodYaw = Follow("NodYaw", 0, dt); Set("Head", Quaternion.Inverse(spun) * Ry(-yaw * 0.7f * (1 - down) - turn * 0.6f + nodYaw) * Rx(-nod) * Rx(pitch * 0.35f * (1 - down) - bodyPitch * 0.5f - 0.3f * down));
-            Layer(dt); Hands(armKick, elbowKick);
+            Layer(dt); Lean_(dt); Plant(dt); handDt = dt; Hands(armKick, elbowKick);
         }
     }
 }

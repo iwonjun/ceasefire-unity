@@ -57,7 +57,7 @@ namespace Ceasefire
         };
         IEnumerator Switch()
         {
-            now = Stage.Switch; string use = GameInput.Key("saber"); hud.Goal("스위치를 올린다"); hud.Point(lamps[First], "첫 번째 등"); while (true) { if (CanUse) { hud.Hint($"{use} — 스위치를 올린다", 0.3f); if (GameInput.Now.Saber) break; } yield return null; }
+            now = Stage.Switch; string use = GameInput.Key("use"); hud.Goal("스위치를 올린다"); hud.Point(lamps[First], "첫 번째 등"); while (true) { if (CanUse) { hud.Hint($"{use} — 스위치를 올린다", 0.3f); if (GameInput.Interact) break; } yield return null; }
             held = true; hud.Goal(""); hud.Point(null, ""); hud.Hint(""); Sound.Ui("cable", 0.4f); Light(First, 0.9f); /* 누른 그때 켜진다. 손잡이는 그 뒤에 마저 돌아간다 */ var from = Knob.localRotation; for (float t = 0; t < 1; t += Time.deltaTime / 0.3f) { Knob.localRotation = Quaternion.Slerp(from, Quaternion.identity, Mathf.Sqrt(t)); yield return null; } Knob.localRotation = Quaternion.identity;
         }
         /// <summary>10월에는 여기서 세 발이 났다. 이번에는 아무 일도 일어나지 않는다</summary>
@@ -68,16 +68,16 @@ namespace Ceasefire
         }
         IEnumerator Alley()
         {
-            now = Stage.Alley; string use = GameInput.Key("saber"); hud.Goal("골목의 등을 켠다", ""); float told = Time.time;
+            now = Stage.Alley; string use = GameInput.Key("use"); hud.Goal("골목의 등을 켠다", ""); float told = Time.time;
             while (Lit < lamps.Length)
             {
-                int next = Next(); hud.GoalSub($"켠 등 {Lit}/{lamps.Length} · 순서는 마음대로다"); hud.Point(lamps[next], "꺼진 등"); int at = Near(); if (at >= 0) { hud.Hint($"{use} — 등을 켠다", 0.3f); if (GameInput.Now.Saber) yield return One(at); } yield return null;
+                int next = Next(); hud.GoalSub($"켠 등 {Lit}/{lamps.Length} · 순서는 마음대로다"); hud.Point(lamps[next], "꺼진 등"); int at = Near(); if (at >= 0) { hud.Hint($"{use} — 등을 켠다", 0.3f); if (GameInput.Interact) yield return One(at); } yield return null;
             }
         }
         /// <summary>골목이 끝까지 밝다. 걸어 다니며 볼 수 있고, 3초 뒤부터 새로 눌러야 마지막 장면으로 넘어간다</summary>
         IEnumerator Stay()
         {
-            now = Stage.Stay; ready = false; hud.Goal("골목이 끝까지 밝다", ""); hud.Point(null, ""); hud.Hint(""); yield return new WaitForSeconds(3); while (GameInput.Now.SaberHeld) yield return null; ready = true; yield return null; string use = GameInput.Key("saber"); while (!GameInput.Now.Saber) { hud.Hint($"{use} — 계속", 0.3f); yield return null; } ready = false;
+            now = Stage.Stay; ready = false; hud.Goal("골목이 끝까지 밝다", ""); hud.Point(null, ""); hud.Hint(""); yield return new WaitForSeconds(3); while (GameInput.InteractHeld) yield return null; ready = true; yield return null; string use = GameInput.Key("use"); while (!GameInput.Interact) { hud.Hint($"{use} — 계속", 0.3f); yield return null; } ready = false;
         }
         // 켤 때마다 잠깐 멈춰 듣는다. 다섯 번째부터는 콧노래를 부른다
         IEnumerator One(int i)

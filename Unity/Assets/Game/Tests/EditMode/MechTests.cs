@@ -82,8 +82,30 @@ namespace Ceasefire.Tests
         }
         [Test] public void 바꿔_드는_사이에_팔이_튀지_않는다([Values(true, false)] bool draw)
         {
-            var p = Put("RX02"); var rig = p.GetComponent<MechRig>(); p.Aiming = true; p.Sword = !draw; Run(p, 1.5f); p.Sword = draw; Vector3 l = rig.HandL.position, r = rig.HandR.position, m = rig.Muzzle.position; float hand = 0, gun = 0, jerk = 0, a0 = 0, b0 = 0; string way = ""; for (int i = 0; i < 90; i++) { p.Step(1 / 60f); float a = Vector3.Distance(l, rig.HandL.position), b = Vector3.Distance(r, rig.HandR.position); if (i < 45) way += $"{i}:{a:0.00}/{b:0.00} "; hand = Mathf.Max(hand, a, b); jerk = Mathf.Max(jerk, Mathf.Abs(a - a0), Mathf.Abs(b - b0)); a0 = a; b0 = b; gun = Mathf.Max(gun, Vector3.Distance(m, rig.Muzzle.position)); l = rig.HandL.position; r = rig.HandR.position; m = rig.Muzzle.position; }
+            var p = Put("RX02"); var rig = p.GetComponent<MechRig>(); p.Aiming = true; p.Sword = !draw; Run(p, 1.5f); p.Sword = draw; Vector3 l = rig.HandL.position, r = rig.HandR.position, m = rig.Muzzle.position; float hand = 0, gun = 0, jerk = 0, a0 = 0, b0 = 0; string way = ""; for (int i = 0; i < 90; i++) { p.Step(1 / 60f); float a = Vector3.Distance(l, rig.HandL.position), b = Vector3.Distance(r, rig.HandR.position); way += $"{i}:{a:0.00}/{b:0.00} "; hand = Mathf.Max(hand, a, b); jerk = Mathf.Max(jerk, Mathf.Abs(a - a0), Mathf.Abs(b - b0)); a0 = a; b0 = b; { float g = Vector3.Distance(m, rig.Muzzle.position); gun = Mathf.Max(gun, g); way += $"총 {g:0.00}{(p.Slung ? "등" : "")} "; } l = rig.HandL.position; r = rig.HandR.position; m = rig.Muzzle.position; }
             TestContext.WriteLine($"한 장면에 손 {hand:0.00}m(바뀜 {jerk:0.00}m), 총구 {gun:0.00}m · 왼손/오른손 {way}"); Assert.Less(jerk, 0.3f, "손의 빠르기가 갑자기 바뀌지 않는다"); Assert.Less(hand, 0.7f); Assert.Less(gun, 1.4f);
+        }
+        [Test] public void 칼을_든_대기에서_칼끝이_왼쪽_어깨_밖으로_보인다([Values("RX02")] string name)
+        {
+            var p = Put(name); var rig = p.GetComponent<MechRig>(); p.Sword = true; Run(p, 1.5f); var sword = rig["WristL"].Find("Blade") ?? rig["WristL"].Find("BeamSaber"); Assert.IsNotNull(sword); float tip = p.transform.InverseTransformPoint(sword.TransformPoint(0, 0, 2.6f)).x, shoulder = p.transform.InverseTransformPoint(rig["ShoulderL"].position).x;
+            TestContext.WriteLine($"칼끝 {tip:0.00}m, 왼쪽 어깨 {shoulder:0.00}m"); Assert.Less(tip, shoulder - 0.3f); Assert.Less(Vector3.Distance(rig.HandR.position, p.HiltEnd), 0.08f, "두 손으로 쥔다");
+        }
+        [Test] public void 걸을_때_디딘_발이_바닥에서_밀리지_않는다([Values("RX02", "B1")] string name)
+        {
+            var p = Put(name); p.Rooted = true; var rig = p.GetComponent<MechRig>(); Run(p, 1); var v = p.transform.forward * 6.2f; var feet = new[] { rig["AnkleL"], rig["AnkleR"] }; var was = new Vector3[2]; float slip = 0, way = 0; int held = 0; p.Velocity = v;
+            for (int i = 0; i < 150; i++) { bool a = p.Planted(0), b = p.Planted(1); was[0] = feet[0].position; was[1] = feet[1].position; p.transform.position += v / 60; way += 6.2f / 60; p.Step(1 / 60f); if (i < 40) continue; for (int k = 0; k < 2; k++) if ((k == 0 ? a : b) && p.Planted(k)) { held++; var d = feet[k].position - was[k]; slip += new Vector2(d.x, d.z).magnitude; } }
+            TestContext.WriteLine($"디딘 장면 {held}, 밀림 {slip:0.00}m, 걸은 길 {way:0.0}m"); Assert.Greater(held, 20, "발을 묶는다"); Assert.Less(slip, way * 0.05f);
+        }
+        [Test] public void 경사에서_두_발바닥이_바닥에_맞는다([Values("RX02", "B1")] string name, [Values(0, 90, 180)] int face)
+        {
+            // 20도 비탈을 오르는 쪽, 옆, 내려가는 쪽으로 서서 뒤꿈치와 앞코가 비탈에서 뜨거나 묻히지 않는지 본다
+            var p = Put(name); p.Rooted = true; var rig = p.GetComponent<MechRig>(); var up = Quaternion.AngleAxis(20, Quaternion.Euler(0, face, 0) * -p.transform.right) * Vector3.up; p.Ground = up; Run(p, 2); float worst = 0;
+            foreach (var ankle in new[] { rig["AnkleL"], rig["AnkleR"] }) { var b = ankle.GetComponent<MeshFilter>().sharedMesh.bounds; foreach (float end in new[] { -0.86f, 0.86f }) { var at = ankle.TransformPoint(b.center + new Vector3(0, -b.extents.y, end * b.extents.z)) - p.transform.position; worst = Mathf.Max(worst, Mathf.Abs(Vector3.Dot(at, up))); } }
+            TestContext.WriteLine($"비탈과 발바닥의 차이 {worst * 100:0.0}cm"); Assert.Less(worst, 0.08f);
+        }
+        [Test] public void 부스트로_방향을_바꿀_때_갑자기_서는_각이_없다()
+        {
+            Assert.AreEqual(1, Mech.Carve(120), 0.001f); Assert.AreEqual(0, Mech.Carve(180), 0.001f); for (int a = 1; a <= 180; a++) { float d = Mech.Carve(a - 1) - Mech.Carve(a); Assert.That(d, Is.InRange(-0.0001f, 0.05f), a + "도"); }
         }
         [Test] public void 팔꿈치와_무릎은_사람처럼_굽는다([ValueSource(nameof(Names))] string name)
         {

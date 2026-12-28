@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Ceasefire
 {
     /// <summary>어깨 너머 카메라. 화면 가운데가 가리키는 곳을 조준점으로 준다.</summary>
-    public sealed class CameraRig : MonoBehaviour
+    public sealed partial class CameraRig : MonoBehaviour
     {
         public static CameraRig I { get; private set; }
         public Mech Target; public float Yaw, Pitch = -4; public Camera Cam { get; private set; }
@@ -28,7 +28,7 @@ namespace Ceasefire
 
         void Awake() { I = this; Cam = GetComponent<Camera>(); }
         void OnDestroy() { if (I == this) I = null; }
-        void OnDisable() { if (Target) Veil(false); veiled = null; see = 0; See(0); } // 대화 장면이 카메라를 가져갈 때
+        void OnDisable() { ShowAll(); if (Target) Veil(false); veiled = null; see = 0; See(0); } // 대화 장면이 카메라를 가져갈 때
         public static void Shake(Vector3 at, float power, float range)
         {
             if (!I) return; float k = power * Finisher.Calm * Mathf.Clamp01(1 - Vector3.Distance(at, I.transform.position) / range);
@@ -64,7 +64,7 @@ namespace Ceasefire
                 var turn = Quaternion.Euler(0, Yaw, 0); var lag = Quaternion.Inverse(turn) * (focus - to); lag = new Vector3(Mathf.Clamp(lag.x, -1.3f, 1.3f), Mathf.Clamp(lag.y, -1.1f, 1.1f), Mathf.Clamp(lag.z, -2.6f, 1.8f)); focus = to + turn * lag;
                 tilt = Mathf.Lerp(tilt, 0, 1 - Mathf.Exp(-7 * dt)); Spring(ref dip, ref dipSpeed, 11, dt); Spring(ref push, ref pushSpeed, 12, dt); trauma = Mathf.MoveTowards(trauma, 0, 1.35f * dt);
             }
-            Place(dt); See(dt);
+            Place(dt); Unblock(); See(dt);
         }
         static readonly int seeEye = Shader.PropertyToID("_SeeEye"), seeBody = Shader.PropertyToID("_SeeBody"), seeAim = Shader.PropertyToID("_SeeAim"); float see, heldAt;
         /// <summary>카메라와 내 기체 사이, 조준선의 앞부분에 걸린 구조물을 솎아 내게 한다(Surface.hlsl). 조준이 건너뛰는 거리까지만이라 탄이 막히는 곳과 보이는 곳은 바뀌지 않는다</summary>

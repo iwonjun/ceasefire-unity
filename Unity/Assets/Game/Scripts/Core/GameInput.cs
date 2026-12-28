@@ -9,7 +9,7 @@ namespace Ceasefire
         public struct State
         {
             public Vector2 Move, Look; // Look은 이번 프레임에 돌릴 각도
-            public bool Boost, Dash, Roll, Jump, Hover, Fire, Saber, SaberHeld, Pod, Coolant, Vent, Focus, Aim, Missile, Flare, Back, Gun, Blade; public float Zoom; // Back은 등 뒤를 돌아보는 동안, Aim, SaberHeld, Missile은 누르고 있는 동안, Zoom은 이번 프레임의 휠(정조준이면 배율, 아니면 바꿔 들기), Gun과 Blade는 총과 칼을 바로 고르는 것
+            public bool Boost, Dash, Roll, Jump, Hover, Fire, Saber, SaberHeld, Pod, Coolant, Vent, Focus, Aim, Missile, Flare, Back, Gun, Blade, PrimaryDown, Use, UseHeld, Shoulder; public float Zoom; // Back은 등 뒤를 돌아보는 동안, Aim, SaberHeld, Missile은 누르고 있는 동안, Zoom은 이번 프레임의 휠(정조준이면 배율, 아니면 바꿔 들기), Gun과 Blade는 총과 칼을 바로 고르는 것
         }
         /// <summary>창 없는 시험에서는 마우스가 잠기지 않는다. 그래도 마우스를 읽게 한다</summary>
         public static bool Loose; public static bool Bot; public static State BotState; public static bool BotNext;
@@ -29,18 +29,18 @@ namespace Ceasefire
         {
             var s = new State(); var k = Keyboard.current; var m = Mouse.current; var g = Gamepad.current;
             if (g != null && (g.leftStick.ReadValue().sqrMagnitude > 0.2f || g.rightStick.ReadValue().sqrMagnitude > 0.2f || g.buttonSouth.isPressed || g.rightTrigger.isPressed)) UsingPad = true;
-            if (k != null && k.anyKey.isPressed || m != null && (m.delta.ReadValue().sqrMagnitude > 9 || m.leftButton.isPressed)) UsingPad = false;
+            if (k != null && k.anyKey.isPressed || m != null && (m.delta.ReadValue().sqrMagnitude > 9 || m.leftButton.isPressed || m.scroll.ReadValue().y != 0)) UsingPad = false;
             if (k != null)
             {
                 s.Move = new Vector2((k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0), (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0));
                 s.Boost = k.leftShiftKey.isPressed; s.Dash = k.leftShiftKey.wasPressedThisFrame; s.Roll = k.leftCtrlKey.wasPressedThisFrame || k.cKey.wasPressedThisFrame; s.Jump = k.spaceKey.wasPressedThisFrame; s.Hover = k.spaceKey.isPressed;
-                s.Saber = k.fKey.wasPressedThisFrame; s.SaberHeld = k.fKey.isPressed; s.Coolant = k.eKey.wasPressedThisFrame; s.Vent = k.rKey.wasPressedThisFrame; s.Focus = k.zKey.wasPressedThisFrame; s.Missile = k.qKey.isPressed || k.vKey.isPressed; s.Flare = k.xKey.wasPressedThisFrame; s.Back = k.tabKey.isPressed && !k.altKey.isPressed; s.Gun = k.digit1Key.wasPressedThisFrame; s.Blade = k.digit2Key.wasPressedThisFrame;
+                s.UseHeld = k.fKey.isPressed; s.Use = k.fKey.wasPressedThisFrame; s.Shoulder = s.Use && s.Boost; s.Coolant = k.eKey.wasPressedThisFrame; s.Vent = k.rKey.wasPressedThisFrame; s.Focus = k.zKey.wasPressedThisFrame; s.Missile = k.qKey.isPressed || k.vKey.isPressed; s.Flare = k.xKey.wasPressedThisFrame; s.Back = k.tabKey.isPressed && !k.altKey.isPressed;
             }
             float flip = Settings.InvertY ? -1 : 1;
             if (m != null && (Loose || Cursor.lockState == CursorLockMode.Locked))
             {
                 var d = m.delta.ReadValue() * (0.075f * Settings.Mouse); s.Look = new Vector2(d.x, d.y * flip);
-                s.Fire |= m.leftButton.isPressed; s.Aim |= m.rightButton.isPressed; s.Zoom = m.scroll.ReadValue().y; s.Saber |= m.backButton.wasPressedThisFrame || m.forwardButton.wasPressedThisFrame; s.SaberHeld |= m.backButton.isPressed || m.forwardButton.isPressed; s.Focus |= m.middleButton.wasPressedThisFrame;
+                s.PrimaryDown = m.leftButton.wasPressedThisFrame; s.Fire |= m.leftButton.isPressed; s.Aim |= m.rightButton.isPressed; s.Zoom = m.scroll.ReadValue().y; s.Focus |= m.middleButton.wasPressedThisFrame;
             }
             if (g != null)
             {
@@ -72,12 +72,14 @@ namespace Ceasefire
             }
         }
         public static bool BotGrip;
+        public static bool InteractHeld => Now.UseHeld || Now.SaberHeld;
+        public static bool Interact => Now.Use || Now.Saber;
         public static bool FastForward => !Bot && (Keyboard.current != null && Keyboard.current.leftCtrlKey.isPressed || Gamepad.current != null && Gamepad.current.buttonNorth.isPressed);
         public static bool Pause => !Bot && (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame || Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
         public static string Key(string action)
         {
-            if (UsingPad) switch (action) { case "fire": return "RT"; case "aim": return "LT"; case "saber": return "X"; case "coolant": return "LB"; case "vent": return "Y"; case "dash": return "L3"; case "roll": return "B"; case "jump": return "A"; case "focus": return "R3"; case "missile": return "RB"; case "flare": return "십자키 아래"; case "move": return "왼쪽 스틱"; case "look": return "오른쪽 스틱"; case "next": return "A"; case "skip": return "Y"; case "back": return "보기 단추"; case "swap": return "십자키 좌우"; case "rush": return "부스트 중 X"; }
-            else switch (action) { case "fire": return "왼쪽 클릭"; case "aim": return "오른쪽 클릭"; case "saber": return "F"; case "coolant": return "E"; case "vent": return "R"; case "dash": return "Shift"; case "roll": return "Ctrl"; case "jump": return "Space"; case "focus": return "Z"; case "missile": return "Q"; case "flare": return "X"; case "move": return "W A S D"; case "look": return "마우스"; case "next": return "Space"; case "skip": return "Ctrl"; case "back": return "Tab"; case "swap": return "휠 · 1 · 2"; case "rush": return "부스트 중 F"; }
+            if (UsingPad) switch (action) { case "fire": return "RT"; case "aim": return "LT"; case "use": case "saber": return "X"; case "coolant": return "LB"; case "vent": return "Y"; case "dash": return "L3"; case "roll": return "B"; case "jump": return "A"; case "focus": return "R3"; case "missile": return "RB"; case "flare": return "십자키 아래"; case "move": return "왼쪽 스틱"; case "forward": return "왼쪽 스틱 위로"; case "look": return "오른쪽 스틱"; case "next": return "A"; case "skip": return "Y"; case "back": return "보기 단추"; case "swap": return "십자키 좌우"; case "rush": return "부스트 중 X"; }
+            else switch (action) { case "fire": return "왼쪽 클릭"; case "aim": return "오른쪽 클릭"; case "use": return "F"; case "saber": return "왼쪽 클릭"; case "coolant": return "E"; case "vent": return "R"; case "dash": return "Shift"; case "roll": return "Ctrl"; case "jump": return "Space"; case "focus": return "Z"; case "missile": return "Q"; case "flare": return "X"; case "move": return "W A S D"; case "forward": return "W"; case "look": return "마우스"; case "next": return "Space"; case "skip": return "Ctrl"; case "back": return "Tab"; case "swap": return "휠"; case "rush": return "가속 중 F / 좌클릭"; }
             return action;
         }
     }

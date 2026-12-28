@@ -134,7 +134,7 @@ namespace Ceasefire
         public static void Dash(Mech m, Vector3 dir)
         {
             var back = m.Rig["Back"] ? m.Rig["Back"].position : m.Center; Emit(I.fire, 16, back, -dir, 18, 0.3f, new Color(0.5f, 1.2f, 2f), 0.85f, 0.5f); Emit(I.smoke, 11, m.transform.position + Vector3.up * 0.4f, -dir, 9, 0.6f, new Color(0.55f, 0.58f, 0.62f, 0.34f), 1.1f, 0.6f); Emit(I.sparks, 12, m.transform.position + Vector3.up * 0.2f, -dir, 14, 0.4f, new Color(1.6f, 1.1f, 0.6f), 0.8f, 0.5f);
-            Light(back, new Color(0.45f, 0.8f, 1f), 150, 18, 0.28f);
+            litAt = Time.time; Light(back - dir.normalized * 1.8f + Vector3.down * 0.6f, new Color(0.45f, 0.8f, 1f), 105, 16, 0.22f); // 등판이 아니라 불꽃 뒤쪽을 비춘다
         }
         static readonly Color Grit = new Color(0.46f, 0.48f, 0.52f, 0.3f), Water = new Color(0.45f, 0.52f, 0.62f, 0.7f);
         /// <summary>한 걸음. 낮은 쪽 발밑에서 물과 흙이 옆으로 튄다</summary>
@@ -149,7 +149,8 @@ namespace Ceasefire
             for (int i = 0; i < n; i++) { var d = Quaternion.Euler(0, (i + Random.value) * 360f / n, 0) * Vector3.forward; Emit(I.smoke, 1, at + d * 0.5f, d + Vector3.up * 0.12f, speed, 0.12f, Grit, size); }
         }
         /// <summary>분사를 처음 켤 때 한 번 크게 터지는 불꽃</summary>
-        public static void Ignite(Vector3 at, Vector3 back) { Emit(I.fire, 5, at, Vector3.down * 0.4f + back, 9, 0.3f, new Color(0.5f, 1.1f, 1.9f), 0.5f, 0.2f); Emit(I.smoke, 3, at, back + Vector3.up * 0.15f, 6, 0.5f, Grit, 0.7f, 0.3f); Light(at, new Color(0.45f, 0.8f, 1f), 110, 10, 0.16f); }
+        static float litAt = -9; /// <summary>발에서 불이 붙는다. 두 발이 한꺼번에 붙거나 가속에 돌진이 겹쳐도 빛은 하나만 켜고, 뒤 아래에 두어 등판이 하얗게 날아가지 않는다</summary>
+        public static void Ignite(Vector3 at, Vector3 back) { Emit(I.fire, 5, at, Vector3.down * 0.4f + back, 9, 0.3f, new Color(0.5f, 1.1f, 1.9f), 0.5f, 0.2f); Emit(I.smoke, 3, at, back + Vector3.up * 0.15f, 6, 0.5f, Grit, 0.7f, 0.3f); if (Time.time - litAt < 0.12f && Time.time >= litAt) return; litAt = Time.time; Light(at + back.normalized * 1.2f + Vector3.down * 0.1f, new Color(0.45f, 0.8f, 1f), 70, 8, 0.14f); }
         /// <summary>발을 끌며 멈출 때 발밑에서 튀는 불꽃과 먼지</summary>
         public static void Skid(Vector3 at, Vector3 move, float dt)
         {
