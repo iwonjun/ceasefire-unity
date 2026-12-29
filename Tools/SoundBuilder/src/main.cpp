@@ -37,6 +37,20 @@ static void save(const fs::path& dir,const std::string& name,Buf b,double peak=0
     for(double x:b) w16(uint16_t(int16_t(std::clamp(x/m*peak,-1.0,1.0)*32767)));
     std::cout<<name<<" "<<double(b.size())/RATE<<"s\n";
 }
+// 확성기 방송. 알아들을 수 있는 말은 아니고, 말의 높낮이와 박자만 흉내 낸다. 글은 자막이 맡는다
+struct Reson { double y1=0,y2=0; double operator()(double x,double hz,double bw){ double r=std::exp(-M_PI_*bw/RATE), c=2*r*std::cos(TAU*hz/RATE); double y=(1-r)*x*2+c*y1-r*r*y2; y2=y1; y1=y; return y; } static constexpr double M_PI_=3.14159265358979; };
+struct Syl { double at,len,hz,f1,f2,hiss; };
+static std::vector<Syl> speech(unsigned seed,double sec,double hz,double pace,double heat){
+    static const double V[][2]={{780,1250},{520,1850},{330,2250},{500,900},{340,800},{600,1500}}; std::mt19937 g(seed); auto u=[&](double a,double b){ return std::uniform_real_distribution<double>(a,b)(g); }; std::vector<Syl> all; double t=0.15;
+    while(t<sec-1.6){ int n=int(u(5,10)); for(int i=0;i<n&&t<sec-0.5;i++){ double k=double(i)/n, len=(i==n-1?1.9:u(0.8,1.15))/pace; int v=int(u(0,5.99)); double lift=1+heat*(0.30*std::exp(-std::pow((k-0.15)/0.22,2))-0.16*k)+u(-0.04,0.04); all.push_back({t,len*0.92,hz*lift,V[v][0],V[v][1],u(0,1)<0.55?u(0.3,1):0}); t+=len; } t+=u(0.32,0.7); } return all;
+}
+static Buf speaker(unsigned seed,double sec,double hz,double pace,double heat,double lo,double hi,double body){
+    auto all=speech(seed,sec,hz,pace,heat); Noise n(seed+7); Reson a,b,c; Band air,horn,horn2; Low soft; double ph=0,f=hz,f1=600,f2=1400; size_t i=0;
+    Buf v=make(sec,[&](double t){ while(i+1<all.size()&&t>=all[i+1].at) i++; auto& s=all[i]; double x=t-s.at,e=x<0||x>s.len?0:ramp(x,0.022)*std::min(1.0,(s.len-x)/0.045); f+=(s.hz*(1-0.05*x/s.len)-f)*0.0009; f1+=(s.f1*body-f1)*0.0016; f2+=(s.f2*body-f2)*0.0016; ph+=f*(1+0.004*std::sin(TAU*5.3*t))/RATE; double saw=soft(2*(ph-std::floor(ph+0.5)),3200); double hiss=x>=0&&x<0.055?air(n(),1700,5200)*s.hiss*std::sin(x/0.055*3.14159)*1.6:0;
+        return std::tanh((a(saw,f1,90)*1.0+b(saw,f2,130)*0.75+c(saw,2700*body,220)*0.35)*e*6+hiss); });
+    Buf o=make(sec,[&](double t){ size_t k=std::min(v.size()-1,size_t(t*RATE)); double x=horn2(horn(v[k],lo,hi),lo,hi); return std::tanh(x*3.2)*0.7+n()*0.004+std::sin(TAU*120*t)*0.006; }); // 좁은 나팔과 넘치는 앰프
+    Buf w=o; const double at[]={0.19,0.41,0.73}, g[]={0.42,0.26,0.13}; for(int k=0;k<3;k++){ size_t d=size_t(at[k]*RATE); Low l; for(size_t j=0;j<o.size();j++) w[(j+d)%o.size()]+=l(o[j],2300-500*k)*g[k]; } return w; // 골짜기에 되울린다. 끝이 처음으로 이어진다
+}
 int main(int argc,char** argv){
     fs::path out=argc>1?argv[1]:"generated"; fs::create_directories(out);
     // 큰 기체 소리: 높은 딱 소리보다 낮은 몸통 울림과 긴 꼬리를 앞세운다
@@ -132,6 +146,11 @@ int main(int argc,char** argv){
     { Osc a,b; save(out,"tone_deny",make(0.2,[&](double t){ double u=std::fmod(t,0.1); return (a.sq(196)*0.35+b.sin(196)*0.8)*ramp(u,0.003)*(u<0.06?1:dec(u-0.06,140)); }),0.42); }
     { Osc a,b,c; save(out,"tone_ready",make(0.36,[&](double t){ double u=std::max(0.0,t-0.09),w=std::max(0.0,t-0.18); return a.sin(659)*ramp(t,0.003)*dec(t,16)+(t>0.09?b.sin(988)*ramp(u,0.003)*dec(u,16):0)+(t>0.18?c.sin(1319)*ramp(w,0.003)*dec(w,14):0); }),0.4); }
     { Osc a,b; save(out,"tone_decoy",make(0.34,[&](double t){ double hz=1420*std::exp(-t*2.6)+380; return (a.sin(hz)+0.25*b.sin(hz*2))*ramp(t,0.003)*(t<0.2?1:dec(t-0.2,22)); }),0.45); }
+    // 확성기: 하르벤은 빠르고 또렷한 목소리, 볼렌은 낮고 느린 목소리. 길이가 달라 겹칠 때마다 다르게 어긋난다
+    save(out,"pa_harven",speaker(311,13.0,208,5.4,1.0,520,3300,1.12),0.6,false); save(out,"pa_volen",speaker(419,15.7,118,4.4,1.15,420,2700,0.94),0.6,false);
+    { Noise n(321); Band f; Low l; Osc a,b; save(out,"pa_on",tail(make(1.35,[&](double t){ double v=l(n(),700)*dec(t,55)*3+f(n(),900,2600)*dec(t,30)*0.6; double e=std::pow(ramp(t-0.16,0.75),2.2)*(t<0.98?1:dec(t-0.98,38)); return v+(a.sin(1065+34*std::sin(TAU*0.8*t))*0.42+b.sin(2140+60*std::sin(TAU*0.8*t))*0.12)*e; }),0.7,0.22,1800,322),0.42); } // 전원이 들어오며 되먹임이 울다가 끊긴다
+    // 버스 안의 다툼: 두꺼운 유리 너머로 두 목소리가 서로 말을 끊는다
+    { Buf x=speaker(533,9.3,150,5.9,1.6,160,900,0.96),y=speaker(547,9.3,192,6.3,1.7,180,1000,1.08); Noise n(551); Low l,m; save(out,"quarrel_loop",make(9.3,[&](double t){ size_t k=std::min(x.size()-1,size_t(t*RATE)); double a=0.5+0.5*std::sin(TAU*t/3.1), b=0.5+0.5*std::sin(TAU*t/3.1+2.4); return m(x[k]*a+y[k]*b,620)+l(n(),160)*0.12; }),0.5,false); }
     // 콧노래: 입을 다문 목소리. 음과 음 사이가 미끄러지고, 마디마다 한 음이 틀린다(반음 남짓 낮거나 높다)
     { struct Note { double at,len,hz; }; const std::vector<std::vector<Note>> song={{{0,0.55,293.7},{0.6,0.3,329.6},{0.95,0.8,349.2},{1.8,0.8,307}},{{0,0.4,349.2},{0.45,0.4,392},{0.9,0.5,425},{1.45,1.1,392}},{{0,0.55,392},{0.6,0.5,349.2},{1.15,0.4,318},{1.6,1.0,293.7}},{{0,0.5,329.6},{0.55,0.5,349.2},{1.1,0.5,283},{1.7,1.3,293.7}}};
       for(size_t k=0;k<song.size();k++){ double ph=0,hz=song[k][0].hz; Noise n(70+unsigned(k)); Low mouth,mouth2; Band air; save(out,"hum_song_"+std::to_string(k+1),make(3.2,[&](double t){ double want=hz,e=0; for(auto& q:song[k]) if(t>=q.at&&t<q.at+q.len+0.12){ want=q.hz; double u=t-q.at; e=std::max(e,ramp(u,0.07)*std::clamp((q.len+0.12-u)/0.14,0.0,1.0)); }

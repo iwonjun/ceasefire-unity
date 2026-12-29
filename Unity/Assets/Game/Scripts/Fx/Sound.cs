@@ -52,6 +52,8 @@ namespace Ceasefire
         }
         /// <summary>꼭 들어야 할 말이나 소리가 나는 동안 싸움 소리와 음악을 멀리 보낸다. 매 프레임 부르고, 부르지 않으면 저절로 돌아온다. 경보음, 무전, 이어지는 소리는 그대로다</summary>
         public static void Lull(float fight, float song) { var s = I; s.fightTo = fight; s.songTo = song; s.lullUntil = Time.unscaledTime + 0.4f; }
+        /// <summary>지금 싸움 소리가 얼마나 남아 있는지(0~1). 풀에 없는 이어지는 소리가 함께 낮아질 때 쓴다</summary>
+        public static float Fight => it ? it.fight : 1;
         public static void Hush() { if (!it) return; it.voice.Stop(); it.duckUntil = 0; }
         public static AudioSource Loop(string name, Transform parent, float volume, bool flat = false)
         {

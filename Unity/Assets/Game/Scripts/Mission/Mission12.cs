@@ -43,11 +43,17 @@ namespace Ceasefire
         {
             marks = MapMarkers.I; string from = Game.Checkpoint; bool fresh = from != "boss" && from != "half" && from != "fall"; /* fall은 시험에서만 쓴다: 떨어지는 팔부터 */ Nav.Build(new Bounds(new Vector3(0, 12, -100), new Vector3(150, 60, 190))); path = marks.All("bossPath").Select(s => s.At).ToArray(); covers = marks.All("cover").Select(s => s.At).ToArray();
             foreach (var p in Pipes) { p.Setup((float)Balance.R7["Pipe"][Settings.DifficultyIndex]); p.OnHurt += () => { Radio.Say("pipe", 5, 3, true); hud.Hint("뒤가 배관이다 — 낮게 쏘지 않는다", 3); }; p.OnDestroyed += () => StartCoroutine(Lose("failPipe", "온수 배관 파손", "배관은 남쪽 담을 따라 있습니다. R-7의 가슴은 높은 곳에 있으니, 덧문이 열렸을 때만 위를 보고 쏘십시오.")); }
-            bridge = (float)Balance.R7["Bridge"][Settings.DifficultyIndex]; var start = marks.One("start"); Enter(fresh ? start.At + Vector3.up * 0.2f : new Vector3(-13, 0.2f, -98), Quaternion.Euler(0, 180, 0), fresh); View(180); Sound.Ambience("wind_loop", 0.45f); while (Game.Busy) yield return null; began = Time.time;
+            bridge = (float)Balance.R7["Bridge"][Settings.DifficultyIndex]; var start = marks.One("start"); Enter(fresh ? start.At + Vector3.up * 0.2f : new Vector3(-13, 0.2f, -98), Quaternion.Euler(0, 180, 0), fresh); View(180); Sound.Ambience("wind_loop", 0.45f); Horns(); if (fresh) horns.Set(0.7f, 0.3f); while (Game.Busy) yield return null; began = Time.time;
             if (fresh) { yield return Prep(); if (!Alive) yield break; yield return Escort(); if (!Alive) yield break; KeepAt("boss"); }
             if (from == "fall") { yield return Gate(true); yield return Falling(); if (Alive) yield return Win(); yield break; }
             yield return Gate(from == "half"); if (!Alive) yield break; if (from != "half") { yield return Heart(0); if (!Alive) yield break; yield return Cool(); if (!Alive) yield break; KeepAt("half"); }
             yield return Heart(1); if (!Alive) yield break; yield return Falling(); if (Alive) yield return Win();
+        }
+        Broadcast horns;
+        /// <summary>남문 두 기둥의 확성기. 왼쪽은 하르벤, 오른쪽은 볼렌이다. 벽등 위의 빈 벽면에 붙인다</summary>
+        void Horns()
+        {
+            horns = Broadcast.Here(transform); foreach (int s in new[] { -1, 1 }) { if (!Physics.Raycast(new Vector3(s * 11.25f, 16.5f, -148), Vector3.back, out var h, 24, Layers.WorldMask)) continue; var way = new Vector3(-s * 0.25f, -0.25f, 1).normalized; horns.Mount(s < 0 ? "pa_harven" : "pa_volen", h.point + Vector3.forward * 0.1f + way * 1.4f, way, 2.7f); }
         }
         IEnumerator Prep()
         {
@@ -55,8 +61,8 @@ namespace Ceasefire
         }
         IEnumerator Escort()
         {
-            now = Stage.Escort; Sound.Music("music_battle", 0.55f); hud.Big("호위대", "다섯 기", 3); hud.Goal("호위 다섯을 멈춘다"); Radio.Say("wave1", 3, 15); var at = marks.All("wave1"); string[] id = { "R21", "R21", "R24", "R22", "R21" }; StartCoroutine(Send(escort, at.Take(5).Select((s, i) => new Foe(id[i], s, null, i < 2)).ToArray())); yield return new WaitForSeconds(2.5f); enemySeen = true; while (Alive && Left(escort).Count > 0) { hud.GoalSub($"남은 적 {Left(escort).Count}"); yield return null; }
-            if (!Alive) yield break; Radio.Say("clear1", 3, 20); Sound.Music(null, 0); yield return new WaitForSeconds(1.5f);
+            now = Stage.Escort; horns.Set(0.3f, 0.3f); Sound.Music("music_battle", 0.55f); hud.Big("호위대", "다섯 기", 3); hud.Goal("호위 다섯을 멈춘다"); Radio.Say("wave1", 3, 15); var at = marks.All("wave1"); string[] id = { "R21", "R21", "R24", "R22", "R21" }; StartCoroutine(Send(escort, at.Take(5).Select((s, i) => new Foe(id[i], s, null, i < 2)).ToArray())); yield return new WaitForSeconds(2.5f); enemySeen = true; while (Alive && Left(escort).Count > 0) { hud.GoalSub($"남은 적 {Left(escort).Count}"); yield return null; }
+            if (!Alive) yield break; Radio.Say("clear1", 3, 20); Sound.Music(null, 0); horns.Set(0, 0.35f); yield return new WaitForSeconds(1.5f);
         }
         /// <summary>문 너머에서 R-7이 걸어 들어온다. 도른이 먼저 말을 건다</summary>
         IEnumerator Gate(bool half)
@@ -141,7 +147,7 @@ namespace Ceasefire
         IEnumerator Act(string id)
         {
             var view = FindFirstObjectByType<DialogueView>(); string key = GameInput.Key("next");
-            if (id == "dark") { yield return new WaitForSeconds(0.8f); GateOff(); Sound.Ui("relay", 0.7f); yield return new WaitForSeconds(0.42f); int n = LampRow.I.Steps("grid"); float gap = 0.42f; for (int i = 0; i < n; i++) { if (!System.Array.Exists(LampRow.I.Lamps, l => l.Group == "grid" && l.Order == i)) continue; if (i == n - 1) yield return new WaitForSeconds(1.3f); LampRow.I.Step("grid", i, false); Sound.Ui("relay", Mathf.Lerp(0.65f, 0.2f, i / 9f)); yield return new WaitForSeconds(gap); gap = Mathf.Min(1, gap * 1.1f); } yield return new WaitForSeconds(1.6f); yield break; } // 남문에서 탑 쪽으로, 갈수록 느리게. 마지막 등 앞에서 한 번 멈칫한다
+            if (id == "dark") { /* 하루 종일 떠들던 방송이 아직 울린다. 등과 함께 한꺼번에 끊긴다 */ var air = view.Air = Broadcast.Flat(view.transform, true); air.Set(1, 1.2f); yield return new WaitForSeconds(2.4f); GateOff(); air.Cut(); Sound.Ui("relay", 0.7f); yield return new WaitForSeconds(0.42f); int n = LampRow.I.Steps("grid"); float gap = 0.42f; for (int i = 0; i < n; i++) { if (!System.Array.Exists(LampRow.I.Lamps, l => l.Group == "grid" && l.Order == i)) continue; if (i == n - 1) yield return new WaitForSeconds(1.3f); LampRow.I.Step("grid", i, false); Sound.Ui("relay", Mathf.Lerp(0.65f, 0.2f, i / 9f)); yield return new WaitForSeconds(gap); gap = Mathf.Min(1, gap * 1.1f); } yield return new WaitForSeconds(1.6f); yield break; } // 남문에서 탑 쪽으로, 갈수록 느리게. 마지막 등 앞에서 한 번 멈칫한다
             if (id == "wait") // 표시는 떠 있지만 아직 내리면 안 된다
             {
                 float since = Time.unscaledTime; bool said = false; view.Prompt(null, "", $"{key} — 스위치"); while (Time.unscaledTime - since < (said ? 6.5f : 5)) { if (GameInput.Next && !said) { said = true; since = Time.unscaledTime; Sound.Ui("cable", 0.25f); view.Prompt("kaya", "… 아니. 아직. 아직이야.", ""); } yield return null; } view.Prompt(null, "", ""); yield break;

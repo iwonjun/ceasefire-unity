@@ -36,14 +36,17 @@ namespace Ceasefire
             foreach (var l in lines)
             {
                 if (!l.Fits) continue; if (l.Cam != null) Aim(l.Cam); if (l.Place != null && !Skipped) StartCoroutine(Where(l.Place));
-                if (l.Do != null) { if (!Skipped) { Doing = l; yield return FadeTo(0, 0.2f); for (float w = 0; Game.Busy && w < 4; w += Time.unscaledDeltaTime) yield return null; /* 화면이 밝아진 뒤에 움직인다 */ Acting = true; var act_ = StillActs.Of(l, this); yield return act_ != null ? Perform(act_) : OnAction?.Invoke(l.Do); Acting = false; body.text = plate.text = act.text = hint.text = ""; plateBar.gameObject.SetActive(false); bust.enabled = false; bustOf = null; yield return FadeTo(1, 0.2f); } continue; }
+                if (l.Do != null) { Hush(); if (!Skipped) { Doing = l; yield return FadeTo(0, 0.2f); for (float w = 0; Game.Busy && w < 4; w += Time.unscaledDeltaTime) yield return null; /* 화면이 밝아진 뒤에 움직인다 */ Acting = true; var act_ = StillActs.Of(l, this); yield return act_ != null ? Perform(act_) : OnAction?.Invoke(l.Do); Acting = false; body.text = plate.text = act.text = hint.text = ""; plateBar.gameObject.SetActive(false); bust.enabled = false; bustOf = null; yield return FadeTo(1, 0.2f); } continue; }
                 if (Skipped && l.Pick == "ride") Skipped = false; // 넘기더라도 탈 기체는 고르게 한다
                 if (Skipped) continue;
                 yield return Show(l); if (l.Options == null || Skipped) continue;
                 yield return Choose(l); foreach (var t in l.Options[Picked].Then) { if (t.Cam != null) Aim(t.Cam); if (!Skipped) yield return Show(t); }
             }
-            yield return FadeTo(0, 0.35f); Playing = false;
+            Hush(); if (Air) { Destroy(Air.gameObject); Air = null; } yield return FadeTo(0, 0.35f); Playing = false;
         }
+        AudioSource cue; /// <summary>대화 뒤에 깔리는 확성기 방송. 대화가 끝나면 함께 걷는다</summary>
+        public Broadcast Air;
+        void Hush() { if (cue) Destroy(cue.gameObject); cue = null; }
         /// <summary>그림의 연출을 돌린다. 도는 동안에도 장면을 넘길 수 있다</summary>
         IEnumerator Perform(IEnumerator e) { var s = new Stack<IEnumerator>(); s.Push(e); while (s.Count > 0) { if (Skip()) { foreach (var a in GetComponentsInChildren<AudioSource>()) Destroy(a.gameObject); if (Over) Destroy(Over); yield break; } var top = s.Peek(); if (!top.MoveNext()) { s.Pop(); continue; } if (top.Current is IEnumerator inner) { s.Push(inner); continue; } yield return top.Current; } }
         /// <summary>연출이 그림 위에 따로 얹은 것. 장면을 넘기면 함께 걷는다</summary>
@@ -139,7 +142,7 @@ namespace Ceasefire
         }
         IEnumerator Show(Line l)
         {
-            Shade(1, 1); near_(l.Mood); LinesShown++; OnLine?.Invoke(l); var who = Story.Now.Who(l.Who); float size = Settings.SubtitleScale; body.fontSize = Mathf.RoundToInt(33 * size);
+            Shade(1, 1); near_(l.Mood); Hush(); cue = StillActs.Cue(l.Sound, transform); LinesShown++; OnLine?.Invoke(l); var who = Story.Now.Who(l.Who); float size = Settings.SubtitleScale; body.fontSize = Mathf.RoundToInt(33 * size);
             plateBar.gameObject.SetActive(who != null); var name = who == null ? null : (who.Full + "·").Split('·'); plate.text = who == null ? "" : $"{name[0].Trim()}  <size=23><color=#D3DBE3>{name[1].Trim()}</color></size>"; if (who != null) plateBar.color = who.Color; act.text = l.Act == null ? "" : $"({l.Act})";
             body.color = who == null ? new Color(0.82f, 0.86f, 0.9f) : Ui.Text; body.fontStyle = who == null ? FontStyle.Italic : FontStyle.Normal; body.rectTransform.anchoredPosition = new Vector2(0, l.Act == null ? -8 : -40);
             string face = who == null || who.Id == OnScreen && cam == "terminal" ? null : who.Id; if (Portraits.Show(bust, face, l.Mood, 236) && bustOf != face) StartCoroutine(Slide()); bustOf = face;
@@ -149,9 +152,9 @@ namespace Ceasefire
             {
                 shown += Time.unscaledDeltaTime * 42; int n = Mathf.Min(t.Length, (int)shown); body.text = t.Substring(0, n) + $"<color=#00000000>{t.Substring(n)}</color>"; voice -= Time.unscaledDeltaTime; if (voice <= 0) { voice = 0.07f; Sound.Ui("text", 0.35f); }
                 if (GameInput.Next) { shown = t.Length; body.text = t; yield return null; break; }
-                if (Skip()) yield break; yield return null;
+                if (Air) Broadcast.Say(l.Who); if (Skip()) yield break; yield return null;
             }
-            body.text = t; if (l.Options != null) { yield return null; yield break; } while (!GameInput.Next) { if (Skip()) yield break; yield return null; }
+            body.text = t; if (l.Options != null) { yield return null; yield break; } while (!GameInput.Next) { if (Air) Broadcast.Say(l.Who); if (Skip()) yield break; yield return null; }
             Sound.Ui("ui_move", 0.7f); yield return null;
         }
         bool Skip()

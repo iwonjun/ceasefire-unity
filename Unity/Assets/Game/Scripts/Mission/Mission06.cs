@@ -93,7 +93,14 @@ namespace Ceasefire
         {
             now = Stage.Meet; Supply.SetActive(true); front.Go = back.Go = false; Keep("plaza"); hud.Goal("앞 버스 옆으로 간다", "광장의 초록 원에서 기체를 고칠 수 있다"); hud.Point(front.transform.position, "앞 버스"); Radio.Say("supply", 1, 40);
             while (Alive && (Flat(front.transform.position - me.transform.position) > 13 || Radio.Busy)) yield return null; if (!Alive) yield break;
-            yield return Talk("meet", MeetShots);
+            yield return Talk("meet", MeetShots, Quarrel); front.Brawl = 0; if (row) Destroy(row.gameObject);
+        }
+        AudioSource row;
+        /// <summary>앞 버스 안의 몸싸움. 차체가 들썩이고 유리 너머로 다투는 목소리가 샌다. 카야가 외치면 멎고, 엔진 소리만 남는다</summary>
+        IEnumerator Quarrel(string id)
+        {
+            if (id == "quarrel") { row = Sound.Loop("quarrel_loop", front.transform, 0.5f, true); for (int i = 0; i < 3; i++) { front.Brawl = 1; Sound.Ui(i % 2 == 0 ? "land" : "step_2", 0.14f); yield return StillActs.Wait(0.55f + 0.25f * i); } yield break; }
+            front.Brawl = 0; for (float t = 0; t < 1 && row; t += Time.unscaledDeltaTime / 0.35f) { row.volume *= 1 - 0.2f * t; yield return null; } if (row) Destroy(row.gameObject); yield return StillActs.Wait(1.3f);
         }
         /// <summary>정류장 대화의 카메라 자리</summary>
         public Dictionary<string, HangarStage.Shot> MeetShots()
@@ -101,7 +108,7 @@ namespace Ceasefire
             var b = front.transform; Hold(b.TransformPoint(7, 0.1f, 3.5f), Quaternion.LookRotation(-b.right)); var t = Quaternion.LookRotation(-b.right); var body = me.transform;
             return new Dictionary<string, HangarStage.Shot>
             {
-                ["stop"] = new HangarStage.Shot(Rbx.Point(94, 5, 12.5f), Rbx.Point(80, 5.4f, 24), 46, Rbx.Point(-3, 0, 0)), ["bus"] = Cut(b, new Vector3(3.4f, 2.1f, 10.6f), new Vector3(-0.2f, 1.9f, 5.2f), 34, new Vector3(-0.8f, 0.05f, -0.3f)), ["b2"] = Cut(body, new Vector3(-3.6f, 1.5f, 6.4f), new Vector3(0.2f, 3.3f, 0), 46, new Vector3(0.7f, 0.1f, -0.3f)),
+                ["stop"] = new HangarStage.Shot(Rbx.Point(94, 5, 12.5f), Rbx.Point(80, 5.4f, 24), 46, Rbx.Point(-3, 0, 0)), ["bus"] = Cut(b, new Vector3(3.4f, 2.1f, 10.6f), new Vector3(-0.2f, 1.9f, 5.2f), 34, new Vector3(-0.8f, 0.05f, -0.3f)), ["b2"] = Cut(b, new Vector3(2.9f, 1.5f, 9.4f), new Vector3(6.9f, 3.2f, 3.5f), 46, new Vector3(0.3f, 0.1f, -0.7f)), // 버스 앞 모서리 밖에서 기체를 올려다본다. 버스 안에 들어가지 않는다
             };
         }
         IEnumerator Search()

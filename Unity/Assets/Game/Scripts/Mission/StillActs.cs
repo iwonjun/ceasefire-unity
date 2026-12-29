@@ -32,6 +32,8 @@ namespace Ceasefire
                 case "own": return Own(v);
                 case "call": return Call(v);
                 case "rest": return Rest(v);
+                case "twice": return Twice(v);
+                case "pa": return Pa(v, l.Act);
                 default: return null; // 정비고와 싸움터의 연출은 그쪽이 맡는다
             }
         }
@@ -44,6 +46,17 @@ namespace Ceasefire
             opened = Time.unscaledTime; string name = l.Act; int times = 1; AudioSource loop = null; if (name != null && name.EndsWith("~")) loop = Sound.Loop(name.TrimEnd('~'), v.transform, 0.5f, true); else if (name != null && name.Contains("*")) { times = int.Parse(name.Split('*')[1]); name = name.Split('*')[0]; }
             if (loop == null && name != null) { float gap = Mathf.Max(0.3f, l.Wait * 0.8f / times); for (int i = 0; i < times; i++) { Sound.Ui(name, 0.7f); yield return Wait(times == 1 ? 0 : gap); if (Tap) yield break; } yield return Wait(l.Wait - (times == 1 ? 0 : gap * times)); yield break; }
             yield return Wait(l.Wait); if (loop) { for (float full = loop.volume, t = 1; t > 0; t -= Time.unscaledDeltaTime * 3) { loop.volume = full * t; yield return null; } Object.Destroy(loop.gameObject); }
+        }
+        /// <summary>대본의 sound. "plug", "plug@0.4", "static_loop~@0.3". 이어지는 소리는 돌려주고, 부른 쪽이 그 줄이 끝날 때 멈춘다</summary>
+        public static AudioSource Cue(string sound, Transform host)
+        {
+            if (string.IsNullOrEmpty(sound)) return null; var part = sound.Split('@'); float loud = part.Length > 1 ? float.Parse(part[1], System.Globalization.CultureInfo.InvariantCulture) : 0.6f; string name = part[0].TrimEnd('~'); if (part[0].EndsWith("~")) return Sound.Loop(name, host, loud, true); Sound.Ui(name, loud); return null;
+        }
+        /// <summary>확성기. on은 하르벤, both는 두 나라가 함께 켜진다. off는 멀어지고, cut은 전기가 끊긴다. 대화가 끝날 때까지 뒤에 깔린다</summary>
+        public static IEnumerator Pa(DialogueView v, string how)
+        {
+            opened = Time.unscaledTime + 0.5f; if (how == "off") { if (v.Air) v.Air.Set(0, 0.45f); yield break; } if (how == "cut") { if (v.Air) v.Air.Cut(); yield return Wait(1.1f); yield break; }
+            if (v.Air) Object.Destroy(v.Air.gameObject); v.Air = Broadcast.Flat(v.transform, how == "both"); if (how == "both") { v.Air.Set(1, 0.6f); yield return Wait(3); yield break; } Sound.Ui("pa_on", 0.5f); yield return Wait(1.15f); v.Air.Set(1, 1.6f); yield return Wait(1.6f);
         }
         // ---- 12번. 정전
         // P-6 사택의 켜진 창문들(그림 안의 자리). 마지막이 세 번째 줄, 왼쪽에서 둘째. Tools/StillBuilder의 windows가 적어 준다
@@ -63,6 +76,22 @@ namespace Ceasefire
         static void Alone(DialogueView v) { v.Picture("w_all"); v.Ready("w_dark", Lit); for (int i = 0; i < Lit.Length - 1; i++) v.Set(i, 1); }
         /// <summary>아직 켜져 있는 창문 하나로 다가간다</summary>
         static IEnumerator Mother(DialogueView v) { opened = Time.unscaledTime; Alone(v); var at = Lit[Lit.Length - 1]; yield return v.Lean(new Vector2(at.x, at.y), 0.6f, 4.2f); yield return Wait(0.8f); }
+        /// <summary>감시단의 손전등이 어두워진 사택을 집집마다 돈다. 문을 두드리면 안에서 난로 불빛이 잠깐 비친다. 끝까지 갔다가 돌아오며 한 번 더 본다</summary>
+        static IEnumerator Twice(DialogueView v)
+        {
+            opened = Time.unscaledTime + 0.8f; /* 앞 대사를 넘기던 손에 지나가지 않게 한다 */ Alone(v); int n = Lit.Length - 1; var row = new int[n]; for (int i = 0; i < n; i++) row[i] = i; System.Array.Sort(row, (a, b) => Lit[a].x.CompareTo(Lit[b].x)); var warm = new float[n]; yield return Wait(0.8f);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                float time = pass == 0 ? 4.6f : 3.6f, last = -9; int at = 0;
+                for (float t = 0; t < 1.25f; t += Time.unscaledDeltaTime / time)
+                {
+                    if (Tap) { Alone(v); yield break; } float x = pass == 0 ? t : 1 - t; while (at < n && (pass == 0 ? Lit[row[at]].x < x : Lit[row[n - 1 - at]].x > x)) { warm[row[pass == 0 ? at : n - 1 - at]] = 1; at++; if (Time.unscaledTime - last > 0.42f) { last = Time.unscaledTime; Sound.Ui("knock", pass == 0 ? 0.32f : 0.22f); } }
+                    for (int i = 0; i < n; i++) { warm[i] = Mathf.MoveTowards(warm[i], 0, Time.unscaledDeltaTime / 1.1f); v.Set(i, 1 - 0.62f * Mathf.SmoothStep(0, 1, warm[i])); } yield return null;
+                }
+                yield return Wait(0.35f);
+            }
+            Alone(v); yield return Wait(0.7f);
+        }
         /// <summary>강 건너의 불빛, 마지막 창문, 가로등이 차례로 꺼진다</summary>
         static IEnumerator Last(DialogueView v)
         {

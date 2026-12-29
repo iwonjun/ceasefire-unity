@@ -136,6 +136,12 @@ MonoBehaviour:
     Asset: {fileID: 8300000, guid: 0711eefbb392f304985f9e672d76e201, type: 3}
   - Name: overheat
     Asset: {fileID: 8300000, guid: 925ae8e0848c3404580265c3d4a8dd4e, type: 3}
+  - Name: pa_harven
+    Asset: {fileID: 8300000, guid: 7e30dc26c9de96746801764f24d650cf, type: 3}
+  - Name: pa_on
+    Asset: {fileID: 8300000, guid: 606dae7105946e846b5d77ecc78a21ac, type: 3}
+  - Name: pa_volen
+    Asset: {fileID: 8300000, guid: bee3c1d423eb6ae4e9b1e5a8febbd296, type: 3}
   - Name: part_break
     Asset: {fileID: 8300000, guid: fc22a0391e6bba44688e678c7511a9b2, type: 3}
   - Name: part_ring
@@ -144,6 +150,8 @@ MonoBehaviour:
     Asset: {fileID: 8300000, guid: 57ace23bbd14de343b53e3c6f060a303, type: 3}
   - Name: pod_fire
     Asset: {fileID: 8300000, guid: 87220abe37e5f4548acaac6d05593d92, type: 3}
+  - Name: quarrel_loop
+    Asset: {fileID: 8300000, guid: 37c79ad661cf78f458ba6e2265d57a5c, type: 3}
   - Name: radio
     Asset: {fileID: 8300000, guid: c14c4b4a579b84545b1c3f0fb852280c, type: 3}
   - Name: rain_loop

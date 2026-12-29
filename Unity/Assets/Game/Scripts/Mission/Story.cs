@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Ceasefire
 {
-    public sealed class Line { public string Who, Mood, Text, Act, Cam, Do, Place; public float Wait; /// <summary>고르기의 이름과 고를 말. 없으면 보통 대사다</summary>
+    public sealed class Line { public string Who, Mood, Text, Act, Cam, Do, Place, /* 그 줄과 함께 나는 소리. "이름@크기", 끝에 ~를 붙이면 그 줄 동안 이어진다 */ Sound; public float Wait; /// <summary>고르기의 이름과 고를 말. 없으면 보통 대사다</summary>
         public string Pick; public List<Option> Options; /// <summary>앞에서 고른 답이 맞을 때만 나오는 줄. "04.manner=silent"처럼 적는다</summary>
         public string If; public bool Fits { get { if (If == null) return true; var a = If.Split('.', '='); return Settings.Save.Pick(a[0], a[1]) == a[2]; } } }
     public sealed class Option { public string Id, Label, Cam, Role; /* 탈 기체처럼 하는 일이 달라지는 고르기에만 적는다 */ public List<Line> Then; }
@@ -26,7 +26,7 @@ namespace Ceasefire
         }
         public Person Who(string id) => id != null && people.TryGetValue(id, out var p) ? p : null;
         public IEnumerable<string> People => people.Keys;
-        static Line Read(JToken t) => new Line { Who = (string)t["who"], Mood = (string)t["mood"] ?? "calm", Text = (string)t["text"], Act = (string)t["act"], Cam = (string)t["cam"], Do = (string)t["do"], Place = (string)t["place"], Wait = (float?)t["wait"] ?? 0, Pick = (string)t["pick"], If = (string)t["if"], Options = t["options"] is JArray o ? o.Select(x => new Option { Id = (string)x["id"], Label = (string)x["label"], Cam = (string)x["cam"], Role = (string)x["role"], Then = All(x["then"]) }).ToList() : null };
+        static Line Read(JToken t) => new Line { Who = (string)t["who"], Mood = (string)t["mood"] ?? "calm", Text = (string)t["text"], Act = (string)t["act"], Cam = (string)t["cam"], Do = (string)t["do"], Place = (string)t["place"], Sound = (string)t["sound"], Wait = (float?)t["wait"] ?? 0, Pick = (string)t["pick"], If = (string)t["if"], Options = t["options"] is JArray o ? o.Select(x => new Option { Id = (string)x["id"], Label = (string)x["label"], Cam = (string)x["cam"], Role = (string)x["role"], Then = All(x["then"]) }).ToList() : null };
         public static List<Line> All(JToken list) { var r = new List<Line>(); if (list != null) foreach (var t in (JArray)list) r.Add(Read(t)); return r; }
         public List<Line> Scene(string id) => All(data[id]);
         /// <summary>정비고 대화 없이 앞 미션에서 바로 이어지는지</summary>

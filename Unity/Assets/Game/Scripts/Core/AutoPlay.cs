@@ -316,7 +316,7 @@ namespace Ceasefire
             {
                 GameInput.BotGrip = DialogueView.Acting; // 손으로 잡고 있어야 하는 것은 연출 동안 계속 잡는다
                 if (DialogueView.LinesShown != seen) { seen = DialogueView.LinesShown; idle = 0; yield return new WaitForSecondsRealtime(0.15f); GameInput.BotNext = true; yield return new WaitForSecondsRealtime(0.25f); if (n++ % 2 == 0) { Shot("field" + seen); yield return null; } GameInput.BotNext = true; }
-                bool record = GameObject.Find("Record"); idle += Time.unscaledDeltaTime; if (idle > (record ? 3 : 1.5f)) { if (record) Shot("record"); GameInput.BotNext = true; idle = record ? 2.6f : 0.4f; } yield return null;
+                bool record = GameObject.Find("Record"); idle += Time.unscaledDeltaTime; if (args.Contains("-film") && DialogueView.Acting && !record && idle < 14) { yield return null; continue; } /* 찍을 때는 말 없는 연출을 끝까지 본다 */ if (idle > (record ? 3 : 1.5f)) { if (record) Shot("record"); GameInput.BotNext = true; idle = record ? 2.6f : 0.4f; } yield return null;
             }
             Time.captureFramerate = step;
         }

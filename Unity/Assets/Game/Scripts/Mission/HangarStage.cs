@@ -27,7 +27,7 @@ namespace Ceasefire
             foreach (var p in FindObjectsByType<MechPose>(FindObjectsSortMode.None)) if (p.name == "RX02") b2 = p;
             foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Spot && Mathf.Abs(l.transform.position.x) < 0.5f) { lamp = l; lampPower = l.intensity; }
             var t = GameObject.Find("HGR_Terminal").transform; callQuad = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(callQuad.GetComponent<Collider>()); callQuad.transform.SetPositionAndRotation(t.TransformPoint(Rbx.Point(0, 6.97f, 0.42f)), t.rotation * Rbx.Rx(-6 * Mathf.Deg2Rad)); callQuad.transform.localScale = new Vector3(4.9f, 3.1f, 1) * Rbx.Unit; call = new Material(GameAssets.Mat("FxCall")); callQuad.GetComponent<MeshRenderer>().sharedMaterial = call; callQuad.SetActive(false);
-            if (Raining) Sound.Ambience("rain_loop", 0.16f); else Sound.Ambience("hangar_loop", 0.3f); Tune(0.5f); Play(Game.Part); Dress();
+            if (Raining) Sound.Ambience("rain_loop", 0.16f); else Sound.Ambience("hangar_loop", 0.3f); Tune(0.5f); wall = Broadcast.Here(transform).Mount("pa_harven", HornAt, HornWay, 1.7f); Play(Game.Part); Dress();
         }
         /// <summary>결말 뒤에는 마지막 곡이 이어진다</summary>
         static void Tune(float volume) => Sound.Music(Game.Mission == "13" && Game.Part == Game.HangarPart.After ? "music_end" : "music_hangar", volume);
@@ -85,7 +85,7 @@ namespace Ceasefire
         void Face(string mood) { var a = Portraits.Get("yuri", mood); if (!a) return; call.mainTexture = a; call.SetVector("_Frame", Portraits.Frame("yuri", a, 2.5f)); }
         /// <summary>고른 답을 저장한다. 정비고와 야외의 대화가 함께 쓴다</summary>
         public static void Picked(string what, string id) { Settings.Save.Choose(Game.Mission, what, id); Settings.SaveProgress(); }
-        DialogueView View() { if (!view) { view = DialogueView.Create(); view.OnCamera = Look; view.OnPick = Picked; view.OnLine = l => { if (l.Who == "yuri") Face(l.Mood); }; view.OnAction = id => id == "wire" ? WiringScene.Run(this, view) : id == "echo" ? RecordView.Echo() : id == "hammer" ? RecordView.Hammer() : id == "tape" ? Tape() : id == "table" ? Table() : id == "lamp" ? Lamp() : id == "seven" ? Seven() : id == "night" ? Night() : null; } return view; }
+        DialogueView View() { if (!view) { view = DialogueView.Create(); view.OnCamera = Look; view.OnPick = Picked; view.OnLine = l => { if (l.Who == "yuri") Face(l.Mood); }; view.OnAction = id => id == "wire" ? WiringScene.Run(this, view) : id == "echo" ? RecordView.Echo() : id == "hammer" ? RecordView.Hammer() : id == "tape" ? Tape() : id == "table" ? Table() : id == "lamp" ? Lamp() : id == "seven" ? Seven() : id == "night" ? Night() : id == "broadcast" ? OnAir() : id == "slam" ? Slam() : id == "gaze" ? Gaze() : id == "morrow" ? Morrow() : null; } return view; }
         IEnumerator Before()
         {
             playing = true; var s = Story.Now; if (s.Straight) { Settings.Save.mission = s.Number; Settings.SaveProgress(); Game.Tries = 0; Game.Battle("", s.Go); yield break; } Look("wide"); if (Raining) Sound.Ambience("rain_loop", 0.16f); else Sound.Ambience("hangar_loop", 0.3f); Sound.Music("music_hangar", 0.5f); var card = Card(s.Number, s.Title, s.Place + "\n" + s.Time); yield return new WaitForSecondsRealtime(GameInput.Bot ? 1.2f : 3.2f); yield return FadeOut(card);
@@ -110,9 +110,33 @@ namespace Ceasefire
             Lights(false); Sound.Ambience("hangar_loop", 0.12f); Vector3 to = Number, a = to + new Vector3(1.4f, -2.5f, -6.8f), b = to + new Vector3(0.5f, -0.6f, -1.9f), c = to + new Vector3(0.65f, -0.9f, -2.8f); Hold(new Shot(a, to, 42, Vector3.zero), true); yield return StillActs.Wait(1.2f);
             for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 3.6f) { float k = Mathf.SmoothStep(0, 1, t); Hold(new Shot(Vector3.Lerp(a, b, k), to, Mathf.Lerp(42, 36, k), Vector3.zero)); yield return null; } yield return StillActs.Wait(1.5f); for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 1.5f) { Hold(new Shot(Vector3.Lerp(b, c, Mathf.SmoothStep(0, 1, t)), to, 36, Vector3.zero)); yield return null; } yield return StillActs.Wait(1.2f);
         }
+        /// <summary>벽의 확성기가 걸린 자리와 향하는 쪽</summary>
+        static readonly Vector3 HornAt = new Vector3(15.6f, 5.6f, -1.2f), HornWay = new Vector3(-0.75f, -0.3f, -0.6f); Transform wall;
+        /// <summary>8번. 어두운 정비고에서 벽의 확성기가 저절로 켜진다. 밑에서 올려다본다</summary>
+        IEnumerator OnAir()
+        {
+            Lights(false); Sound.Music(null, 0); Sound.Ambience("hangar_loop", 0.1f); yield return StillActs.Wait(1); var way = wall.forward; var side = Vector3.Cross(Vector3.up, way).normalized; Pilot(way, side); pilot.SetActive(false); Hold(new Shot(HornAt + way * 2.3f + side * 3 + Vector3.down * 1.2f, HornAt - way * 0.1f, 32, way * -0.5f - side * 0.5f), true); yield return StillActs.Wait(0.7f); pilot.SetActive(true); Sound.Ui("relay", 0.3f); yield return StillActs.Pa(View(), "on");
+        }
+        GameObject pilot;
+        /// <summary>확성기의 붉은 전원 표시등과, 창에서 들어와 나팔의 테두리를 긋는 빛</summary>
+        void Pilot(Vector3 way, Vector3 side)
+        {
+            if (pilot) Destroy(pilot); foreach (var old in wall.GetComponentsInChildren<Light>()) Destroy(old.gameObject); var red = new Color(1, 0.2f, 0.12f); pilot = new GameObject("Pilot"); pilot.transform.SetParent(wall, false); pilot.transform.position = HornAt - way * 0.45f + side * 0.3f; pilot.transform.rotation = Quaternion.LookRotation(-side); Torch.Disc(pilot.transform, 0.07f, red, 9); Torch.Disc(pilot.transform, 0.4f, red, 0.5f); var l = pilot.AddComponent<Light>(); l.type = LightType.Point; l.color = red; l.range = 2.2f; l.intensity = 2;
+            var rim = new GameObject("Moon").AddComponent<Light>(); rim.transform.SetParent(wall, false); rim.transform.position = HornAt + way * 1.6f + side * 2.6f + Vector3.up * 2.4f; rim.transform.rotation = Quaternion.LookRotation(HornAt - rim.transform.position); rim.type = LightType.Spot; rim.spotAngle = 40; rim.range = 9; rim.intensity = 70; rim.color = new Color(0.62f, 0.76f, 1);
+        }
+        /// <summary>8번. 니나가 콘솔을 내리친다. 화면이 튀고, 아무도 끄지 않던 방송이 끊긴다</summary>
+        IEnumerator Slam()
+        {
+            Look("terminal"); yield return StillActs.Wait(0.35f); Sound.Ui("ram_hit", 0.55f); Sound.Ui("part_break", 0.16f); if (View().Air) View().Air.Cut(); for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 0.5f) { nudge = -0.11f * Mathf.Sin(t * Mathf.PI * 5) * (1 - t) * (1 - t); yield return null; } nudge = 0; yield return StillActs.Wait(1.5f);
+        }
+        /// <summary>8번. 세아의 눈이 카야의 기체, 유리가 앉은 배선반 쪽, 니나의 자리를 차례로 지나 제자리로 온다</summary>
+        IEnumerator Gaze() { foreach (var id in new[] { "b2", "back", "terminal" }) { Look(id); yield return StillActs.Wait(1.35f); } Look("b1"); yield return StillActs.Wait(0.7f); }
+        /// <summary>8번. 하룻밤이 지난다. 화면이 어두워진 사이에 정비고의 등이 돌아온다</summary>
+        IEnumerator Morrow() { yield return Game.Shade(1, 0.7f); if (View().Air) { Destroy(View().Air.gameObject); View().Air = null; } Lights(true); Tune(0.3f); Look("terminal"); yield return new WaitForSecondsRealtime(0.5f); yield return Game.Shade(0, 0.8f); }
         /// <summary>정비고의 등을 끄거나 되돌린다</summary>
         void Lights(bool on)
         {
+            if (on && wall) foreach (var l in wall.GetComponentsInChildren<Light>()) l.gameObject.SetActive(false);
             if (!on && dimmed == null) { dimmed = new List<(Light, float)>(); bulb = lampPower; sky = RenderSettings.ambientIntensity; foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) { dimmed.Add((l, l == lamp ? lampPower : l.intensity)); l.intensity *= 0.1f; } lampPower *= 0.24f; RenderSettings.ambientIntensity = sky * 0.5f; }
             else if (on && dimmed != null) { foreach (var (l, p) in dimmed) if (l) l.intensity = p; lampPower = bulb; RenderSettings.ambientIntensity = sky; dimmed = null; Sound.Ambience("hangar_loop", 0.3f); }
         }

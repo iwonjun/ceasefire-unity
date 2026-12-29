@@ -15,7 +15,7 @@ namespace Ceasefire
         /// <summary>철골의 밑동, 그 아래에 누운 R-21, 카야가 받치는 자리</summary>
         public static readonly Vector3 Hinge = new Vector3(35, 12, 0), Down = new Vector3(30.4f, 12, 0.4f), Under = new Vector3(27.4f, 12, 0), Safe = new Vector3(23.8f, 12.05f, 5.4f), Foot = new Vector3(0, 12, 1.5f); public const float Lean = 55;
         enum Stage { Climb, Tower, Hold, Lift, Rival, End }
-        Stage now; Rack tower; readonly List<EnemyPilot> foes = new List<EnemyPilot>(); EnemyPilot rival; GameObject wreck; float aimed = -1; bool saved;
+        Stage now; Broadcast horns; Rack tower; readonly List<EnemyPilot> foes = new List<EnemyPilot>(); EnemyPilot rival; GameObject wreck; float aimed = -1; bool saved;
         public override string StageName => now.ToString(); protected override bool Fighting => now == Stage.Climb || now == Stage.Hold || now == Stage.Rival; protected override string MechTip => now == Stage.Climb ? "붉은 선이 흔들리다가 멎으면 한 박자 뒤에 옆으로 대시하십시오. 바위 뒤로는 총알이 오지 않습니다." : "탑 옆의 모래주머니 뒤에서 하나씩 상대하십시오.";
         public override Vector3? Errand => now == Stage.Lift ? Under : Foot; public override GameInput.State Extra => now == Stage.Lift && !Player.Control ? new GameInput.State { Move = Vector2.up } : default;
 
@@ -23,7 +23,7 @@ namespace Ceasefire
         {
             marks = MapMarkers.I; string from = Game.Checkpoint; bool fresh = from != "relay" && from != "rival"; Nav.Build(new Bounds(new Vector3(0, 12, 0), new Vector3(290, 70, 200))); var start = marks.One("start"); var row = LampRow.I; if (row) foreach (var g in new[] { "beacon", "base", "tunnel" }) row.All(g, !fresh);
             Enter(fresh ? start.At + Vector3.up * 0.1f : Foot + new Vector3(4, 0.1f, 0), Quaternion.Euler(0, 90, 0), fresh); var b1 = Instantiate(GameAssets.Prefab("B1_S"), fresh ? start.At + new Vector3(-8, 0.1f, -8) : new Vector3(-3, 12.1f, -4), Quaternion.Euler(0, 90, 0)); b1.name = "B1_Sea"; ally = b1.AddComponent<AllyPilot>(); ally.Mech.TakenScale = 0; ally.Follow = () => now == Stage.Climb ? me.transform.position - new Vector3(9, 0, 5) : new Vector3(-3.5f, 12, -4); ally.Active = true;
-            View(90); Sound.Ambience("wind_loop", 0.45f); while (Game.Busy) yield return null; began = Time.time; Scaffold.localRotation = Quaternion.Euler(0, 0, 0);
+            horns = Broadcast.Tower(transform); if (!fresh) horns.Set(0.3f); View(90); Sound.Ambience("wind_loop", 0.45f); while (Game.Busy) yield return null; began = Time.time; Scaffold.localRotation = Quaternion.Euler(0, 0, 0);
             if (fresh) { yield return Climb(); if (!Alive) yield break; yield return Lamps(); if (!Alive) yield break; } if (from != "rival") { yield return Hold(); if (!Alive) yield break; yield return Lift(); if (!Alive) yield break; } yield return Duel_();
         }
         protected override void Update() { base.Update(); if (now == Stage.Rival && me && me.HP < me.MaxHP * 0.32f) me.TakenScale = 0; if (now == Stage.Climb && aimed > 0 && Time.time > aimed) { aimed = -1; if (Time.time - me.LastHurt > 2) Radio.Say("dodge", 2, 3); } }
@@ -62,7 +62,9 @@ namespace Ceasefire
             var b = ally.Mech; ally.enabled = false; b.Wish = Vector3.zero; Hold(new Vector3(6.5f, 12.05f, -4.5f), Quaternion.Euler(0, 330, 0)); me.Poised(); b.Warp(new Vector3(-1.6f, 12.05f, 2.4f), Quaternion.identity); b.AimPoint = new Vector3(-1, 17, 9); b.Poised(); CutTo(S(-6.4f, 14.2f, 5.6f, -1.2f, 15.2f, 3.4f, 44, 1.2f, 0, -0.6f)); b.Pose.Play("Reach"); yield return new WaitForSeconds(1.02f); var row = LampRow.I; Sound.At("plug", b.Center, 1); jolt = 0.2f; yield return new WaitForSeconds(0.75f);
             CutTo(S(7.5f, 32.6f, -4.5f, 0, 35.6f, 8, 40, -3, 1.5f, 0)); yield return new WaitForSeconds(0.45f); row.Step("beacon", 1, true); Sound.At("relay", Foot + Vector3.up * 8, 0.9f); jolt = 0.12f; yield return new WaitForSeconds(1.5f); row.Step("beacon", 2, true);
             CutTo(S(-49.5f, 3.4f, -31, -49.5f, 4.6f, 0, 50, 0, 0, 9)); yield return new WaitForSeconds(0.4f); row.Run("tunnel", true, 0.45f); Sound.At("relay", Foot, 0.8f, 0.8f); yield return new WaitForSeconds(1.2f);
-            CutTo(S(-84, 2.6f, -10, -110, 8.4f, -25, 48, -5, 0, 0)); yield return new WaitForSeconds(0.35f); row.Run("base", true, 0.45f); Sound.At("relay", Foot, 0.9f, 0.7f); yield return new WaitForSeconds(1.5f); ally.enabled = true;
+            CutTo(S(-84, 2.6f, -10, -110, 8.4f, -25, 48, -5, 0, 0)); yield return new WaitForSeconds(0.35f); row.Run("base", true, 0.45f); Sound.At("relay", Foot, 0.9f, 0.7f); yield return new WaitForSeconds(1.5f);
+            // 살아난 것은 불만이 아니다. 난간에 걸린 두 나라의 확성기가 울다가 한꺼번에 떠들기 시작한다
+            CutTo(S(1.4f, 16.6f, -2.2f, 0, 20, 5.4f, 40, -0.5f, 0.4f, 0.6f)); yield return new WaitForSeconds(0.35f); Sound.At("pa_on", Broadcast.TowerHorns, 0.9f); yield return new WaitForSeconds(1.1f); horns.Set(1, 2); jolt = 0.12f; yield return new WaitForSeconds(1.9f); ally.enabled = true;
         }
         IEnumerator Lamps()
         {
@@ -71,7 +73,7 @@ namespace Ceasefire
         }
         IEnumerator Hold()
         {
-            now = Stage.Hold; tower = Rack.At("중계탑", new Bounds(new Vector3(0, 14.6f, 7.4f), new Vector3(3.4f, 5.2f, 3)), Balance.EarlyOf("Tower")); tower.Scale = Settings.Difficulty.Generator; tower.OnDestroyed += () => StartCoroutine(Lose("failTower", "탑이 꺼졌다", "탑에 가까운 적부터 상대하십시오. 멀리 있는 중화기형은 세아에게 맡기십시오.")); hud.Wards.Add(tower); enemySeen = true; foes.Clear(); Sound.Music("music_battle", 0.6f); hud.Big("북동쪽에서 온다", "수비대가 올 때까지 탑을 지킨다", 3); Radio.Say("wave2", 3, 20); var a = marks.All("wave1"); var b = marks.All("wave2"); var post = marks.All("hold");
+            now = Stage.Hold; horns.Set(0.3f, 0.3f); tower = Rack.At("중계탑", new Bounds(new Vector3(0, 14.6f, 7.4f), new Vector3(3.4f, 5.2f, 3)), Balance.EarlyOf("Tower")); tower.Scale = Settings.Difficulty.Generator; tower.OnDestroyed += () => StartCoroutine(Lose("failTower", "탑이 꺼졌다", "탑에 가까운 적부터 상대하십시오. 멀리 있는 중화기형은 세아에게 맡기십시오.")); hud.Wards.Add(tower); enemySeen = true; foes.Clear(); Sound.Music("music_battle", 0.6f); hud.Big("북동쪽에서 온다", "수비대가 올 때까지 탑을 지킨다", 3); Radio.Say("wave2", 3, 20); var a = marks.All("wave1"); var b = marks.All("wave2"); var post = marks.All("hold");
             yield return Send(foes, new Foe("R21", b[0], post[1].At, true), new Foe("R21", a[2], post[0].At), new Foe("R22", b[1], new Vector3(38, 12, -7))); Horde(foes, 2, b[0], a[2]); float t0 = Time.time; while (Alive && Left(foes).Count > 1 && Time.time < t0 + 60) { hud.Goal("탑을 지킨다", $"남은 적 {Left(foes).Count + 3}"); yield return null; } if (!Alive) yield break;
             float lund = -1; yield return Send(foes, new Foe("R21", a[3], post[2].At, true), new Foe("R21", b[0], post[3].At), new Foe("R22", a[0], new Vector3(-38, 12, 3))); Horde(foes, 2, a[3], b[0]); while (Alive) { int n = Left(foes).Count; hud.Goal("탑을 지킨다", $"남은 적 {n}"); if (n <= 1 && lund < 0) { lund = Time.time; Radio.Say("lund", 2, 20); } if (n == 0) break; if (lund > 0 && Time.time > lund + 18) { yield return Guard(Left(foes)[0]); break; } yield return null; } if (!Alive) yield break;
             Radio.Say("lund", 2, 20); yield return new WaitForSeconds(1); while (Radio.Busy) yield return null; tower.enabled = false; hud.Wards.Clear(); yield return new WaitForSeconds(0.8f);
@@ -93,7 +95,7 @@ namespace Ceasefire
         LaidGun laid;
         IEnumerator Lift()
         {
-            now = Stage.Lift; Player.CanFire = Player.Control = false; Sound.Music(null, 0); hud.Goal("", ""); yield return new WaitForSeconds(0.4f); hud.Quiet = true; Waiting(); float lean = Lean; int slips = 0;
+            now = Stage.Lift; horns.Set(0.1f, 0.4f); Player.CanFire = Player.Control = false; Sound.Music(null, 0); hud.Goal("", ""); yield return new WaitForSeconds(0.4f); hud.Quiet = true; Waiting(); float lean = Lean; int slips = 0;
             yield return Show(S(25.8f, 12.75f, 6.4f, 31.5f, 14.4f, 0, 50, 1.4f, 0, -1), Catch(), 1.2f); Player.CanFire = Player.Control = false; me.Heal(me.MaxHP * 0.3f, 0);
             Radio.Say("event", 5, 30); hud.Goal("조종사가 빠져나올 때까지 받친다"); var strain = Sound.Loop("servo_loop", me.transform, 0.8f, true); strain.pitch = 0.55f; float got = 0, sag = 0, spark = 0; var stand = me.transform.position; var from = Down + new Vector3(-0.6f, 0.05f, 2.2f); var to = Safe; Crawler.position = from;
             while (got < 1)

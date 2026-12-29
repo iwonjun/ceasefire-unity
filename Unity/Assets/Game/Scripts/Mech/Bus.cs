@@ -17,7 +17,8 @@ namespace Ceasefire
         public float Margin { get; private set; }
         /// <summary>멈춰 선 시간(초)</summary>
         public float Waited { get; private set; }
-        AudioSource engine; NavMeshObstacle block; float low, high, bounce, smokeAt; /* 뒤축과 앞축의 높이 */
+        /// <summary>안에서 몸싸움이 나 차체가 흔들리는 정도(0~1)</summary>
+        public float Brawl; AudioSource engine; NavMeshObstacle block; float low, high, bounce, smokeAt, sway; /* 뒤축과 앞축의 높이 */
         public Vector3 Nose => transform.position + transform.forward * HalfLength;
         protected override float Stray => 0.35f; // 볼렌은 사람을 쏘지 말라는 명령을 받았다. 버스 쪽으로는 조심해서 쏜다
         public override Vector3 Aim => transform.position + Vector3.up * 1.9f;
@@ -52,13 +53,13 @@ namespace Ceasefire
         public static (Vector3 Front, Vector3 Rear) Axles(Track t, float at) => (t.Point(at), t.Point(at - 2 * Axle));
         void Follow(float dt)
         {
-            var (f, r) = Axles(Track, At); f.y = high = Mathf.MoveTowards(high, Ground(f, high), dt * 0.5f); r.y = low = Mathf.MoveTowards(low, Ground(r, low), dt * 0.5f); var d = f - r; if (d.sqrMagnitude > 0.01f) transform.SetPositionAndRotation((f + r) / 2 + Vector3.up * bounce, Quaternion.LookRotation(d) * Quaternion.Euler(0, 0, bounce * 18));
+            var (f, r) = Axles(Track, At); f.y = high = Mathf.MoveTowards(high, Ground(f, high), dt * 0.5f); r.y = low = Mathf.MoveTowards(low, Ground(r, low), dt * 0.5f); var d = f - r; if (d.sqrMagnitude > 0.01f) transform.SetPositionAndRotation((f + r) / 2 + Vector3.up * bounce, Quaternion.LookRotation(d) * Quaternion.Euler(0, 0, bounce * 18 + sway));
         }
         void Update()
         {
             float dt = Time.deltaTime; if (dt <= 0 || Track == null) return; InWay = Ahead(out bool friend); float left = Stop - At, top = Destroyed || !Go || left <= 0 ? 0 : Mathf.Min(Cruise, Mathf.Sqrt(2 * Hurry * Mathf.Max(0, left)) + 0.15f);
             if (InWay || friend) top = 0; Speed = Mathf.MoveTowards(Speed, top, (top > Speed ? Hurry : InWay || friend ? 5 : Brake) * dt); At = Mathf.Min(Stop, At + Speed * dt); Waited = Speed < 0.05f && Go && left > 1 ? Waited + dt : 0;
-            if (InWay && InWay.Stopped) Shift(InWay, dt); bounce = Mathf.Lerp(bounce, Speed > 0.2f ? (Mathf.PerlinNoise(At * 0.45f, 3) - 0.5f) * 0.07f : 0, 4 * dt); if (Speed > 0.001f) Follow(dt);
+            if (InWay && InWay.Stopped) Shift(InWay, dt); bounce = Mathf.Lerp(bounce, Speed > 0.2f ? (Mathf.PerlinNoise(At * 0.45f, 3) - 0.5f) * 0.07f : 0, 4 * dt); float lean = Brawl * ((Mathf.PerlinNoise(Time.time * 2.3f, 7) - 0.5f) * 3.4f + Mathf.Sin(Time.time * 9) * 0.35f); sway = Mathf.Lerp(sway, lean, 1 - Mathf.Exp(-9 * dt)); if (Speed > 0.001f || Mathf.Abs(sway) > 0.005f) Follow(dt);
             engine.pitch = Mathf.Lerp(engine.pitch, Destroyed ? 0.2f : 0.8f + 0.4f * Speed / Cruise, 2 * dt); engine.volume = Mathf.MoveTowards(engine.volume, (Destroyed ? 0 : 0.35f + 0.3f * Speed / Cruise) * Settings.Effects, dt);
             if (Ratio < 0.5f && Time.time > smokeAt) { smokeAt = Time.time + Mathf.Lerp(0.05f, 0.3f, Ratio * 2); Fx.Fume(transform.position + transform.forward * (HalfLength - 0.6f) + Vector3.up * 2.4f, Destroyed ? 1 : 0.5f); }
         }

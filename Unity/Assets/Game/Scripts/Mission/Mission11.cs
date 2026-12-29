@@ -13,7 +13,7 @@ namespace Ceasefire
     {
         public const float Whole = 720, Pace = 3; public static readonly Vector3 SeaAt = new Vector3(3.6f, 12.1f, -4.6f), RivalAt = new Vector3(5, 0, 37), Watch_ = new Vector3(2.2f, 12.1f, 9.8f);
         enum Stage { Prep, Hold, Code, Send, Stand, Last, Done }
-        Stage now; Rack van, power, dish; float clock, thunder; bool here; readonly List<EnemyPilot> foes = new List<EnemyPilot>(); GameObject[] north; int sent;
+        Stage now; Broadcast horns; Rack van, power, dish; float clock, thunder; bool here; readonly List<EnemyPilot> foes = new List<EnemyPilot>(); GameObject[] north; int sent;
         public override string StageName => now.ToString(); protected override bool Fighting => now == Stage.Hold || now == Stage.Send || now == Stage.Last; protected override string MechTip => "초록 원에서 기체를 고칠 수 있습니다. 확인반과 소각대는 서로도 쏩니다. 둘이 붙어 있을 때는 끼어들지 말고 남은 쪽을 치십시오.";
         public override Vector3? Errand => Flat(me.transform.position - new Vector3(0, 12, 0)) > 14 ? new Vector3(0, 12, 0) : (Vector3?)null; public override string Note => $"송출 {clock / 60:0.0}분 {string.Join(" ", foes.Where(e => e && !e.Mech.Stopped).Select(e => e.Spec.Id))}";
 
@@ -22,7 +22,7 @@ namespace Ceasefire
             marks = MapMarkers.I; string from = Game.Checkpoint; bool fresh = from != "send" && from != "half"; Nav.Build(new Bounds(new Vector3(0, 12, 0), new Vector3(290, 70, 200))); var hard = Settings.Difficulty.Generator;
             van = Rack.Take("Transmit_Trailer", "송출 차량", Balance.RelayOf("Van")); power = Rack.Take("Transmit_Generator", "발전기", Balance.RelayOf("Generator")); dish = Rack.Take("Transmit_Dish", "접시 안테나", Balance.RelayOf("Dish"));
             foreach (var (w, id) in new[] { (van, "van"), (power, "gen"), (dish, "dish") }) { w.Scale = hard; w.Repair = Balance.RelayOf("Repair") / Mathf.Max(0.5f, hard); w.OnHurt += () => { if (w.Ratio < 0.5f) Radio.Say(id, 4, 6); }; w.OnDestroyed += () => StartCoroutine(Lose("failSend", w.Label + " 파손", "셋 가운데 가장 많이 맞은 것부터 막으십시오. 맞지 않는 동안에는 마르타가 고칩니다.")); if (!fresh && Settings.Save.checkpoint == from) w.Set(0.8f); }
-            var start = marks.One("start"); Enter(start.At + Vector3.up * 0.2f, start.Look, fresh); Player.Tanks = 0; if (!fresh) Sea(); View(90); Sound.Ambience("wind_loop", 0.5f); while (Game.Busy) yield return null; began = Time.time;
+            var start = marks.One("start"); Enter(start.At + Vector3.up * 0.2f, start.Look, fresh); Player.Tanks = 0; if (!fresh) Sea(); horns = Broadcast.Tower(transform); horns.Set(fresh ? 0.5f : 0.06f); View(90); Sound.Ambience("wind_loop", 0.5f); while (Game.Busy) yield return null; began = Time.time;
             if (fresh) { yield return Prep(); if (!Alive) yield break; yield return Hold_(); if (!Alive) yield break; yield return Code(); if (!Alive) yield break; }
             if (from != "half") { yield return Send_(0, 300, new[] { (12f, "A", 2), (95f, "B", 2), (200f, "H", 1), (215f, "A", 1) }, new[] { (4f, "t0"), (120f, "t2") }); if (!Alive) yield break; yield return Stand_(); if (!Alive) yield break; }
             yield return Send_(300, 612, new[] { (320f, "A", 2), (440f, "B", 2), (520f, "A", 1) }, new[] { (420f, "t7"), (510f, "t8"), (600f, "t10") }); if (!Alive) yield break; yield return Final(); if (Alive) yield return Win();
@@ -59,14 +59,21 @@ namespace Ceasefire
         /// <summary>이야기의 시계를 돌리며 정한 때에 적과 말을 내보낸다</summary>
         IEnumerator Send_(float from, float to, (float At, string Road, int Count)[] waves, (float At, string Id)[] words)
         {
-            now = Stage.Send; clock = from; int w = 0, r = 0; Sound.Music("music_sorrow", 0.6f); if (from == 0) hud.Big("송출 시작", "12분", 3); hud.Hint("중요한 말이 나오는 동안에도 적은 온다", 0.1f);
+            now = Stage.Send; horns.Set(0.06f, 0.3f); clock = from; int w = 0, r = 0; Sound.Music("music_sorrow", 0.6f); if (from == 0) hud.Big("송출 시작", "12분", 3); hud.Hint("중요한 말이 나오는 동안에도 적은 온다", 0.1f);
             while (Alive && (clock < to || Radio.Busy))
             {
                 float next = r < words.Length ? words[r].At : to; float pace = Radio.Busy && next - clock < 24 ? 0.25f : Pace; clock = Mathf.Min(clock + pace * Time.deltaTime, to);
-                if (r < words.Length && clock >= words[r].At) { var id = words[r++].Id; Radio.Say(id, 3, 40); if (id == "t8") StartCoroutine(Shell()); } if (w < waves.Length && clock >= waves[w].At) { var x = waves[w++]; StartCoroutine(Wave(x.Road, x.Count)); } Show_(); yield return null;
+                if (r < words.Length && clock >= words[r].At) { var id = words[r++].Id; Radio.Say(id, 3, 40); if (id == "t8") { StartCoroutine(Shell()); StartCoroutine(Carry_()); } } if (w < waves.Length && clock >= waves[w].At) { var x = waves[w++]; StartCoroutine(Wave(x.Road, x.Count)); } Show_(); yield return null;
             }
         }
         void Show_() { hud.Goal("송출이 끝날 때까지 지킨다", $"송출 {Mathf.FloorToInt(clock / 60)}분 {Mathf.FloorToInt(clock % 60):00}초 / 12분 · {Mathf.RoundToInt(clock / Whole * 100)}%"); }
+        /// <summary>카야의 고백을 들은 고개 수비대가 통신실 뒤에서 나와 접시를 둘러선다. 사람은 보이지 않고 등불 넷만 보인다. 카메라는 건드리지 않고, 가까이 있을 때만 돌아볼 자리를 알려 준다</summary>
+        IEnumerator Carry_()
+        {
+            while (Alive && !(Radio.On == "t8" && Radio.Current != null && Radio.Current.Who == "guard")) { if (Radio.Said("t10")) yield break; yield return null; } if (!Alive) yield break; var at = dish.Aim; at.y = 12; var lamps = new List<Torch>(); var ring = new[] { new Vector3(-2.7f, 0, 2.2f), new Vector3(0.7f, 0, 3.3f), new Vector3(3.2f, 0, 1.1f), new Vector3(2.9f, 0, -2.1f) };
+            for (int i = 0; i < 4; i++) { var t = Torch.Put(new Vector3(-0.5f + 1.3f * i, 12, -12.8f), transform); t.Walk(3.1f, at + Vector3.up * 2.4f, new Vector3(-5, 12, -11.6f), new Vector3(-4.7f, 12, -6.6f + 0.8f * (3 - i)), at + ring[i]); lamps.Add(t); yield return new WaitForSeconds(0.15f); }
+            for (float t = 0; t < 7 && Alive && lamps.Exists(l => !l.There); t += Time.deltaTime) yield return null; if (!Alive || Flat(me.transform.position - at) > 45) yield break; hud.Behind(at + Vector3.up * 2, "접시를 등불이 둘러쌌다"); float seen = 0; for (float t = 0; t < 7 && seen < 1.4f && Alive; t += Time.deltaTime) { if (cam.Looking) seen += Time.deltaTime; yield return null; } hud.Behind(null);
+        }
         IEnumerator Shell() { yield return new WaitForSeconds(9); if (Over) yield break; var at = van.transform.position + new Vector3(4, -1.5f, -7); Fx.Explosion(at, 1.6f); Sound.At("explosion", at, 1); CameraRig.Shake(at, 0.7f, 60); }
 
         /// <summary>5분. 추격중대가 비탈에서 멈춘다. 그동안 다른 적은 움직이지 않는다</summary>
@@ -105,7 +112,7 @@ namespace Ceasefire
         }
         IEnumerator Win()
         {
-            now = Stage.Done; Won = true; Record(); foreach (var e in Left(foes)) e.Leave = e.Mech.Side == 1 ? marks.All("waveA")[0].At : marks.All("waveB")[0].At; Player.CanFire = false; Sound.Music(null, 0); foreach (var w in Ward.All) w.Scale = 0; me.TakenScale = 0; Radio.Clear(); for (int i = 0; i < 3; i++) { Sound.Ui("ready", 0.8f); yield return new WaitForSeconds(0.55f); } hud.Goal("임무 완료", ""); hud.Big("수신 확인", "세 곳 모두", 4); Radio.Say("done", 4, 20); yield return new WaitForSeconds(1.5f); while (Radio.Busy) yield return null; yield return new WaitForSeconds(3); Game.Hangar(Game.HangarPart.After, Story.Now.Back);
+            now = Stage.Done; horns.Set(0, 0.5f); Won = true; Record(); foreach (var e in Left(foes)) e.Leave = e.Mech.Side == 1 ? marks.All("waveA")[0].At : marks.All("waveB")[0].At; Player.CanFire = false; Sound.Music(null, 0); foreach (var w in Ward.All) w.Scale = 0; me.TakenScale = 0; Radio.Clear(); for (int i = 0; i < 3; i++) { Sound.Ui("ready", 0.8f); yield return new WaitForSeconds(0.55f); } hud.Goal("임무 완료", ""); hud.Big("수신 확인", "세 곳 모두", 4); Radio.Say("done", 4, 20); yield return new WaitForSeconds(1.5f); while (Radio.Busy) yield return null; yield return new WaitForSeconds(3); Game.Hangar(Game.HangarPart.After, Story.Now.Back);
         }
         protected override IEnumerator Fail(string radio, string why, string tip) => base.Fail(radio == "failMech" && here ? "failMech2" : radio, why, tip);
     }
