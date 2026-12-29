@@ -1,0 +1,19 @@
+Edit the attached image. It is a flat UV texture sheet for a 3D game, seen straight on. It is not a photo of a scene. Replace the flat colors with realistic surfaces, and leave the layout untouched.
+
+LAYOUT (most important)
+- Trace the attached image exactly. Every cell, frame, bar, line and shape stays at the same position and size.
+- Same canvas and aspect ratio, same framing, no perspective. The sheet has a wide black border. Keep the border exactly as wide as it is, pure black and empty.
+- Paint every cell right up to its edges. Keep the base color of every cell. Never copy a pattern from one cell into another.
+
+LIGHT
+- Color texture only, under even light: no sun, no cast shadows, no glare, no vignette.
+
+THIS SHEET: windows, doors and control panels of an old steelworks that is still running.
+- Rows 1 and 2: steel sash windows, a grid of small panes. Row 1 has dark gray bars, row 2 has brown rusty bars. Keep every pane and its color: blue or green panes are dusty wired glass, beige panes are replaced with painted board, dark panes are missing, warm yellow panes are lit from inside.
+- Row 3, first five cells: more small-pane windows, treated the same way. Then two office windows with blinds or dim furniture (the dark blocks are furniture, not people), and one dark ventilation louver.
+- Soot gathers in the corners of the panes. A few thin dirt runs go straight down from the horizontal bars.
+- Row 4, left to right: a steel door with a small window, a roller shutter, a sectional loading door, two green folding doors (the first one with small windows), a steel grating, a control panel, an electrical cabinet.
+- Control panel: two round gauges with a red needle and plain tick marks without numbers, a row of small colored lamps, one dark screen that is off, three black switches. Paint is worn only around the switches.
+- Electrical cabinet: two doors with vents, a handle, and one blank yellow warning plate.
+
+Do not add any people, text, letters, numbers, logos or labels.

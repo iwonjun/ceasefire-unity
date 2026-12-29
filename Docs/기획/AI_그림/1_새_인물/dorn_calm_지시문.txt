@@ -1,0 +1,22 @@
+Create one new character illustration for a story game about a ceasefire between two fictional countries.
+
+The two attached images are STYLE REFERENCE ONLY. Match their painting style: clean thin linework, soft semi-realistic anime rendering, muted cool palette with a single accent color, detailed fabric folds. Do not copy their characters, faces, hair, poses or outfits.
+
+CHARACTER
+- A 52-year-old woman, colonel commanding the opposing army. A former dam engineer. Severe, tired, carries an old regret.
+- Broad-shouldered, still posture. Mature face with deep-set eyes and clear lines around the mouth.
+- Iron-gray hair cut short and combed back.
+- Heavy dark blue-black winter greatcoat, worn open over a plain high-collar uniform, black gloves, polished but worn boots.
+- Accent color: cold steel blue, on the collar edge and coat lining.
+- Hands folded behind her back or one hand in the coat pocket. No weapon.
+
+FRAMING (most important)
+- Exactly one person, full body from the top of the head to the soles of the shoes, standing, facing the viewer or turned slightly. Nothing is cut off.
+- Portrait canvas, 2:3. The head is about one seventh of the image height, close to the top edge, centered left to right.
+- Same body proportions as the two reference images.
+- Calm, neutral expression with the mouth closed. Both eyes clearly visible. Hands and props stay away from the face.
+
+BACKGROUND
+- One flat, even gray (#8A8F96). No floor, no cast shadow, no gradient, no frame, no glow around the figure.
+
+Do not add any text, letters, numbers, logos, flags, or real-world military insignia.

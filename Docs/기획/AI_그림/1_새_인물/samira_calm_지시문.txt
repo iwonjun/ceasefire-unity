@@ -1,0 +1,22 @@
+Create one new character illustration for a story game about a ceasefire between two fictional countries.
+
+The two attached images are STYLE REFERENCE ONLY. Match their painting style: clean thin linework, soft semi-realistic anime rendering, muted cool palette with a single accent color, detailed fabric folds. Do not copy their characters, faces, hair, poses or outfits.
+
+CHARACTER
+- A 60-year-old woman, senior inspector of a neutral ceasefire monitoring mission. Patient, quiet, observant. She writes names by hand.
+- Slim, upright posture. Mature face with visible fine lines, warm brown skin, tired kind eyes.
+- Silver-gray hair in a low, neat bun.
+- Long off-white winter coat, plain and practical, over a dark gray sweater, with a plain pale armband without any symbol. Dark trousers, sturdy walking boots.
+- Accent color: pale silver blue (#C9CFD6), on the scarf and armband.
+- She holds a thick closed notebook against her side in one hand and a short pencil in the other, at waist height.
+
+FRAMING (most important)
+- Exactly one person, full body from the top of the head to the soles of the shoes, standing, facing the viewer or turned slightly. Nothing is cut off.
+- Portrait canvas, 2:3. The head is about one seventh of the image height, close to the top edge, centered left to right.
+- Same body proportions as the two reference images.
+- Calm, neutral expression with the mouth closed. Both eyes clearly visible. Hands and props stay away from the face.
+
+BACKGROUND
+- One flat, even gray (#8A8F96). No floor, no cast shadow, no gradient, no frame, no glow around the figure.
+
+Do not add any text, letters, numbers, logos, flags, or real-world military insignia.

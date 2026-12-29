@@ -1,0 +1,17 @@
+Edit the attached image. It is a simple 3D render used as a still scene in a story game. Repaint it as a believable cinematic film still, and keep the composition exactly the same.
+
+KEEP
+- The picture has a wide black border. Keep the border exactly as wide as it is, pure black and empty. Do not extend the scene into it.
+- Same 16:9 frame, same camera, same horizon. Every object stays at the same position, size and angle.
+- Same time of day, same light direction, same overall brightness and color mood.
+- The quiet, empty feeling.
+
+IMPROVE
+- Real materials and natural shapes in place of simple blocks and smooth surfaces. Natural detail in the distance. Subtle film grain.
+
+THIS SCENE
+- Night in the snow at a field camp. A canvas roof on wooden poles joined to a military box truck on the right, a small iron stove with a chimney pipe glowing in the middle, four wooden boxes used as seats around it, and a larger wooden chest beside the truck.
+- Warm stove light on the snow nearby, cold blue everywhere else. Snow-covered spruce trees behind. A few snowflakes.
+- The front of the large chest stays blank.
+
+Do not add people, faces, animals, vehicles, buildings or any new objects. Do not add text, letters, numbers, logos or labels. Blank surfaces stay blank.

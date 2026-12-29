@@ -1,0 +1,22 @@
+Edit the attached image. It is a flat UV texture sheet for 3D game props, seen straight on. It is not a photo of a scene. Replace the flat colors with realistic, used surfaces, and leave the layout untouched.
+
+LAYOUT (most important)
+- Trace the attached image exactly. Every cell, line, circle and dot stays at the same position and size.
+- Same square canvas, same framing, no perspective. The sheet has a wide black border. Keep the border exactly as wide as it is, pure black and empty.
+- Paint every cell right up to its edges.
+- Keep the base color of every cell. Never copy a pattern from one cell into another.
+
+LIGHT
+- Color texture only, under perfectly even light: no shadows, no highlights, no reflections, no vignette.
+
+WEAR
+- Most of each surface is intact. Wear appears only at edges, rims, lids and handles.
+- Every cell ages differently. No repeated stain, scratch or chip.
+- Fine detail at real-world scale. No oversized cracks, no heavy grunge.
+
+Do not add any text, letters, numbers, logos or labels.
+
+THIS SHEET: truck tires and heavy canvas.
+- Top left, two square cells: tires seen from the side. The painted steel hub in the middle is slightly chipped around the bolts. The rubber is dry and slightly grey, with fine radial cracks and a little dried mud near the outer edge.
+- Two long dark rows with slanted blocks: tire treads. Keep every block exactly in place, with dried mud only in the grooves between blocks. Do not draw tread blocks in any other cell.
+- Top right (tan), bottom left (olive) and bottom right (blue grey): coarse woven canvas. Show the weave, soft fading and a few water stains. Keep the hem line near the border and the small rectangular patch, with stitches around the patch.

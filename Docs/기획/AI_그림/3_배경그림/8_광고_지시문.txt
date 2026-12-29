@@ -1,0 +1,19 @@
+Edit the attached image. It is a flat UV texture sheet for a 3D game, seen straight on. It is not a photo of a scene. Replace the flat colors with realistic surfaces, and leave the layout untouched.
+
+LAYOUT (most important)
+- Trace the attached image exactly. Every cell, frame, bar, line and shape stays at the same position and size.
+- Same canvas and aspect ratio, same framing, no perspective. The sheet has a wide black border. Keep the border exactly as wide as it is, pure black and empty.
+- Paint every cell right up to its edges. Keep the base color of every cell. Never copy a pattern from one cell into another.
+
+LIGHT
+- Color texture only, under even light: no sun, no cast shadows, no glare, no vignette.
+
+THIS SHEET: eight printed billboard posters, in the plain, flat graphic style of a 1960s travel poster.
+- The upper four cells are new, clean prints. The lower four cells are the same four posters after a hard winter outdoors: faded ink, water stains, wrinkled paper, two or three small torn spots near the edges showing plain gray board. The picture itself stays the same.
+- Poster 1 (cream, top left): turn the red half circle and green block into a low red sun over a calm green sea, inside the same outline.
+- Poster 2 (navy): a very faint, dark skyline with one radio mast, only along the bottom edge and at the far left and right. The rest stays flat navy.
+- Poster 3 (orange): keep the five cream bars exactly, printed with a slight paper grain.
+- Poster 4 (pale gray): turn the two triangles into two snowy blue mountains with the same outline.
+- IMPORTANT: the right half of posters 1, 3 and 4 and the center of poster 2 must stay flat and empty in the background color. Lettering is added there later.
+
+Do not add any people, text, letters, numbers, logos or labels.

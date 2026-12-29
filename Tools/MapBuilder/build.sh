@@ -1,6 +1,6 @@
 #!/bin/bash
 # C++ 배경 생성기를 컴파일하고 GLB와 배치 파일을 만든다. Zig가 필요하다(ZIG 환경 변수로 위치를 바꿀 수 있다).
-#   ./build.sh [모드...]   모드: all, fields, city, factory, ridge, plant, camp, mission05, training, armory, maps, mechs, surfaces
+#   ./build.sh [모드...]   모드: all, fields, city, factory, ridge, plant, camp, mission05, training, armory, maps, mechs, surfaces, props(소품 그림 장 시범), bags(피란민의 짐 밑그림)
 # 바뀐 파일만 다시 컴파일하고, 여러 모드는 동시에 돌린다.
 set -e
 cd "$(dirname "$0")"
@@ -16,12 +16,15 @@ pids=()
 for u in main kits city factory ridge plant mission05 camp; do
   if new build/$u.o src/$u.cpp $(deps $u); then "${CXX[@]}" -c src/$u.cpp -o build/$u.o & pids+=($!); fi
 done
+if [[ " $* " == *" props "* || " $* " == *" bags "* ]] && new build/Props.exe src/propmain.cpp src/props.hpp src/propmesh.hpp src/bags.hpp src/parts.hpp src/kit.hpp src/skins.hpp src/surfaces.hpp src/tex.hpp src/core.hpp; then "$ZIG" c++ -std=c++17 -O3 -ffast-math -fno-finite-math-only -s -DNDEBUG src/propmain.cpp -o build/Props.exe & pids+=($!); fi
 if new build/Surfaces.exe src/surfmain.cpp src/surfaces.hpp src/tex.hpp src/core.hpp; then "$ZIG" c++ -std=c++17 -O3 -ffast-math -fno-finite-math-only -s -DNDEBUG src/surfmain.cpp -o build/Surfaces.exe & pids+=($!); fi
 for p in "${pids[@]}"; do wait "$p"; done
 if new build/MapBuilder.exe build/*.o; then "$ZIG" c++ -s build/main.o build/city.o build/factory.o build/ridge.o build/plant.o build/mission05.o build/camp.o build/kits.o -o build/MapBuilder.exe; fi
 modes=("${@:-all}"); pids=()
 for m in "${modes[@]}"; do
   if [ "$m" = surfaces ] || { [ "$m" = all ] && [ ! -f "$OUT/Surfaces/index.csv" ]; }; then ./build/Surfaces.exe "$OUT/Surfaces" & pids+=($!); fi
-  case $m in surfaces) ;; fields) for k in city factory ridge plant camp; do ./build/MapBuilder.exe data "$OUT" $k & pids+=($!); done;; *) ./build/MapBuilder.exe data "$OUT" "$m" & pids+=($!);; esac
+  if [ "$m" = props ]; then ./build/Props.exe "$OUT/Field/Props" & pids+=($!); fi
+  if [ "$m" = bags ]; then ./build/Props.exe "$OUT/Field/Props" bags & pids+=($!); fi
+  case $m in surfaces|props|bags) ;; fields) for k in city factory ridge plant camp; do ./build/MapBuilder.exe data "$OUT" $k & pids+=($!); done;; *) ./build/MapBuilder.exe data "$OUT" "$m" & pids+=($!);; esac
 done
 for p in "${pids[@]}"; do wait "$p"; done

@@ -55,7 +55,7 @@ float3 Bend(float3 n, float3 dpx, float3 dpy, float2 dx, float2 dy, float2 t)
 
 SurfaceOut Shade(SurfaceIn i)
 {
-    SurfaceOut o; int layer = (int)(i.ex.x + 0.5), mode = (int)(i.ex.y + 0.5); float4 info = SURFACE_LAYERS[layer]; // 크기, 금속, 도장, 줄눈
+    SurfaceOut o; int layer = (int)(i.ex.x + 0.5), mode = (int)(i.ex.y + 0.5); bool art = mode == 9; if (art) mode = 1; /* 이미 낡게 그린 소품 그림. 셰이더가 또 낡게 하지 않는다 */ float4 info = SURFACE_LAYERS[layer]; // 크기, 금속, 도장, 줄눈
     float3 p = i.p, n = normalize(i.n), dpx = ddx(p), dpy = ddy(p); half4 A, B; float3 bend; float far = saturate(length(p - _WorldSpaceCameraPos) / 70);
     float2 dx = ddx(i.st), dy = ddy(i.st), ux = ddx(i.uv), uy = ddy(i.uv); float2 macro;
     UNITY_BRANCH if (mode == 2 || mode == 5 || mode == 8) // 세 방향 투영: 넓은 바닥, 바위, 둥근 관
@@ -72,8 +72,8 @@ SurfaceOut Shade(SurfaceIn i)
     half3 glow = 0; half pic = 0; float grain = fwidth(A.a);
     UNITY_BRANCH if (mode == 1) // 간판, 창문처럼 그림이 있는 칸
     {
-        half4 c = SAMPLE_TEXTURE2D_GRAD(_Atlas, sampler_Atlas, i.uv, ux, uy), d = SAMPLE_TEXTURE2D_GRAD(_AtlasB, sampler_Atlas, i.uv, ux, uy); base *= c.rgb; tone = lerp(1, tone, 0.75); pic = 1; half shine = saturate((0.45 - d.b) * 4); rough = lerp(max(rough, d.b), d.b, shine); metal = d.a; tone = lerp(tone, 1, shine * 0.7);
-        bumped = n + bend * (1 - shine * 0.8) + Bend(n, dpx, dpy, ux, uy, d.xy * 2 - 1); wear *= 1 - shine; glow = c.rgb;
+        half4 c = SAMPLE_TEXTURE2D_GRAD(_Atlas, sampler_Atlas, i.uv, ux, uy), d = SAMPLE_TEXTURE2D_GRAD(_AtlasB, sampler_Atlas, i.uv, ux, uy); base *= c.rgb; tone = lerp(1, tone, 0.75); pic = 1; half shine = saturate((0.45 - d.b) * 4); rough = lerp(max(rough, d.b), d.b, shine); metal = d.a; tone = lerp(tone, 1, shine * 0.7); if (art) { shine = 1; rough = d.b; tone = 1; }
+        bumped = n + bend * (art ? 0 : 1 - shine * 0.8) + Bend(n, dpx, dpy, ux, uy, d.xy * 2 - 1); wear *= 1 - shine; glow = c.rgb;
     }
     half3 albedo = base * tone; half coat = info.z > 0 && info.z < 1.5 && pic < 0.5 ? 1 : 0;
     if (info.w > 0) albedo = lerp(albedo, half3(0.30, 0.29, 0.27) * tone, A.a * 0.85); // 줄눈
@@ -84,7 +84,7 @@ SurfaceOut Shade(SurfaceIn i)
         albedo = lerp(albedo, half3(0.521, 0.381, 0.216) * sa.rgb * 2 * lerp(0.86, 1.12, broad), k); rough = lerp(rough, sb.b, k); ao = lerp(ao, i.ex.z, k * 0.8); bumped = lerp(bumped, n + float3(sn.x, 0, sn.y), k); metal *= 1 - k;
     }
     // 벗겨진 도장: 모서리와 긁힌 자리부터 쇠가 드러나고 녹이 번진다
-    if (info.z > 0 && _Glow <= 0 && mode != 5)
+    if (info.z > 0 && _Glow <= 0 && mode != 5 && !art)
     {
         bool lane = info.z > 1.5; float spot = MapNoise(p.xz * 1.3 + p.y * 1.9) * MapNoise(p.zy * 0.45 + p.x * 0.31 + 7), edge = wear * wear, th = lane ? 0.16 + 0.42 * broad + 0.3 * edge : 0.05 + 0.62 * edge * smoothstep(0.05, 0.6, spot) + 0.12 * (broad - 0.4) * i.ex.w; float k = max(grain * 0.8, 0.025) + far * 0.1; half chip = smoothstep(th + k, th - k, A.a), halo = smoothstep(th + 0.16, th, A.a) * (1 - chip);
         half old = saturate(i.ex.w * 1.35 - 0.25 + (big - 1) * 1.4 + (broad - 0.5) * 0.8); half3 under = lerp(half3(0.36, 0.36, 0.36), lerp(half3(0.115, 0.05, 0.026), half3(0.26, 0.115, 0.045), saturate(big - 0.5)), old) * tone;
@@ -95,7 +95,7 @@ SurfaceOut Shade(SurfaceIn i)
     float side = saturate(1 - abs(n.y) * 1.4); if (side > 0.01 && pic < 0.5 || mode == 1)
     {
         float h = dot(p.xz, normalize(float2(-n.z, n.x) + 1e-4)); half low = saturate(1 - p.y / 1.5) * saturate(p.y * 4 + 1); low *= low * (0.35 + 0.65 * MapNoise(float2(h * 1.7, p.y * 2.3))); half run = smoothstep(0.55, 0.95, MapNoise(float2(h * 5.1, p.y * 0.27)) * 0.65 + MapNoise(float2(h * 17, p.y * 0.8)) * 0.35);
-        half dirt = side * saturate(low * 0.75 + run * 0.30 * (1 - metal * 0.5)); albedo = lerp(albedo, half3(0.105, 0.092, 0.075), dirt * 0.72); rough = lerp(rough, 0.88, dirt * 0.8); metal *= 1 - dirt * 0.8; coat *= 1 - dirt;
+        half dirt = side * saturate(low * 0.75 + run * 0.30 * (1 - metal * 0.5)) * (art ? 0.3 : 1); albedo = lerp(albedo, half3(0.105, 0.092, 0.075), dirt * 0.72); rough = lerp(rough, 0.88, dirt * 0.8); metal *= 1 - dirt * 0.8; coat *= 1 - dirt;
     }
     else if (n.y > 0.7) {
         UNITY_BRANCH if (layer == 4 || layer == 6 || (layer >= 13 && layer <= 15)) // 넓은 바닥: 오래 밟히고 젖었다 마른 얼룩, 기름 자국

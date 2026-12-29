@@ -1,0 +1,19 @@
+Edit the attached image. It is a flat UV texture sheet for a 3D game, seen straight on. It is not a photo of a scene. Replace the flat colors with realistic surfaces, and leave the layout untouched.
+
+LAYOUT (most important)
+- Trace the attached image exactly. Every cell, frame, bar, line and shape stays at the same position and size.
+- Same canvas and aspect ratio, same framing, no perspective. The sheet has a wide black border. Keep the border exactly as wide as it is, pure black and empty.
+- Paint every cell right up to its edges. Keep the base color of every cell. Never copy a pattern from one cell into another.
+
+LIGHT
+- Color texture only, under even light: no sun, no cast shadows, no glare, no vignette.
+
+THIS SHEET: windows, shop interiors and doors of an ordinary city. The people left in a hurry in October.
+- Row 1: a dark office facade of eight windows with a panel below each. Row 2: a pale facade of twelve windows. Row 2 has a lower strip of small panes.
+- Glass is dark blue or teal and slightly uneven. Behind it, show dim rooms at low contrast: a ceiling line, a desk, a cabinet. The darker blocks in the underlay are furniture, not people.
+- Striped pale areas are lowered blinds, with a few slats bent. Beige vertical strips are curtains with soft folds.
+- Row 3 and the first two cells of row 4: ten apartment windows. Some frames are dark and some are cream. Keep each frame color, with paint slightly chipped at the lower corners. The warm yellow windows are lit rooms with a plain lamp-lit wall. Keep them warm and bright.
+- Row 4, cells 3 and 4: shop shelves. Keep the three shelves and the two shelves where they are, and turn the small colored blocks into plain boxes, jars, tins and folded cloth without labels.
+- Row 4, last four cells: a gray roller shutter, a dark ventilation louver, a blue-gray steel door with a small latch, a sectional loading door. Light scratches near the latch and bottom edge.
+
+Do not add any people, text, letters, numbers, logos or labels.

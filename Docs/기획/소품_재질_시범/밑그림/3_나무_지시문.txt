@@ -1,0 +1,24 @@
+Edit the attached image. It is a flat UV texture sheet for 3D game props, seen straight on. It is not a photo of a scene. Replace the flat colors with realistic, used surfaces, and leave the layout untouched.
+
+LAYOUT (most important)
+- Trace the attached image exactly. Every cell, line, circle and dot stays at the same position and size.
+- Same square canvas, same framing, no perspective. The sheet has a wide black border. Keep the border exactly as wide as it is, pure black and empty.
+- Paint every cell right up to its edges.
+- Keep the base color of every cell. Never copy a pattern from one cell into another.
+
+LIGHT
+- Color texture only, under perfectly even light: no shadows, no highlights, no reflections, no vignette.
+
+WEAR
+- Most of each surface is intact. Wear appears only at edges, rims, lids and handles.
+- Every cell ages differently. No repeated stain, scratch or chip.
+- Fine detail at real-world scale. No oversized cracks, no heavy grunge.
+
+Do not add any text, letters, numbers, logos or labels.
+
+THIS SHEET: rough sawn softwood shipping crates and pallet boards, weathered outdoors.
+- Rows 1-3, nine cells: crate faces, each made of five horizontal boards and two vertical battens. The wood grain follows each piece: horizontal on the boards, vertical on the battens.
+- Every board has its own tone, and some have turned grey. Add a few small knots, never at the same place on two boards.
+- The small dark dots are nail heads. Keep every one of them, with a short, faint rust streak below it.
+- The black corners in the third column are broken holes. Keep them black, with a splintered edge.
+- Bottom, six long thin strips: pallet boards, with the grain running along the whole strip.

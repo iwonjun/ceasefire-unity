@@ -1,0 +1,20 @@
+Edit the attached image. It is a flat UV texture sheet for a 3D game, seen straight on. It is not a photo of a scene. Replace the flat colors with realistic surfaces, and leave the layout untouched.
+
+LAYOUT (most important)
+- Trace the attached image exactly. Every cell, frame, bar, line and shape stays at the same position and size.
+- Same canvas and aspect ratio, same framing, no perspective. The sheet has a wide black border. Keep the border exactly as wide as it is, pure black and empty.
+- Paint every cell right up to its edges. Keep the base color of every cell. Never copy a pattern from one cell into another.
+
+LIGHT
+- Color texture only, under even light: no sun, no cast shadows, no glare, no vignette.
+
+THIS SHEET: the belongings of families who walked away from home in winter. There are no people in this game, so these objects must tell who owned them.
+- Row 1: fronts of four suitcases. Brown leather with two straps and buckles, navy vulcanized fiber with metal corners and two latches, tan cardboard tied with cord, green canvas with a front pocket and a sewn patch. Row 2: the narrow sides of the same four cases.
+- Leather is scuffed at the edges and darker near the straps. The cardboard is soft and dented under the cord. The canvas is faded.
+- Row 3: four blankets. A hand-sewn patchwork quilt, a plain gray-blue wool blanket with bound ends, a red quilted cover with one mended patch, a green checked blanket. Show thread, stitches, pilling and soft wrinkles. Keep every square and check where it is.
+- Row 4: four cloths used as bundles. Plain linen, wine-red plaid, blue cotton with a mended patch, a flour sack cloth with blue stripes.
+- Row 5: two water cans (blue plastic, green steel) with an X-shaped rib, a cardboard box closed with tape, and the wooden side of a handcart with two iron straps.
+- The small cream rectangles are blank paper tags. Keep them blank.
+- Everything was cared for and mended by hand. Wear is gentle: no rot, no blood, no heavy grime.
+
+Do not add any people, text, letters, numbers, logos or labels.
