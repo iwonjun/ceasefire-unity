@@ -154,5 +154,6 @@ Detailed working notes, editing instructions, and test commands are in [README_K
 - Most missions have only been completed by automated tests. There is no record of a person playing the game from start to finish.
 - It is easy to let the fleeing enemy get away at the end of mission 4. Difficulty has not been tuned yet.
 - The lighting, staging, and combat motion changes in v0.5 and v0.6 have only been checked in windowless tests. How they look and feel in a real window, the frame rate, and the sound levels are unchecked.
-- The character art and the cockpit warning voice are placeholders, and some characters have no art.
-- No license has been chosen yet. The terms of use for the character art and the warning voice are also unconfirmed, so the game is not distributed publicly.
+- The five character pictures were drawn by the repository owner. Some characters have no art yet.
+- The cockpit warning voice is a placeholder made with a Windows English voice, and its terms of use have not been confirmed.
+- No license has been chosen yet.
